@@ -140,6 +140,48 @@ $("invite").onclick = () => {
   const c = modal("Invite friends"),
     input = el("input"),
     options = el("datalist");
+  c.append(
+    el(
+      "p",
+      "Share a private internet link. No router setup needed. Keep this server open. Everyone with the link can read recent history.",
+    ),
+  );
+  const copyLink = button(
+    c,
+    "Copy internet invite",
+    async () => {
+      const current = host;
+      copyLink.disabled = true;
+      copyLink.textContent = "Connecting to relay…";
+      try {
+        const link = await api.internetInvite();
+        if (
+          !me ||
+          host !== current ||
+          !copyLink.isConnected ||
+          !$("modal").open
+        )
+          return;
+        await api.copy(link);
+        $("modal").close();
+        notice("Internet invite copied. Send it privately.");
+      } catch {
+        hint.textContent =
+          "Could not reach the relay. Retry or use the local invite below.";
+      } finally {
+        copyLink.disabled = false;
+        copyLink.textContent = "Copy internet invite";
+      }
+    },
+    "copy",
+  );
+  copyLink.id = "copyInternet";
+  copyLink.className = "primary";
+  const hint = el(
+    "small",
+    "Uses Iroh relays for encrypted connections. The link expires when you stop hosting. Requires Sugar 0.6.2 or newer.",
+  );
+  c.append(hint, el("h4", "Direct connection · optional"));
   options.id = "addresses";
   input.setAttribute("list", "addresses");
   input.value = host.addresses[0] || "127.0.0.1";
@@ -147,7 +189,7 @@ $("invite").onclick = () => {
   c.append(
     el(
       "p",
-      "Choose your LAN or VPN address. For internet hosting, enter your public hostname or IPv4 address and forward TCP port " +
+      "For a direct LAN or VPN invite, use your address on that network. TCP port " +
         host.invite.split(":")[2].split("/")[0] +
         ".",
     ),
@@ -398,4 +440,33 @@ api.listen((m) => {
     else peers.get(m.from)?.signal(m.data);
   }
   if (m.type === "error") notice(m.message);
+});
+
+api.onInvite((link) => {
+  const show = () => {
+    $("modal").close();
+    mode(true);
+    $("url").value = link;
+    $("hint").textContent =
+      "Internet invitation · Join only if you trust the sender. Peers may see your IP. Your microphone and camera start off.";
+    if (!$("nickname").value.trim()) $("nickname").focus();
+    else $("start").focus();
+  };
+  if ($("start").disabled && !me)
+    return notice("Finish connecting first, then open the invite again.");
+  if (!me) return show();
+  const c = modal("Open another server?");
+  c.append(
+    el(
+      "p",
+      host
+        ? "This will stop your server and disconnect everyone."
+        : "Leave this server and review the new invite?",
+    ),
+  );
+  button(c, "Stay here", () => $("modal").close());
+  button(c, host ? "Stop hosting and review" : "Leave and review", () => {
+    leave();
+    show();
+  });
 });

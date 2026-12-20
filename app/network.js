@@ -28,7 +28,7 @@ function networkSettings(c, model) {
   c.append(
     el(
       "small",
-      "Optional. Use your own TURN service. Credentials stay in memory until you quit. Rejoin to apply. The host TCP port must still be reachable.",
+      "Optional. Use your own TURN service. Credentials stay in memory until you quit. Rejoin to apply. Without relay-only mode, Sugar can route media through the room if direct connections fail.",
     ),
   );
   toggle(c, "autoCheck", "Check GitHub at startup", model);
@@ -171,6 +171,11 @@ $("health").onclick = () => {
                   (pair.timestamp - prev.timestamp)
                 ).toFixed(2)
               : "…";
+          const remote = stats.get(pair.remoteCandidateId);
+          const viaHost =
+            p.route &&
+            remote?.port === p.route.port &&
+            remote.address === p.route.address;
           const relayPath = [
             pair.localCandidateId,
             pair.remoteCandidateId,
@@ -190,7 +195,7 @@ $("health").onclick = () => {
           card.append(
             el(
               "p",
-              (relayPath ? "TURN" : "Direct") +
+              (viaHost ? "Via host" : relayPath ? "TURN" : "Direct") +
                 " · " +
                 grade +
                 " · RTT " +

@@ -15,6 +15,9 @@ for dir in "$stage"/deb/opt/sugar-chat "$stage/windows";do
  cp -r app/* "$dir/resources/app/"
 done
 test ! -f "$stage"/windows/resources/app/rally-core || mv "$stage"/windows/resources/app/rally-core build-helper
+test ! -f "$stage/windows/resources/app/sugar-link" || mv "$stage/windows/resources/app/sugar-link" "$stage/"
+cp "${SUGAR_LINK_WINDOWS:-link/target/x86_64-pc-windows-gnu/release/sugar-link.exe}" "$stage"/windows/resources/app/
+cp "${SUGAR_LINK_LINUX:-link/target/release/sugar-link}" "$stage"/deb/opt/sugar-chat/resources/app/
 cp sugar-audio.exe "$stage"/windows/resources/app/
 cp encoder/ffbuild-win/ffmpeg.exe "$stage"/windows/resources/app/sugar-encoder.exe
 cp encoder/NOTICE.txt "$stage"/windows/resources/app/Encoder-notices.txt
@@ -22,7 +25,7 @@ cp core/target/x86_64-pc-windows-gnu/release/rally-core.exe "$stage"/windows/res
 cp core/target/release/rally-core "$stage"/deb/opt/sugar-chat/resources/app/
 cat >"$stage"/deb/DEBIAN/control <<'DESC'
 Package: sugar-chat
-Version: 0.6.1
+Version: 0.6.2
 Architecture: amd64
 Maintainer: -Sugar- Project <sugar@example.invalid>
 Depends: libgtk-3-0, libnss3, libasound2, libgbm1, libxss1, libnotify4, libxtst6, libx11-xcb1, libxkbcommon0, libdrm2
@@ -33,7 +36,8 @@ cat >"$stage"/deb/usr/share/applications/sugar-chat.desktop <<'DESK'
 [Desktop Entry]
 Type=Application
 Name=-Sugar-
-Exec=/usr/bin/sugar-chat
+Exec=/usr/bin/sugar-chat -- %u
+MimeType=x-scheme-handler/sugar;
 Icon=sugar-chat
 Categories=Network;Chat;
 Terminal=false
@@ -42,7 +46,7 @@ cp app/sugar.png "$stage"/deb/usr/share/icons/hicolor/128x128/apps/sugar-chat.pn
 ln -sf /opt/sugar-chat/electron "$stage"/deb/usr/bin/sugar-chat
 chmod -R a+rX "$stage/deb"
 chmod 4755 "$stage"/deb/opt/sugar-chat/chrome-sandbox
-dpkg-deb -Zzstd -z3 --root-owner-group --build "$stage/deb" ../output/Sugar-0.6.1-amd64.deb &
+dpkg-deb -Zzstd -z3 --root-owner-group --build "$stage/deb" ../output/Sugar-0.6.2-amd64.deb &
 pid=$!
 cp setup.nsi sugar.ico "$stage/"
 cd "$stage"

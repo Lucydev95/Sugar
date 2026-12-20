@@ -182,6 +182,30 @@ class Peer {
     this.control({ type: "webcam", active: !!camera });
     this.control({ type: "screen", active: !!display, stream: display?.id });
   }
+  scheduleRoute() {
+    clearTimeout(this.routeTimer);
+    const pc = this.pc;
+    if (pc.getConfiguration().iceTransportPolicy === "relay") return;
+    this.routeTimer = setTimeout(async () => {
+      if (["closed", "connected", "completed"].includes(pc.iceConnectionState))
+        return;
+      try {
+        const remote = pc.remoteDescription;
+        const password = remote?.sdp.match(/^a=ice-pwd:(.+)$/m)?.[1];
+        const sdpMid = remote?.sdp.match(/^a=mid:(.+)$/m)?.[1];
+        if (!password || !sdpMid) return;
+        const route = await api.mediaRoute({ id: this.user.id, password });
+        if (!route || pc.signalingState === "closed") return;
+        this.route = route;
+        await pc.addIceCandidate({
+          candidate: `candidate:47092 1 udp 16777215 ${route.address} ${route.port} typ relay`,
+          sdpMid,
+        });
+      } catch (e) {
+        console.warn("Room media route", e.message);
+      }
+    }, 2500);
+  }
   signal(data, local = false) {
     this.queue = this.queue
       .then(async () => {
@@ -194,6 +218,7 @@ class Peer {
         }
         if (!local) {
           await pc.setRemoteDescription(data.description);
+          this.scheduleRoute();
           for (const ice of this.ice) await pc.addIceCandidate(ice);
           this.ice = [];
           if (data.description.type === "answer") {
@@ -256,11 +281,14 @@ class Peer {
     startWatch(this, false);
     this.requested = false;
     endNative(this);
-    this.camLive=false;cameraTile(this);
+    this.camLive = false;
+    cameraTile(this);
     this.remove?.();
     this.audio.srcObject = null;
     this.game.srcObject = null;
     clearTimeout(this.retryIce);
+    clearTimeout(this.routeTimer);
+    api.mediaRoute({ id: this.user.id }).catch(() => {});
     this.pc.close();
   }
 }

@@ -27,6 +27,7 @@ function wire(s, receive, max = 100000) {
   });
   s.on("error", () => s.destroy());
   return (m) => {
+    if (m.type === "media" && s.writableLength > 131072) return;
     if (s.writableLength > 24000000) s.destroy();
     else s.write(JSON.stringify(m) + "\n");
   };
@@ -63,14 +64,14 @@ function rooms(root) {
       require("node:readline")
         .createInterface({ input: child.stdout })
         .once("line", (line) => {
-          const { owner, port, pin, secret } = JSON.parse(line);
+          const { owner, port, pin, secret, sessionToken } = JSON.parse(line);
           const addresses = Object.values(os.networkInterfaces())
             .flat()
             .filter((i) => !i.internal && i.family === "IPv4")
             .map((i) => i.address);
           const invite = (address) =>
             "sugar://" + address + ":" + port + "/" + pin + "/" + secret;
-          resolve({ close, owner, addresses, invite });
+          resolve({ close, owner, addresses, invite, sessionToken });
         });
     });
   }

@@ -10,8 +10,33 @@ const {
 const path = require("node:path");
 const { rooms, connect } = require("./room");
 let host, client, win, source, gaming;
+const { internet, deepLink } = require("./internet");
+const mediaRoutes = require("./media-route").routes((m) => client?.send(m));
+const relayLink = internet();
+let pending = deepLink(process.argv || []),
+  loaded = false;
+function presentInvite() {
+  if (!loaded || !win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+  if (pending) {
+    win.webContents.send("invitation", pending);
+    pending = null;
+  }
+}
+if (app.requestSingleInstanceLock) {
+  if (!app.requestSingleInstanceLock()) app.quit();
+  else
+    app.on("second-instance", (_, argv) => {
+      pending = deepLink(argv) || pending;
+      presentInvite();
+    });
+}
 const muteKey = "CommandOrControl+Shift+M";
 function stop() {
+  mediaRoutes.close();
+  relayLink.stop();
   gaming?.stop();
   if (app.isReady()) globalShortcut.unregister(muteKey);
   const old = client;
@@ -134,15 +159,21 @@ app.whenReady().then(() => {
       source.audio = "loopback";
     choices = [];
   });
+  handle("mediaRoute", (options) => client && mediaRoutes.open(options));
+  handle("internetInvite", () => relayLink.share(host));
   handle("stop", stop);
   handle("start", async (options) => {
     stop();
     if (!options.invite) host = await db.host(options);
     const emit = (m) => {
+      if (client === c && m.type === "media") return mediaRoutes.receive(m);
       if (client === c && !win.isDestroyed()) win.webContents.send("event", m);
     };
+    const route = host
+      ? host.invite("127.0.0.1")
+      : await relayLink.route(options.invite);
     const c = connect(
-      host ? host.invite("127.0.0.1") : options.invite,
+      route,
       options.name,
       emit,
       () => emit({ type: "closed" }),
@@ -157,6 +188,10 @@ app.whenReady().then(() => {
       : null;
   });
   ipcMain.on("send", (_, msg) => client?.send(msg));
+  win.webContents.on("did-finish-load", () => {
+    loaded = true;
+    if (pending) presentInvite();
+  });
   win.loadFile("index.html");
 });
 app.on("window-all-closed", () => {

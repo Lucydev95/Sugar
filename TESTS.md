@@ -1,3 +1,15 @@
+# Sugar 0.6.2 internet invites and media fallback
+
+- [Windows and Linux transport tests](https://github.com/Lucydev95/Sugar/actions/runs/50658704212) exercised public Iroh relay discovery, encrypted echo, pinned TLS room entry, message delivery and shutdown. Tested invite parsing, malformed links, host identity, chat recovery, consent, update integrity and version selection locally.
+- Linux Electron tests checked cold and second-instance launch, confirmation before joining, dismissing an invitation while hosting, local invitations, appearance preferences and speaking indicators. Verified the launcher HTML and script against the published GitHub Pages files.
+- Checked all three package payloads against the build inputs, compared the extracted Linux payloads, and verified RPM digests.
+- [Linux desktop test](https://github.com/Lucydev95/Sugar/actions/runs/50659486756) joined through an internet invite with ordinary ICE candidates suppressed. Both clients received simulated microphone packets. The viewer decoded a 1920 × 1080 desktop. The selected candidate port and bidirectional traffic confirmed use of the room route.
+- The timed test adds a moving canvas, waits 2.5 seconds and measures video frame counts minus reported drops over about ten seconds. With both apps on the local four-vCPU virtual display, the 1080p target produced 3.3 displayed FPS via the room and 3.4 direct. The direct comparison used a local invite.
+- [Windows installed app](https://github.com/Lucydev95/Sugar/actions/runs/50659836524) passed setup, URL registration, helper checks, internet join, shutdown, two-way audio and forced host-routed video. The viewer measured 42.4 FPS at 1920 × 1080 with 8 dropped frames during the measured interval. [Linux packaged app](https://github.com/Lucydev95/Sugar/actions/runs/50659836626) measured 58.0 FPS at 1920 × 1080 with 20 drops in the equivalent test.
+- Each test ran two processes on a single machine. These results do not measure separate home networks, sustained relay bandwidth, physical microphones, a real game or an RTX 5080. The Iroh connection may switch to a direct path underneath the room. No 60 FPS guarantee. Native Nobara and Wayland remain untested.
+
+Run `node media-route-test.js` with Playwright, a graphical session and EXE set to the absolute path of the installed desktop executable. Set INTERNET=1 for public relay discovery, MOTION=1 for the timed sample, or DIRECT=1 for the direct comparison.
+
 # Sugar 0.6.1 appearance update
 
 - Tested the Linux desktop build with Playwright, X11 and simulated microphones. Checked palette selection, custom accent and panel colors, transparency, density, motion settings, persistence on reload, cancel, reset and the channel header at 900 × 625. Switched gaming mode on and off.

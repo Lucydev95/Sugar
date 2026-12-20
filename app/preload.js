@@ -1,5 +1,6 @@
 const { ipcRenderer: ipc, contextBridge } = require("electron");
 contextBridge.exposeInMainWorld("bridge", {
+  onInvite: (fn) => ipc.on("invitation", (_, link) => fn(link)),
   onPacket: (fn) => ipc.on("packet", (_, m) => fn(m)),
   onMute: (fn) => ipc.on("mute", () => fn()),
   onTalk: (fn) => ipc.on("talkKey", (_, v) => fn(v)),
@@ -9,6 +10,8 @@ contextBridge.exposeInMainWorld("bridge", {
   ...Object.fromEntries(
     [
       "version",
+      "internetInvite",
+      "mediaRoute",
       "saveVideo",
       "bindings",
       "overlay",

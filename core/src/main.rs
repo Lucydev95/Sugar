@@ -52,6 +52,17 @@ impl Room {
     }
     fn dispatch(&mut self, uid: &str, m: V) {
         match field(&m, "type") {
+            "media" => {
+                if let Some(p) = self.members.get(field(&m, "to")) {
+                    // Reserve space for control messages under congestion.
+                    if p.tx.capacity() > 128 {
+                        let _ = p.tx.try_send(Arc::new(
+                            json!({"type":"media","from":uid,"packet":field(&m,"packet")})
+                                .to_string(),
+                        ));
+                    }
+                }
+            }
             "signal" => {
                 if let Some(p) = self.members.get(field(&m, "to")) {
                     let _ = p.tx.try_send(Arc::new(
@@ -115,8 +126,10 @@ async fn serve(
     tls: TlsAcceptor,
     room: Arc<Mutex<Room>>,
     secret: String,
+    session_token: String,
     owner: String,
 ) -> Result<()> {
+    let local = socket.peer_addr()?.ip().is_loopback();
     socket.set_nodelay(true)?;
     let (read, mut write) =
         tokio::io::split(timeout(Duration::from_secs(10), tls.accept(socket)).await??);
@@ -130,7 +143,9 @@ async fn serve(
     let hello: V = serde_json::from_str(&line)?;
     let name = field(&hello, "name");
     ensure!(
-        hello["secret"] == secret && !name.is_empty() && name.chars().count() <= 32,
+        (hello["secret"] == secret || (local && hello["secret"] == session_token))
+            && !name.is_empty()
+            && name.chars().count() <= 32,
         "invalid invite"
     );
     let uid = id();
@@ -158,16 +173,30 @@ async fn serve(
     };
     let input = async {
         let mut credit = 150.;
+        let mut media = 512_000.;
         let mut last = Instant::now();
         loop {
             line.clear();
             if (&mut reader).take(100001).read_line(&mut line).await? == 0 {
                 break;
             }
-            credit = (credit + last.elapsed().as_secs_f64() * 50.).min(150.) - 1.;
+            let elapsed = last.elapsed().as_secs_f64();
+            credit = (credit + elapsed * 50.).min(150.);
+            media = (media + elapsed * 6_000_000.).min(512_000.);
             last = Instant::now();
-            ensure!(line.len() <= 100000 && credit >= 0., "too much traffic");
-            let m = serde_json::from_str(&line)?;
+            ensure!(line.len() <= 100000, "too much traffic");
+            let m: V = serde_json::from_str(&line)?;
+            if field(&m, "type") == "media" {
+                ensure!(line.len() <= 3000 && m["packet"].is_string());
+                let cost = line.len().max(512) as f64;
+                if media < cost {
+                    continue;
+                }
+                media -= cost;
+            } else {
+                credit -= 1.;
+                ensure!(credit >= 0., "too much traffic");
+            }
             room.lock().unwrap().dispatch(&uid, m)
         }
         Ok::<_, anyhow::Error>(())
@@ -249,15 +278,16 @@ async fn main() -> Result<()> {
         members: HashMap::new(),
     }));
     let owner = id();
+    let session_token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
     let secret = field(&r, "secret").to_owned();
     println!(
         "{}",
-        json!({"port":listener.local_addr()?.port(),"owner":owner,"pin":fingerprint,"secret":secret})
+        json!({"port":listener.local_addr()?.port(),"owner":owner,"sessionToken":session_token,"pin":fingerprint,"secret":secret})
     );
     loop {
         tokio::select! {
          _=stdin.next_line()=>break,
-         connection=listener.accept()=>{let(socket,_)=connection?;tokio::spawn(serve(socket,tls.clone(),room.clone(),secret.clone(),owner.clone()));}
+         connection=listener.accept()=>{let(socket,_)=connection?;tokio::spawn(serve(socket,tls.clone(),room.clone(),secret.clone(),session_token.clone(),owner.clone()));}
         }
     }
     Ok(())

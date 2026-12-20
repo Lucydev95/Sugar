@@ -42,15 +42,19 @@ const electron = {
       require: (x) =>
         x === "electron"
           ? electron
-          : x === "./room"
-            ? { rooms: () => ({}) }
-            : x === "./gaming-main"
-              ? require("./app/gaming-main")
-              : x === "./platform"
-                ? { install() {} }
-                : x === "./encoder"
-                  ? require("./app/encoder")
-                  : require(x),
+          : x === "./internet"
+            ? require("./app/internet")
+            : x === "./room"
+              ? { rooms: () => ({}) }
+              : x === "./gaming-main"
+                ? require("./app/gaming-main")
+                : x === "./platform"
+                  ? { install() {} }
+                  : x === "./encoder"
+                    ? require("./app/encoder")
+                    : x === "./media-route"
+                      ? require("./app/media-route")
+                      : require(x),
     });
     for (const id of ["window:42", "screen:1"])
       for (const system of [false, true]) {
