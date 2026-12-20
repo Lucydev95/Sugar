@@ -9,6 +9,14 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sugar-test-")),
 const run = (v) =>
   transfer(null, { showSaveDialog: async () => ({ filePath }) }, v);
 (async () => {
+  const pending = transfer(
+    null,
+    { showSaveDialog: async () => ({ filePath }) },
+    { op: "save", name: "stale", size: 9 },
+  );
+  clear();
+  assert.equal(await pending, null);
+  assert.deepEqual(fs.readdirSync(dir), []);
   assert.equal(
     await transfer(
       null,

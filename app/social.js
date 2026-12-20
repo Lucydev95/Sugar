@@ -79,12 +79,15 @@ function person(row, u) {
     if (e.key === "Enter") row.click();
   };
 }
-function saveBook() {
+function persistContacts() {
   try {
     localStorage["contacts." + me] = JSON.stringify(book);
   } catch {
     notice("Local message storage full");
   }
+}
+function saveBook() {
+  persistContacts();
   socialRoster();
 }
 function socialRoster() {
@@ -94,7 +97,16 @@ function socialRoster() {
     0,
   );
   label("friends", "Friends" + (count ? " · " + count : ""), "users");
-  for (const u of users) if (book[u.id]) book[u.id].name = u.name;
+  let renamed = false;
+  for (const u of users)
+    if (book[u.id] && book[u.id].name !== u.name) {
+      book[u.id].name = u.name;
+      renamed = true;
+    }
+  if (renamed) persistContacts();
+  if (!$("modal").open) return;
+  if ($("contactList")) drawContacts($("contactList"));
+  if ($("dmList")) syncConversation();
 }
 function contact(id) {
   return (book[id] ??= { name: member(id)?.name || "Offline", messages: [] });
@@ -136,7 +148,13 @@ function socialPacket(p, m) {
   return true;
 }
 $("friends").onclick = () => {
-  const root = modal("Friends & messages");
+  const root = el("div");
+  root.id = "contactList";
+  modal("Friends & messages").append(root);
+  drawContacts(root);
+};
+function drawContacts(root) {
+  root.replaceChildren();
   const ids = Object.keys(book).filter(
     (id) => book[id].state || book[id].messages.length,
   );
@@ -161,7 +179,7 @@ $("friends").onclick = () => {
       () => openPerson(id),
     );
   }
-};
+}
 function openPerson(id) {
   if (id === me) return $("profile").click();
   const u = member(id),
@@ -238,8 +256,9 @@ function directChat(id) {
   list.id = "dmList";
   root.append(list);
   drawDM(id);
-  if (!member(id))
-    return root.append(el("p", "Offline. Rejoin the same server to chat."));
+  const status = el("p", "Offline. Rejoin the same server to chat.");
+  status.id = "dmOffline";
+  root.append(status);
   const field = el("input");
   field.id = "dmText";
   field.maxLength = 4000;
@@ -259,10 +278,20 @@ function directChat(id) {
     },
     "send",
   );
+  send.id = "dmSend";
+  syncConversation();
   field.onkeydown = (e) => {
     if (e.key === "Enter") send.click();
   };
   field.focus();
+}
+function syncConversation() {
+  const online = !!member(chatWith),
+    name = contact(chatWith).name;
+  $("heading").textContent = name + " · Private";
+  $("dmText").placeholder = "Message " + name;
+  $("dmText").disabled = $("dmSend").disabled = !online;
+  $("dmOffline").hidden = online;
 }
 async function picture(file, w, h) {
   if (!file.type.startsWith("image/")) throw Error("Choose a picture");

@@ -309,11 +309,16 @@ function draw(m) {
 function bottom() {
   $("feed").scrollTop = $("feed").scrollHeight;
 }
-function render() {
+function render(preserve = false) {
+  const feed = $("feed"),
+    top = feed.scrollTop;
+  const reading =
+    preserve === true && feed.scrollHeight - top - feed.clientHeight > 45;
   $("posts").replaceChildren();
   posts.forEach(draw);
   $("intro").hidden = !!$("search").value;
-  bottom();
+  if (reading) feed.scrollTop = top;
+  else bottom();
 }
 $("search").oninput = render;
 const keyOf = (m) => m.from + "/" + m.id;
@@ -429,9 +434,11 @@ api.listen((m) => {
   }
   if (!me) return;
   if (m.type === "users") {
-    const firstRoster = users.length === 0;
+    const refresh =
+      users.length === 0 ||
+      m.users.some((u) => u.avatar !== member(u.id)?.avatar);
     users = m.users;
-    if (firstRoster) render();
+    if (refresh) render(true);
     checkRoster();
     for (const [id, p] of peers)
       if (!users.some((u) => u.id === id)) {
@@ -447,7 +454,7 @@ api.listen((m) => {
   if (m.type === "social") {
     applyMeta(m.meta);
     roster();
-    render();
+    render(true);
   }
   if (m.type === "post") add(m);
   if (m.type === "receipt") {

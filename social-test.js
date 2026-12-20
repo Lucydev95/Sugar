@@ -132,8 +132,14 @@ const fs = require("node:fs"),
   await b.locator('article [title="React"]').first().click();
   await click(b, "🔥");
   await a.waitForSelector(".reaction");
+  await b.evaluate(() => {
+    $("feed").style.maxHeight = "140px";
+    $("feed").scrollTop = 0;
+  });
   await a.locator('article [title="Pin"]').first().click();
   await b.waitForFunction(() => $("posts").textContent.includes("pinned"));
+  assert.equal(await b.evaluate(() => $("feed").scrollTop), 0);
+  await b.evaluate(() => ($("feed").style.maxHeight = ""));
   await b.click("#pins");
   assert((await b.innerText("#content")).includes("Edited"));
   await close(b);
@@ -249,9 +255,18 @@ const fs = require("node:fs"),
     api.send({ type: "role", key: me, value: "Moderator" });
     api.send({ type: "channel", key: "text", value: "blocked" });
   });
+  await a.evaluate(() => directChat([...peers.keys()][0]));
+  await a.fill("#dmText", "Unsent draft");
   await b.click("#exit");
   await a.waitForFunction(() => users.length === 1);
+  await a.waitForFunction(() => $("dmSend").disabled && !$("dmOffline").hidden);
+  await b.fill("#nickname", "Nova II");
   await join();
+  await a.waitForFunction(
+    () => !$("dmSend").disabled && $("heading").textContent.includes("Nova II"),
+  );
+  assert.equal(await a.inputValue("#dmText"), "Unsent draft");
+  await close(a);
   assert.equal(await b.evaluate(() => me), uid);
   assert(
     await b.evaluate(

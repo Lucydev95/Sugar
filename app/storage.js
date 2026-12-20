@@ -21,11 +21,14 @@ async function cancel(id) {
   await job.file.close().catch(() => {});
   await fs.promises.unlink(job.tmp).catch(() => {});
 }
+let generation = 0;
 function clear() {
+  generation++;
   for (const id of active.keys()) cancel(id);
 }
 async function transfer(win, dialog, { op, id, name, size, chunk }) {
   if (op === "save") {
+    const session = generation;
     if (!Number.isSafeInteger(size) || size < 0) throw Error("Invalid size");
     const safe = String(name)
       .replace(/[^a-zA-Z0-9_. -]/g, "_")
@@ -34,11 +37,15 @@ async function transfer(win, dialog, { op, id, name, size, chunk }) {
       title: "Save file from Sugar",
       defaultPath: "Sugar-" + safe,
     });
-    if (canceled || !filePath) return null;
+    if (session !== generation || canceled || !filePath) return null;
     const token = crypto.randomUUID(),
       tmp = path.join(path.dirname(filePath), ".sugar-" + token + ".part");
     const file = await fs.promises.open(tmp, "wx", 0o600);
     active.set(token, { tmp, file, filePath, size, bytes: 0 });
+    if (session !== generation) {
+      await cancel(token);
+      return null;
+    }
     return token;
   }
   const job = active.get(id);
