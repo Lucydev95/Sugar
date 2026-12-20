@@ -20,6 +20,9 @@ const defaults = {
   encoder: "auto",
   codec: "auto",
   stats: true,
+  adaptive: true,
+  autoCheck: true,
+  autoDownload: false,
 };
 let prefs = { ...defaults };
 try {
@@ -248,7 +251,7 @@ function quality(root, model) {
     pair,
     "fps",
     "Frame rate",
-    [15, 30, 60].map((f) => [f, f + " fps"]),
+    [15, 30, 60, 120].map((f) => [f, f + " fps"]),
     model,
   );
   const row = group(root);
@@ -289,12 +292,17 @@ function settings() {
     sharing = group(c, "options");
   const btn = button(tabs, "Voice & audio", () => tab(false), "headphones");
   const sb = button(tabs, "Screen sharing", () => tab(true), "monitor-up");
+  const net = group(c, "options"),
+    readRelay = networkSettings(net, d);
+  const nb = button(tabs, "Network & updates", () => tab("net"), "server");
   function tab(share) {
     endTests();
-    voice.hidden = share;
-    sharing.hidden = !share;
+    net.hidden = share !== "net";
+    nb.classList.toggle("selected", !net.hidden);
+    voice.hidden = !!share;
+    sharing.hidden = share !== true;
     btn.classList.toggle("selected", !share);
-    sb.classList.toggle("selected", share);
+    sb.classList.toggle("selected", share === true);
   }
   const dev = group(voice),
     checks = group(voice, "checks");
@@ -371,6 +379,7 @@ function settings() {
     ),
   );
   quality(sharing, d);
+  toggle(sharing, "adaptive", "Adaptive bitrate for direct WebCodecs video", d);
   toggle(sharing, "stats", "Show playback stats on videos", d);
   sharing.append(
     el(
@@ -538,6 +547,14 @@ function settings() {
   }
   async function saveAll() {
     endTests();
+    let nextRelay;
+    try {
+      nextRelay = readRelay();
+    } catch (e) {
+      tab("net");
+      info.textContent = e.message;
+      return;
+    }
     save.disabled = true;
     let next;
     const current = mic,
@@ -562,6 +579,7 @@ function settings() {
           .map((n) => setOutput(n, model.output)),
       );
       if (dead || current !== mic) throw Error();
+      relay = nextRelay;
       prefs = model;
       for (const p of members) p.level = userLevels[p.user.id];
       holding = false;

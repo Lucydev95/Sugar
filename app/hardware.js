@@ -22,7 +22,16 @@ async function directCandidates(profile, track, software = false) {
   const out = [];
   for (const codec of ["h264", "av1"]) {
     if (software && codec !== "h264") continue;
-    const level = height > 1440 ? "34" : height > 1080 ? "33" : "2a";
+    const level =
+      profile.fps > 60
+        ? height > 1440
+          ? "3c"
+          : "34"
+        : height > 1440
+          ? "34"
+          : height > 1080
+            ? "33"
+            : "2a";
     const config = {
       width,
       height,
@@ -286,6 +295,12 @@ async function syncEncoder() {
         failEncoder(j);
         return;
       }
+      try {
+        tune(j, activeProfile.mbps, j.peak || 0);
+      } catch {
+        return failEncoder(j);
+      }
+      j.peak = 0;
       const fps = (j.frames * 1000) / (now - j.stamp);
       hardwareStatus =
         vendorNames[j.driver] +
@@ -320,8 +335,9 @@ async function syncEncoder() {
           j.w = j.config.width;
           j.h = j.config.height;
           j.encoder.encode(f, {
-            keyFrame: j.submitted % activeProfile.fps === 0,
+            keyFrame: j.forceKey || j.submitted % activeProfile.fps === 0,
           });
+          j.forceKey = false;
           j.submitted++;
           j.lastWrite = performance.now();
           continue;
@@ -381,6 +397,7 @@ function sendPacket({ id, key, data, config, failed }) {
   j.last++;
   for (const p of targets()) {
     if (!p.caps[j.codec] || (!p.sending && !key)) continue;
+    j.peak = Math.max(j.peak || 0, p.wire.bufferedAmount);
     if (p.wire.bufferedAmount > activeProfile.mbps * 40000) {
       endNative(p);
       continue;
@@ -518,6 +535,7 @@ function receivePacket(p, buf) {
           Array.from(a.data.subarray(1, 4), (n) =>
             n.toString(16).padStart(2, "0"),
           ).join("");
+      r.decoderName = "WebCodecs " + (av1 ? "AV1" : "H.264");
       r.decoder.configure({
         codec,
         codedWidth: w,

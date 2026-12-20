@@ -12,9 +12,28 @@ class Peer {
     this.user = user;
     this.queue = Promise.resolve();
     this.ice = [];
-    const pc = (this.pc = new RTCPeerConnection({
-      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
-    }));
+    const pc = (this.pc = new RTCPeerConnection(iceConfig()));
+    pc.oniceconnectionstatechange = () => {
+      clearTimeout(this.retryIce);
+      if (
+        me < user.id &&
+        ["disconnected", "failed"].includes(pc.iceConnectionState)
+      ) {
+        const retry = () => {
+          if (
+            pc.signalingState === "closed" ||
+            !["disconnected", "failed"].includes(pc.iceConnectionState)
+          )
+            return;
+          if (pc.signalingState === "stable") {
+            pc.restartIce();
+            this.signal({ init: true }, true);
+          }
+          this.retryIce = setTimeout(retry, 12000);
+        };
+        this.retryIce = setTimeout(retry, 3000);
+      }
+    };
     this.wire = newWire(this);
     this.audio = new Audio();
     this.game = new Audio();
@@ -101,6 +120,10 @@ class Peer {
             width: m.width,
             height: m.height,
             fps: m.fps,
+            dropped:
+              Number.isSafeInteger(m.dropped) && m.dropped >= 0
+                ? m.dropped
+                : null,
             time: performance.now(),
           };
           streamPanel();
@@ -217,6 +240,7 @@ class Peer {
     this.remove?.();
     this.audio.srcObject = null;
     this.game.srcObject = null;
+    clearTimeout(this.retryIce);
     this.pc.close();
   }
 }

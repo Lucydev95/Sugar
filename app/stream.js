@@ -124,6 +124,7 @@ function playback(peer) {
       dt = time - last.time;
     if (dt < 1500) return;
     const stats = {
+      dropped: v.getVideoPlaybackQuality().droppedVideoFrames,
       width: v.videoWidth,
       height: v.videoHeight,
       fps: Math.round(((latest - last.count) * 10000) / dt) / 10,

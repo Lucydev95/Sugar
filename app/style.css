@@ -968,3 +968,9 @@ nav h4 {
 .sources button img {
   filter: none;
 }
+#health {color:#81f5e3;background:#103b53;padding:7px 10px;margin-right:8px}
+#update {position:fixed;bottom:12px;right:14px;z-index:20;background:#52e4d6;color:#102637;padding:10px 16px}
+.telemetry {display:grid;gap:12px;margin:12px 0}
+.telemetry section {background:#0b2031;border:1px solid #22485a;padding:14px;border-radius:12px;overflow-wrap:anywhere}
+.telemetry b {color:#75ecdf}
+.telemetry p {font-variant-numeric:tabular-nums;margin:6px 0}

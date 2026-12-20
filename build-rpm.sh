@@ -2,7 +2,7 @@
 set -eu
 mkdir -p ../output
 stage="$(mktemp -d "$PWD/rpm.XXXXXX")"
-dpkg-deb -x ../output/Sugar-0.4.0-amd64.deb "$stage/files"
+dpkg-deb -x ../output/Sugar-0.5.0-amd64.deb "$stage/files"
 rpmbuild -bb --define "_topdir $stage/build" --define "sugardir $stage/files" sugar.spec
-cp "$stage/build/RPMS/x86_64/sugar-chat-0.4.0-1.x86_64.rpm" ../output/
-rpmkeys --checksig ../output/sugar-chat-0.4.0-1.x86_64.rpm
+cp "$stage/build/RPMS/x86_64/sugar-chat-0.5.0-1.x86_64.rpm" ../output/
+rpmkeys --checksig ../output/sugar-chat-0.5.0-1.x86_64.rpm

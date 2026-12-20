@@ -26,6 +26,11 @@ if (
   require("node:fs").existsSync(path.join(previous, "rooms"))
 )
   app.setPath("userData", previous);
+if (process.platform === "win32")
+  app.commandLine.appendSwitch(
+    "enable-features",
+    "WebRtcAllowWgcDesktopCapturer,WebRtcAllowWgcWindowCapturer",
+  );
 if (process.platform === "linux")
   app.commandLine.appendSwitch(
     "enable-features",
@@ -78,6 +83,7 @@ app.whenReady().then(() => {
       if (!win.isDestroyed()) win.webContents.send("mute");
     });
   });
+  require("./platform").install(handle, app, win);
   handle("list", db.list);
   handle("copy", (text) => clipboard.writeText(text));
   handle("sources", async () => {

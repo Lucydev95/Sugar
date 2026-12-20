@@ -74,10 +74,18 @@ async function open(i) {
   const result = await b.evaluate(async () => {
     const v = document.querySelector("video");
     const samples = [];
+    let presented = 0, previous = 0, callback;
+    function frame(_, metadata) {
+      const current = metadata.presentedFrames;
+      if (previous && current >= previous) presented += current - previous;
+      previous = current;
+      callback = v.requestVideoFrameCallback(frame);
+    }
+    callback = v.requestVideoFrameCallback(frame);
+    await new Promise(resolve => v.requestVideoFrameCallback(resolve));
     function read() {
-      const q = v.getVideoPlaybackQuality();
       return {
-        frames: q.totalVideoFrames - q.droppedVideoFrames,
+        frames: presented,
         time: performance.now(),
         w: v.videoWidth,
         h: v.videoHeight,
@@ -95,6 +103,7 @@ async function open(i) {
       ]);
       last = q;
     }
+    v.cancelVideoFrameCallback(callback);
     const average =
       ((last.frames - start.frames) * 1000) / (last.time - start.time);
     return {

@@ -1,12 +1,21 @@
-# -Sugar- 0.4.0
+# -Sugar- 0.5.0
 
 A self-hosted desktop chat app for small groups. The server is written in Rust using Tokio and rustls. The desktop interface runs in Electron 45.8.2 with JavaScript and Chromium WebRTC. No subscription, account, central room directory or paid feature gates.
 
+[Download version 0.5.0](https://github.com/Lucydev95/Sugar/releases/tag/v0.5.0) · [Test results](TESTS.md)
+
+## New in 0.5
+
+- Click **Stats** in a room to inspect connection type, round-trip time, incoming RTP loss, peer bandwidth, encoder, viewer playback and dropped frames. The connection grade is an estimate based on latency and loss. Round-trip time excludes capture and rendering. RTP loss excludes data channel traffic. GPU and encoder use appear where NVIDIA SMI or Linux DRM can report them.
+- Choose **Settings → Screen sharing** to set a 120 fps target. Full HD at 60 fps remains the default. The direct WebCodecs path can lower its bitrate when the send queue grows, then recover up to the configured target. Other paths use WebRTC congestion control or the selected FFmpeg driver settings. Windows requests Chromium’s native Windows Graphics Capture paths. The operating system and Chromium decide which capture backend runs. NVENC accepts I420 frames directly when available.
+- **Network & updates** checks GitHub Releases at startup by default. This contacts GitHub and can be turned off. Automatic downloads are optional. Sugar verifies installer size and SHA-256 against GitHub release metadata before saving in Downloads. Run the installer yourself after closing the app. A checksum cannot authenticate an unsigned publisher. Version 0.4 users need to download this first update manually.
+- A disconnected guest retries a previously joined server up to six times. Close the retry dialog to cancel. Voice and screen sharing remain off after reconnecting.
+
 ## Install
 
-- **Windows 10 or 11 x64** — Run `Sugar-0.4.0-Setup-x64.exe`. This unsigned installer adds Start menu and desktop shortcuts for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
-- **Nobara or Fedora x86-64** — Save `sugar-chat-0.4.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.4.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
-- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.4.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
+- **Windows 10 or 11 x64** — Run `Sugar-0.5.0-Setup-x64.exe`. This unsigned installer adds Start menu and desktop shortcuts for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
+- **Nobara or Fedora x86-64** — Save `sugar-chat-0.5.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.5.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
+- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.5.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
 
 If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses an existing Rally profile containing a rooms directory and accepts old rally:// invites. New invites use sugar://. Update both sides for the new screen sharing protocol. The old app can remain installed separately.
 
@@ -17,7 +26,7 @@ If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses 
 3. Friends install -Sugar- and paste the full invite under **Join a server**. Share it through a private channel. Invites remain valid when you reopen the same server. Start a new room for a different invite.
 4. Choose **general**, **gaming** or **off-topic**. Enter sends, Shift+Enter adds a line, and the smile button opens the emoji picker. Search filters loaded messages in the current channel.
 5. Click **Join voice** and grant microphone access. Other members must join voice to hear you. **Soundboard** plays six built-in effects or custom audio files you load for this session. Mic mute leaves soundboard playback enabled.
-6. **Share screen** lets you select a screen or window. All connected members can click **Watch** to view it, including new arrivals. Click the video to expand it and Esc to exit full screen. Click × to stop watching. Click **Stop sharing** to finish. Stream audio starts off. Both participants should use version 0.4.0 for hardware video and separate stream audio.
+6. **Share screen** lets you select a screen or window. All connected members can click **Watch** to view it, including new arrivals. Click the video to expand it and Esc to exit full screen. Click × to stop watching. Click **Stop sharing** to finish. Stream audio starts off. Both participants should use version 0.5.0 for hardware video and separate stream audio.
 7. Keep the host app open. Leaving stops the server. Select its name under **Host again** to restore it.
 
 ## Devices and controls
@@ -32,13 +41,13 @@ Click the gear on the welcome screen or beside your name in a room. Select **Sav
 ## Share a game, window or display
 
 1. Open a game in a window or borderless mode. Click **Share screen** and choose **Games & windows** or **Monitors**. Search by title, refresh after opening an app, select its thumbnail and confirm. On Wayland, a system portal may choose the source first. A full monitor includes notifications. Exclusive full-screen, protected or minimized windows may be unavailable.
-2. Choose 720p, 1080p, 1440p or 2160p, then choose 15, 30 or 60 fps. The per-viewer bitrate ceiling can be 4, 8, 15, 30 or 50 Mbps. Gaming uses a motion hint while retaining the source dimensions when WebRTC adapts. Favor motion permits a lower resolution during congestion. Favor resolution permits a lower frame rate. A source below the requested resolution or frame rate cannot supply the missing detail or motion.
+2. Choose 720p, 1080p, 1440p or 2160p, then choose 15, 30, 60 or 120 fps. The per-viewer bitrate ceiling can be 4, 8, 15, 30 or 50 Mbps. Gaming uses a motion hint while retaining the source dimensions when WebRTC adapts. Favor motion permits a lower resolution during congestion. Favor resolution permits a lower frame rate. A source below the requested resolution or frame rate cannot supply the missing detail or motion.
 3. **Stream audio** defaults to Off every time. Select a dedicated audio input such as a virtual device carrying the game mix. On Windows, All computer audio includes calls, alerts and other apps even when only one window is visible. This may cause feedback. Linux requires a separate input for game audio. Choose carefully because this track is independent of voice mute.
 4. Save preferred quality and viewer statistics visibility in **Settings → Screen sharing**. Overrides in the source picker affect one share. Stop and start a new share to change its source or quality.
 
 ## Network and privacy
 
-Live messages travel over reliable encrypted WebRTC data channels when available. The host also receives each message over certificate-pinned TLS for storage and fallback delivery. A recipient can request a missing message using its receipt. Hover over a member to check direct connectivity. Voice and video require a direct WebRTC connection. Allow UDP for -Sugar- on both devices. A Google STUN server helps discover addresses. There is no TURN relay. Restrictive networks may allow only text. A shared VPN may help.
+Live messages travel over reliable encrypted WebRTC data channels when available. The host also receives each message over certificate-pinned TLS for storage and fallback delivery. A recipient can request a missing message using its receipt. Hover over a member to check direct connectivity. WebRTC uses ICE with Google STUN to discover paths, retries failed ICE connections and supports an optional TURN relay. Open **Settings → Network & updates** on each client, enter the URL of your own authenticated coturn server (for example `turns:relay.example.org:5349`), username and password, save, then rejoin. Credentials stay in memory until you quit. Enable relay-only mode on both clients to test TURN. A TURN server can see traffic metadata. The host’s TLS chat and signaling port still needs a reachable address or shared VPN. Sugar does not automatically change router settings.
 
 Use this early build with people you trust. Room members may see each other's network addresses. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts, bans or moderation tools. Avoid posting invitations publicly.
 
@@ -50,7 +59,7 @@ Choose a 1920 × 1080 display running at 60 Hz or faster. Smaller windows can gi
 
 ### Encoder choice
 
-Use **Auto** for the encoder and codec. For new profiles, the target is Full HD, 60 fps, Gaming and 30 Mbps per viewer. Upgrades keep previous settings. Set the same values manually after an upgrade. Restart the share after making changes. Both clients should run 0.4.0.
+Use **Auto** for the encoder and codec. For new profiles, the target is Full HD, 60 fps, Gaming and 30 Mbps per viewer. Upgrades keep previous settings. Set the same values manually after an upgrade. Restart the share after making changes. Both clients should run 0.5.0.
 
 Auto first checks whether Chromium can encode frames directly with hardware preferred, avoiding a copy of every raw frame to a helper. Sugar ranks compatible codecs using the viewer’s reported decoding capabilities. It favors AV1 for efficient AV1 decoders and H.264 for broad compatibility. Hardware preference in WebCodecs cannot prove which physical GPU was used. If needed, Sugar can try a matching driver through FFmpeg, then direct software H.264 and standard WebRTC. This is capability-based selection. It does not benchmark every GPU on your computer.
 
@@ -86,7 +95,7 @@ The fetch script downloads both Electron archives and checks them against the re
 
 The source archive includes the FFmpeg 7.1.2 source and encoder header and dispatcher sources for rebuilding the Windows helper. Run `node hardware-test.js` and `node matrix-test.js` to check selection and profile settings. For protocol tests run `node core-test.js`. Run `node codec-test.js` for codec preference and bitrate checks with simulated capability data. For the two-window smoke test install `playwright@1.66.1` with npm and run `node test.js` in an isolated Linux test desktop. The test uses simulated devices, separate profiles and a sandbox-disabled Electron test process. Production launchers use the default sandbox. Use `node upgrade-test.js` to check profile compatibility under Linux, or `node pictures.js` to generate UI screenshots with sample users and messages. Test ports 47820, 47837 and 47839 must be free.
 
-Run `node playback-test.js` in the same isolated test desktop for the sustained playback check. The test verifies viewer opt-in, measures frames after subtracting drops, and checks stop and resume. Exit status 2 means at least one sample fell below 1080p60.
+Run `node playback-test.js` in the same isolated test desktop for the sustained playback check. The test verifies viewer opt-in, measures frames submitted for presentation on the viewer, and checks stop and resume. Exit status 2 means at least one sample fell below 1080p60.
 
 Run `node extras-test.js` in an isolated Linux test desktop for all four talk keys, soundboard effects, WAV loading and emoji delivery. Run `node matrix-test.js` and `node consent-test.js` to check stream configurations and source permissions with simulated APIs. For the Linux device tests install Xvfb, Openbox, PulseAudio, pulseaudio-utils, libXtst, Python 3 and Playwright. Run `bash linux-media-test.sh` in an isolated Linux test environment with no desktop on :92. These tests use private virtual devices, an X11 test display and a sample game window. Set EXE to the absolute path of a packaged executable to test it.
 

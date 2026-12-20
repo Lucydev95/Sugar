@@ -44,9 +44,11 @@ const electron = {
           ? electron
           : x === "./room"
             ? { rooms: () => ({}) }
-            : x === "./encoder"
-              ? require("./app/encoder")
-              : require(x),
+            : x === "./platform"
+              ? { install() {} }
+              : x === "./encoder"
+                ? require("./app/encoder")
+                : require(x),
     });
     for (const id of ["window:42", "screen:1"])
       for (const system of [false, true]) {

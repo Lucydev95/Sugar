@@ -84,11 +84,19 @@ $("setup").onsubmit = (e) => {
       : { title: $("title").value, port: Number($("port").value) },
   );
 };
-async function start(opts) {
+let lastInvite,
+  retryCount = 0,
+  retryTimer;
+async function start(opts, retry = false) {
   if ($("start").disabled) return;
   const name = $("nickname").value.trim();
   if (!name) return notice("Enter your display name");
   if (opts.invite === "") return notice("Paste an invite");
+  if (!retry) {
+    clearTimeout(retryTimer);
+    retryCount = 0;
+    lastInvite = opts.invite;
+  }
   localStorage.rallyName = name;
   $("start").disabled = true;
   $("start").textContent = "Connecting…";
@@ -101,6 +109,8 @@ async function start(opts) {
   }
 }
 function leave() {
+  clearTimeout(retryTimer);
+  lastInvite = null;
   me = null;
   stopMedia();
   for (const p of peers.values()) p.close();
@@ -314,11 +324,40 @@ $("smile").onclick = () => {
 };
 api.listen((m) => {
   if (m.type === "closed") {
+    const invite = lastInvite,
+      canRetry = invite && (me || retryCount) && retryCount < 6;
     leave();
-    notice("Disconnected. Check the invite, host and firewall.");
+    if (canRetry) {
+      lastInvite = invite;
+      const delay = Math.min(30, 2 ** retryCount++);
+      const c = modal("Reconnecting…");
+      c.append(
+        el(
+          "p",
+          "Retrying in " +
+            delay +
+            " seconds. Microphone and screen sharing will stay off.",
+        ),
+      );
+      button(c, "Cancel", () => $("modal").close());
+      let pending = true;
+      retryTimer = setTimeout(() => {
+        if (!pending || !$("modal").open) return;
+        pending = false;
+        $("modal").close();
+        start({ invite }, true);
+      }, delay * 1000);
+      cleanup = () => {
+        if (pending) {
+          clearTimeout(retryTimer);
+          lastInvite = null;
+        }
+      };
+    } else notice("Disconnected. Check the invite, host and firewall.");
     return;
   }
   if (m.type === "welcome") {
+    retryCount = 0;
     me = m.id;
     posts = m.history;
     seen = new Set(posts.map(keyOf));

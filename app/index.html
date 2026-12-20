@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
-    <section id="home">
+    <button id="update" hidden></button><section id="home">
       <div class="card">
         <div class="hero">
           <button
@@ -100,7 +100,7 @@
         <header>
           <i data-i="hash"></i><b id="channel"></b>
           <div class="grow"></div>
-          <input id="search" type="search" placeholder="Search channel" />
+          <button id="health" title="Live performance" data-i="audio-lines">Stats</button><input id="search" type="search" placeholder="Search channel" />
         </header>
         <div id="live" hidden></div>
         <div id="streams" hidden></div>
@@ -145,6 +145,6 @@
     <script src="hardware.js"></script>
     <script src="media.js"></script>
     <script src="settings.js"></script>
-    <script src="picker.js"></script>
+    <script src="network.js"></script><script src="picker.js"></script>
   </body>
 </html>

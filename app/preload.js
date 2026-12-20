@@ -5,6 +5,9 @@ contextBridge.exposeInMainWorld("bridge", {
   windows: process.platform === "win32",
   ...Object.fromEntries(
     [
+      "metrics",
+      "updates",
+      "download",
       "encodeStart",
       "encodeFrame",
       "encodeStop",

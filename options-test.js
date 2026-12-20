@@ -40,9 +40,9 @@ async function save(p) {
   await p.waitForFunction(
     () =>
       !$("modal").open ||
-      $("content").querySelector(".info").textContent.startsWith("Could not"),
+      $("content").querySelector(".info[role=status]").textContent.startsWith("Could not"),
   );
-  if (await p.isVisible("#modal")) throw Error(await p.innerText(".info"));
+  if (await p.isVisible("#modal")) throw Error(await p.innerText(".info[role=status]"));
 }
 (async () => {
   const a = await open(1),
@@ -50,7 +50,7 @@ async function save(p) {
   await openSettings(a, "#setupOptions");
   await a.click('[title="Refresh devices"]');
   await a.waitForFunction(() =>
-    document.querySelector(".info").textContent.includes("refreshed"),
+    document.querySelector(".info[role=status]").textContent.includes("refreshed"),
   );
   for (const id of ["auto", "echo", "noise", "hotkey", "joinMuted"])
     await a.click("#" + id);
@@ -65,7 +65,7 @@ async function save(p) {
   await a.selectOption("#output", { label: "Speakers" });
   await a.click("#testOutput");
   await a.waitForFunction(() =>
-    document.querySelector(".info").textContent.includes("two notes"),
+    document.querySelector(".info[role=status]").textContent.includes("two notes"),
   );
   await a.selectOption("#mode", "Hold");
   for (const k of ["KeyB", "KeyX", "KeyV", "KeyT"])
@@ -80,9 +80,9 @@ async function save(p) {
   await a.click(".tabs button:has-text('Screen sharing')");
   for (const [id, vals] of Object.entries({
     size: [2160, 1440, 1080, 720],
-    fps: [60, 30, 15],
+    fps: [120, 60, 30, 15],
     mbps: [50, 30, 15, 4, 8],
-    priority: ["detail", "motion"],
+    priority: ["game","detail", "motion"],
   }))
     for (const v of vals) await a.selectOption("#" + id, String(v));
   await a.click("#stats");

@@ -60,7 +60,7 @@ for (const name of ["stream", "picker"])
 let tests = 0;
 (async () => {
   for (const size of [720, 1080, 1440, 2160])
-    for (const fps of [15, 30, 60])
+    for (const fps of [15, 30, 60, 120])
       for (const mbps of [4, 8, 15, 30, 50])
         for (const priority of ["game", "detail", "motion"]) {
           env.display = null;
