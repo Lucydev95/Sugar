@@ -165,12 +165,32 @@ app.whenReady().then(() => {
   handle("transfer", (options) =>
     storage.transfer(win, require("electron").dialog, options),
   );
-  handle("internetInvite", () => relayLink.share(host));
+  let archiving = false;
+  handle("archive", async (input) => {
+    if (archiving || client || host)
+      throw Error("Stop hosting before managing backups");
+    archiving = true;
+    try {
+      return await require("./archive").dialogAction(
+        path.join(app.getPath("userData"), "rooms"),
+        win,
+        require("electron").dialog,
+        input,
+      );
+    } finally {
+      archiving = false;
+    }
+  });
+  handle("internetInvite", (seconds) => relayLink.share(host, seconds));
   handle("stop", stop);
   handle("start", async (options) => {
     stop();
+    if (archiving) throw Error("Finish the backup operation first");
     if (!options.invite) host = await db.host(options);
+    let denied = false;
     const emit = (m) => {
+      if (m.type === "denied") denied = true;
+      if (m.type === "closed" && denied) return;
       if (client === c && m.type === "media") return mediaRoutes.receive(m);
       if (client === c && !win.isDestroyed()) win.webContents.send("event", m);
     };
@@ -184,6 +204,7 @@ app.whenReady().then(() => {
       () => emit({ type: "closed" }),
       host?.owner,
       storage.identity(app.getPath("userData"), route),
+      options.invite ? options.password : undefined,
     );
     client = c;
     return host

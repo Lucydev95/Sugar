@@ -63,7 +63,17 @@ async function open(i) {
       ),
     );
   console.log("Bidirectional audio received");
+  await a.bringToFront();
   await a.click("#share");
+  await a.waitForTimeout(1500);
+  console.log(
+    "Picker",
+    await a.evaluate(() => [
+      $("modal").open,
+      document.querySelector(".sources")?.childElementCount,
+      document.querySelector(".sources + small")?.innerText,
+    ]),
+  );
   await a.locator(".grid button").first().click();
   await a.selectOption("#fps", "60");
   await a.selectOption("#size", "1080");

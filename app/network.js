@@ -31,12 +31,24 @@ function networkSettings(c, model) {
       "Optional. Use your own TURN service. Credentials stay in memory until you quit. Rejoin to apply. Without relay-only mode, Sugar can route media through the room if direct connections fail.",
     ),
   );
-  toggle(c, "autoCheck", "Check GitHub at startup", model);
+  toggle(c, "autoCheck", "Check GitHub at startup and every 6 hours", model);
   toggle(
     c,
     "autoDownload",
-    "Download verified updates on startup when checks are on",
+    "Automatically download verified stable releases",
     model,
+  );
+  toggle(
+    c,
+    "autoInstall",
+    "Install downloaded updates when Sugar quits",
+    model,
+  );
+  c.append(
+    el(
+      "small",
+      "Source · Lucydev95/Sugar on GitHub. Requires both checks and downloads. Linux may ask for administrator approval. Closing a hosted room alone never installs an update.",
+    ),
   );
   const info = el("small");
   api.version().then((v) => {
@@ -85,7 +97,23 @@ async function checkRelease(info) {
         b.disabled = false;
       }
     };
-    if (!info && prefs.autoDownload) b.click();
+    if (!info && prefs.autoCheck && prefs.autoDownload) {
+      if (prefs.autoInstall) {
+        try {
+          if (await api.stageUpdate(version)) {
+            b.textContent = "Update " + version + " · on exit";
+            b.onclick = async () => {
+              await api.cancelUpdate();
+              b.hidden = true;
+              notice("Update postponed. Change automatic updates in Settings.");
+            };
+            b.title = "Click to postpone until the next check";
+          }
+        } catch {
+          notice("Automatic update failed. Retry in Network & updates.");
+        }
+      } else b.click();
+    }
     if (info && info.isConnected) {
       const action = button(
         info.parentElement,
@@ -264,4 +292,17 @@ $("health").onclick = () => {
   const t = setInterval(refresh, 1500);
   cleanup = () => clearInterval(t);
 };
+function updatePolicy() {
+  if (!prefs.autoCheck || !prefs.autoDownload || !prefs.autoInstall) {
+    api.cancelUpdate();
+    $("update").hidden = true;
+  } else checkRelease();
+}
 if (prefs.autoCheck) checkRelease();
+if (typeof window !== "undefined")
+  window.setInterval(
+    () => {
+      if (prefs.autoCheck) checkRelease();
+    },
+    6 * 3600 * 1000,
+  );

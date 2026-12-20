@@ -1,4 +1,6 @@
+mod privacy;
 mod social;
+#[cfg(not(feature = "headless"))]
 mod talk;
 use anyhow::{ensure, Result};
 use serde_json::{json, Value as V};
@@ -36,6 +38,10 @@ struct Peer {
     tx: mpsc::Sender<Arc<String>>,
 }
 struct Room {
+    vault: privacy::Vault,
+    tickets: HashMap<String, Instant>,
+    join_auth: V,
+    attempts: Arc<tokio::sync::Semaphore>,
     meta: V,
     path: String,
     members: HashMap<String, Peer>,
@@ -112,7 +118,12 @@ impl Room {
                 if let Some(reply) = m["reply"].as_str().filter(|v| v.len() < 120) {
                     post["reply"] = json!(reply);
                 }
-                if writeln!(self.log, "{}", post).is_err() {
+                if self
+                    .vault
+                    .seal("post", post.to_string().as_bytes())
+                    .and_then(|line| Ok(writeln!(self.log, "{}", line)?))
+                    .is_err()
+                {
                     self.publish(json!({"type":"error","message":"Host could not save a message"}));
                     return;
                 }
@@ -176,12 +187,41 @@ async fn serve(
     .await??;
     let hello: V = serde_json::from_str(&line)?;
     let name = field(&hello, "name");
+    let is_owner = local && hello["owner"] == owner;
+    let (ticket, auth, attempts) = {
+        let r = room.lock().unwrap();
+        (
+            r.tickets
+                .get(field(&hello, "secret"))
+                .is_some_and(|t| *t > Instant::now()),
+            r.join_auth.clone(),
+            r.attempts.clone(),
+        )
+    };
     ensure!(
-        (hello["secret"] == secret || (local && hello["secret"] == session_token))
+        (ticket || hello["secret"] == secret || (local && hello["secret"] == session_token))
             && !name.is_empty()
             && name.chars().count() <= 32,
         "invalid invite"
     );
+    if !auth.is_null() && !is_owner {
+        let pass = hello["password"].as_str().unwrap_or("").to_string();
+        let permit = attempts.try_acquire_owned()?;
+        let valid = tokio::task::spawn_blocking(move || {
+            let _guard = permit;
+            privacy::verify(&auth, &pass)
+        })
+        .await?;
+        if valid.is_err() {
+            write.write_all(b"{\"type\":\"denied\"}\n").await?;
+            // Give the internet bridge time to deliver the denial before tearing down TLS.
+            write.flush().await?;
+            let mut ack = [0u8; 1];
+            let _ = timeout(Duration::from_secs(2), reader.read(&mut ack)).await;
+            write.shutdown().await?;
+            return Ok(());
+        }
+    }
     let identity = field(&hello, "identity");
     let uid = if identity.len() == 64 {
         format!("{:x}", Sha256::digest(identity.as_bytes()))[..32].to_owned()
@@ -200,7 +240,7 @@ async fn serve(
             uid.clone(),
             Peer {
                 tx,
-                user: json!({"id":uid,"name":name,"gaming":hello["gaming"]==true,"voice":false,"host":hello["owner"]==owner}),
+                user: json!({"id":uid,"name":name,"gaming":hello["gaming"]==true,"voice":false,"host":is_owner}),
             },
         );
         r.roster()
@@ -250,6 +290,7 @@ async fn serve(
 }
 #[tokio::main]
 async fn main() -> Result<()> {
+    #[cfg(not(feature = "headless"))]
     if std::env::args().nth(1).as_deref() == Some("--talk") {
         talk::run();
         return Ok(());
@@ -263,7 +304,7 @@ async fn main() -> Result<()> {
         Uuid::parse_str(field(&opts, "id"))?.to_string()
     };
     let config = format!("{uid}.json");
-    let r: V = if fresh {
+    let mut r: V = if fresh {
         let keys = rcgen::generate_simple_self_signed(vec!["rally.local".into()])?;
         let title = field(&opts, "title");
         ensure!(
@@ -274,6 +315,16 @@ async fn main() -> Result<()> {
     } else {
         serde_json::from_slice(&fs::read(&config)?)?
     };
+    let vault = privacy::Vault::unlock(&mut r, opts["passphrase"].as_str().unwrap_or(""), fresh)?;
+    if fresh {
+        if let Some(pass) = opts["password"].as_str().filter(|v| !v.is_empty()) {
+            ensure!(
+                pass.chars().count() >= 8 && pass.len() <= 512,
+                "Room password needs 8 or more characters"
+            );
+            r["auth"] = privacy::password(pass)?;
+        }
+    }
     let cert: Vec<u8> = serde_json::from_value(r["cert"].clone())?;
     let fingerprint = format!("{:X}", Sha256::digest(&cert));
     let key: Vec<u8> = serde_json::from_value(r["key"].clone())?;
@@ -299,26 +350,50 @@ async fn main() -> Result<()> {
         .read(true)
         .append(true)
         .open(format!("{uid}.jsonl"))?;
-    log.seek(SeekFrom::Start(
-        log.metadata()?.len().saturating_sub(16000000),
-    ))?;
+    let start = log.metadata()?.len().saturating_sub(24_000_000);
+    log.seek(SeekFrom::Start(start))?;
     let mut bytes = Vec::new();
     log.read_to_end(&mut bytes)?;
-    let posts = bytes
-        .rsplit(|c| *c == 10)
-        .filter_map(|s| serde_json::from_slice(s).ok())
-        .take(500)
-        .collect::<Vec<V>>()
+    let mut posts = VecDeque::new();
+    for line in bytes
+        .split(|c| *c == 10)
+        .collect::<Vec<_>>()
         .into_iter()
+        .skip(usize::from(start > 0))
         .rev()
-        .collect();
+        .filter(|s| !s.is_empty())
+        .take(500)
+    {
+        let clear = vault.open("post", line)?;
+        match serde_json::from_slice(&clear) {
+            Ok(v) => posts.push_front(v),
+            Err(e) if vault.encrypted() => return Err(e.into()),
+            Err(_) => {}
+        }
+    }
     let path = format!("{uid}.social");
     let meta = if std::path::Path::new(&path).exists() {
-        serde_json::from_slice(&fs::read(&path)?)?
+        serde_json::from_slice(&vault.open("social", &fs::read(&path)?)?)?
     } else {
         social::initial()
     };
+    #[cfg(feature = "headless")]
+    let meta = {
+        let mut m = meta;
+        if let Some(operator) = opts["moderator"].as_str() {
+            ensure!(
+                operator.len() == 32 && operator.chars().all(|c| c.is_ascii_hexdigit()),
+                "Invalid moderator ID"
+            );
+            m["roles"][operator] = json!("Moderator");
+        }
+        m
+    };
     let room = Arc::new(Mutex::new(Room {
+        vault,
+        tickets: HashMap::new(),
+        join_auth: r["auth"].clone(),
+        attempts: Arc::new(tokio::sync::Semaphore::new(3)),
         meta,
         path,
         log,
@@ -335,7 +410,19 @@ async fn main() -> Result<()> {
     );
     loop {
         tokio::select! {
-         _=stdin.next_line()=>break,
+         line=stdin.next_line()=>{
+          let Some(line)=line? else {break};
+          let cmd:V=serde_json::from_str(&line)?;
+          let mut room=room.lock().unwrap();
+          room.tickets.retain(|_,t| *t>Instant::now());
+          if cmd["type"]=="ticket"{
+             let ttl=cmd["seconds"].as_u64().unwrap_or(0);
+             ensure!((1..=604800).contains(&ttl));
+             let token=format!("{}{}",Uuid::new_v4().simple(),Uuid::new_v4().simple());
+             room.tickets.insert(token.clone(),Instant::now()+Duration::from_secs(ttl));
+             println!("{}",json!({"ticket":token}));
+          }
+         },
          connection=listener.accept()=>{let(socket,_)=connection?;tokio::spawn(serve(socket,tls.clone(),room.clone(),secret.clone(),session_token.clone(),owner.clone()));}
         }
     }

@@ -1,0 +1,9 @@
+*
+!server.js
+!app/
+app/*
+!app/room.js
+!app/archive.js
+!app/internet.js
+!app/rally-core
+!app/sugar-link

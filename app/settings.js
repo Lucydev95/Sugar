@@ -31,11 +31,17 @@ const defaults = {
   stats: true,
   adaptive: true,
   autoCheck: true,
-  autoDownload: false,
+  autoDownload: true,
+  autoInstall: true,
 };
 let prefs = { ...defaults };
 try {
-  Object.assign(prefs, JSON.parse(localStorage.sugarPrefs || "{}"));
+  const previousPrefs = JSON.parse(localStorage.sugarPrefs || "{}");
+  Object.assign(prefs, previousPrefs);
+  // 0.7 saved the download toggle even if the user never opened Network.
+  // Keep existing download choices. Upgraded profiles can enable installation in Settings.
+  if ("autoDownload" in previousPrefs && !("autoInstall" in previousPrefs))
+    prefs.autoInstall = false;
 } catch {}
 const remember = () => (localStorage.sugarPrefs = JSON.stringify(prefs));
 const devices = navigator.mediaDevices;
@@ -604,7 +610,11 @@ function settings() {
       );
       if (dead || current !== mic) throw Error();
       relay = nextRelay;
+      const changedUpdate = ["autoCheck", "autoDownload", "autoInstall"].some(
+        (k) => model[k] !== prefs[k],
+      );
       prefs = model;
+      if (changedUpdate) updatePolicy();
       for (const p of members) p.level = userLevels[p.user.id];
       holding = false;
       if (next) connectInput(next);

@@ -1,3 +1,24 @@
+# Sugar 0.8.0 privacy, hosting and updates
+
+## Local release checks
+
+- Ran two clients from the extracted Linux desktop package. Tested wrong and correct guest passwords, matching DM security codes, encrypted delivery, changed-key blocking, history unlock and migration. File dialogs were simulated. Repeated the social suite including a generated WebM preview, appearance and voice indicators, and cold and warm invite handling.
+- Rust integration checks covered pinned TLS, receipt recovery, restart, permissions, old pins after 501 posts, wrong passwords, a two-second ticket expiring without disconnecting an existing guest, and sealed history including edits. Tested encrypted exports, wrong passphrases, altered archives, duplicate refusal and joining the restored server.
+- Checked source selection and audio consent with simulated Electron APIs, invite filtering, adaptive bitrate and file writes including cancellation, size mismatches and a 65 MiB plus 15 byte digest check.
+- Ran the extracted headless server with Node.js. Checked protected joins, invite permissions and renewal, and graceful shutdown. Built the Docker image from the archive and joined a server running as a non-root user without a desktop.
+- Compared extracted Windows, Debian and RPM contents with the staged builds. Exercised stable GitHub asset selection, origin and integrity checks, verified cached installers, cancellation, deferral and launch on quit using controlled release data and simulated process launch.
+
+## Packaged desktop integration
+
+- The [Linux job](https://github.com/Lucydev95/Sugar/actions/runs/50691991207) passed privacy and social checks over internet invites. Forced fallback delivered audio in both directions and decoded 1920 × 1080 on the viewer. The short moving-screen sample presented 57.2 FPS with 29 dropped frames. A slower local virtual display on the earlier build presented 4.4 FPS with 64 drops. The first automated Linux runs timed out selecting a monitor. Bringing the sharing window to the foreground before selection resolved that in the rerun.
+- The [Windows job](https://github.com/Lucydev95/Sugar/actions/runs/50692133174) installed the current-user setup, checked protocol registration, native helpers and encoder availability, and passed the public relay, privacy, social and fallback media tests. The viewer presented 57.6 FPS at 1920 × 1080 with 12 drops. Setup waited for a running Sugar instance to close and completed a silent same-version reinstall. An earlier build lost a wrong-password notification over the bridge. The rebuilt server allows time to deliver it before closing, and the password retry passed.
+
+## Limits of this testing
+
+The clients ran on the same virtual machine per test with simulated microphones. These runs do not establish sustained 60 FPS, GPU encoding under game load, or connectivity between separate home networks. No live VPS deployment, interactive Nobara or Debian package elevation, or unattended cross-version desktop upgrade was tested. The builds are unsigned, and these checks are functional tests, not an independent security audit.
+
+---
+
 # Sugar 0.7.0 social update
 
 ## Release checks

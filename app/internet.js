@@ -105,7 +105,7 @@ function internet() {
   }
   return {
     stop,
-    async share(host) {
+    async share(host, seconds = 0) {
       if (!host) throw Error("Start hosting first");
       const local = host.invite("127.0.0.1");
       const job = active || launch(["host", new URL(local).port]);
@@ -113,7 +113,8 @@ function internet() {
       if (active !== job) throw Error("Host closed");
       return pack(
         peer,
-        local.slice(0, local.lastIndexOf("/") + 1) + host.sessionToken,
+        local.slice(0, local.lastIndexOf("/") + 1) +
+          (seconds ? await host.ticket(seconds) : host.sessionToken),
       );
     },
     async route(raw) {

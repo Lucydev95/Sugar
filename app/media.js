@@ -97,10 +97,13 @@ class Peer {
   bind(dc) {
     this.dc = dc;
     dc.onopen = () => {
+      privateChat.opened(this);
       roster();
       this.state();
     };
     dc.onclose = () => {
+      this.secure = false;
+      privateChat.refresh(this);
       startWatch(this, false);
       endNative(this);
       this.camLive = false;
@@ -112,7 +115,7 @@ class Peer {
       if (typeof data !== "string" || data.length > 30000) return;
       try {
         const m = JSON.parse(data);
-        if (socialPacket(this, m)) return;
+        if (privateChat.handle(this, m) || socialPacket(this, m)) return;
         handleVideo(this, m);
         if (m.type === "webcam") {
           this.camLive = m.active === true;

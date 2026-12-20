@@ -120,7 +120,8 @@ function tellPeer(id, data) {
   p.control(data);
   return true;
 }
-function socialPacket(p, m) {
+function socialPacket(p, m, authenticated = false) {
+  if (m.type === "private" && !authenticated) return true;
   if (!["friend", "private"].includes(m.type)) return false;
   const id = p.user.id,
     c = contact(id);
@@ -252,6 +253,9 @@ function directChat(id) {
       "Only the two peers receive these messages. History stays on this device.",
     ),
   );
+  const info = el("small");
+  info.id = "dmSecurity";
+  root.append(info);
   const list = el("div");
   list.id = "dmList";
   root.append(list);
@@ -267,13 +271,23 @@ function directChat(id) {
   const send = button(
     root,
     "Send privately",
-    () => {
+    async () => {
       const text = field.value.trim();
-      if (text && tellPeer(id, { type: "private", text })) {
-        c.messages.push({ mine: true, text, time: Date.now() });
-        field.value = "";
-        drawDM(id);
-        saveBook();
+      if (!text || send.disabled) return;
+      send.disabled = true;
+      field.readOnly = true;
+      try {
+        if (await privateChat.send(peers.get(id), text)) {
+          c.messages.push({ mine: true, text, time: Date.now() });
+          field.value = "";
+          if ($("dmText") === field) drawDM(id);
+          saveBook();
+        } else notice("Private message not sent.");
+      } catch {
+        notice("Private message not sent.");
+      } finally {
+        field.readOnly = false;
+        if ($("dmText") === field) syncConversation();
       }
     },
     "send",
@@ -286,11 +300,48 @@ function directChat(id) {
   field.focus();
 }
 function syncConversation() {
+  const peer = peers.get(chatWith);
   const online = !!member(chatWith),
     name = contact(chatWith).name;
   $("heading").textContent = name + " · Private";
   $("dmText").placeholder = "Message " + name;
-  $("dmText").disabled = $("dmSend").disabled = !online;
+  $("verifyChange")?.remove();
+  if (peer?.changed) {
+    const row = el("section");
+    row.id = "verifyChange";
+    const code = el("input");
+    code.placeholder = "Enter your friend’s code from a separate call";
+    row.append(code);
+    button(row, "Trust verified change", () => {
+      if (
+        code.value.toLowerCase().replace(/\s/g, "") !==
+        peer.code.replace(/\s/g, "")
+      ) {
+        code.setCustomValidity("Codes do not match.");
+        code.reportValidity();
+        return;
+      }
+      if (peers.get(chatWith) !== peer) return;
+      localStorage["dm.pin." + me + "." + chatWith] = peer.remoteKey;
+      row.replaceChildren(
+        el("p", "Verified. Rejoin to connect using this key."),
+      );
+    });
+    code.oninput = () => code.setCustomValidity("");
+    $("dmSecurity").after(row);
+  }
+  $("dmSecurity").textContent = peer?.changed
+    ? "Key changed. Sending blocked. Verify the new code with your friend by another method. " +
+      peer.code
+    : peer?.securityError ||
+      (peer?.secure
+        ? "End-to-end encrypted · Compare this code with your friend · " +
+          peer.code
+        : online
+          ? "Waiting for encrypted chat · both peers need 0.8"
+          : "");
+  $("dmText").disabled = !online;
+  $("dmSend").disabled = !online || !peer?.secure || $("dmText").readOnly;
   $("dmOffline").hidden = online;
 }
 async function picture(file, w, h) {
@@ -337,7 +388,9 @@ $("profile").onclick = () => {
   status.maxLength = 80;
   status.value = profile.status || "";
   status.placeholder = "What are you up to?";
-  root.append(el("h4", "Custom status"), status);
+  root.append(el("h4", "Local server identity"), el("small", me), status);
+  button(root, "Copy member ID", () => api.copy(me), "copy");
+  status.before(el("h4", "Custom status"));
   for (const key of ["avatar", "banner"]) {
     const preview = el("img", null, key === "avatar" ? "avatar" : "banner");
     preview.hidden = !profile[key];

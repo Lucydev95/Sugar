@@ -126,8 +126,14 @@ impl Room {
         };
         let tmp = format!("{}.tmp", self.path);
         if bytes.len() > 6_000_000
-            || fs::write(&tmp, bytes)
-                .and_then(|_| fs::rename(tmp, &self.path))
+            || self
+                .vault
+                .seal("social", &bytes)
+                .and_then(|sealed| {
+                    fs::write(&tmp, sealed)?;
+                    fs::rename(tmp, &self.path)?;
+                    Ok(())
+                })
                 .is_err()
         {
             let _ = self.members[uid].tx.try_send(Arc::new(

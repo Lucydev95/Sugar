@@ -1,8 +1,37 @@
-# -Sugar- 0.7.0
+# -Sugar- 0.8.0
 
 A self-hosted desktop chat app for small groups. The server is written in Rust using Tokio and rustls. The desktop interface runs in Electron 45.8.2 with JavaScript and Chromium WebRTC. No subscription, account, central room directory or paid feature gates.
 
-[Download version 0.7.0](https://github.com/Lucydev95/Sugar/releases/tag/v0.7.0) · [Test results](TESTS.md)
+[Download version 0.8.0](https://github.com/Lucydev95/Sugar/releases/tag/v0.8.0) · [Test results](TESTS.md)
+
+## What's new in 0.8.0
+
+Upgrade both peers and the host. Existing servers continue to open. For a password or history encryption, create a new server and select **Privacy & backups** before hosting. Neither option is enabled merely by upgrading or restoring a plaintext room.
+
+### Privacy and access
+
+1. Choose a guest password of at least eight characters if desired. Share it separately from the invite. The server verifies it over pinned TLS using a salted PBKDF2-HMAC-SHA256 verifier.
+2. To protect room history on disk, choose a separate history passphrase of at least ten characters. Use a long, unique passphrase and keep a copy in a password manager. It is required whenever you reopen an encrypted room. There is no recovery service.
+3. Under **Invite friends**, set an internet link lifetime of 15 minutes, an hour, a day, a week, or until hosting stops. The host checks expiry when someone joins. Stopping the host expires every internet link. Connected guests stay online after link expiry. Legacy direct address invites have no timer.
+4. For private messages, open a member's profile and choose **Private messages**. Compare the displayed security code over a separate trusted channel before sending sensitive information. The code must match on both devices. A changed key blocks sending until you compare the new code, approve it and rejoin.
+
+Private messages use non-exportable per-server P-256 device keys in IndexedDB. Sugar remembers peer keys on first contact. The two clients derive directional AES-256-GCM keys with ECDH and HKDF-SHA-256 and per-connection random values. Numbered messages travel over the WebRTC data channel without plaintext fallback. This implementation has not received an independent security audit. It does not provide forward secrecy at the application layer or verify the person behind a new identity. A dishonest host can misrepresent new members. Verify codes independently. Local DM history, contacts and profile data remain readable in the device profile.
+
+Optional room encryption uses a separately salted PBKDF2-HMAC-SHA256 key with 600,000 iterations and AES-256-GCM for room posts and shared metadata, including edits and pins. The running host sees public messages. The server name, port, password verifier, certificate, invite secret and TLS private key remain in local configuration. Protect your device, profile and backups. No email, phone number, ads or telemetry are required. Update checks, STUN and public relays involve external network requests.
+
+### Backups and moving hosts
+
+Stop hosting, then choose **Privacy & backups → Back up** for a saved server. Use a separate backup password. Transfer the encrypted .sugarbackup file privately to the new host. On the destination choose **Restore a backup** and unlock the restored server under **Host again**. Never share a backup with a guest. An unlocked backup grants control of the room. Never run two copies simultaneously. Restoring preserves the certificate, chat, roles and artwork, rotates the direct invitation secret, and refuses to replace an existing server. Prior history and guest passwords remain in effect. Device identities and private conversations are excluded.
+
+[Standalone Linux server, Docker, VPS and migration guide](HOSTING.md)
+
+### Automatic desktop updates
+
+Sugar uses the latest stable GitHub Release from [Lucydev95/Sugar](https://github.com/Lucydev95/Sugar/releases/latest). Pushing a commit by itself will not update clients. Install 0.8.0 manually once. In **Settings → Network & updates**, enable the three options for checks, downloads and installation on quit. New profiles start with all three on. Existing profiles with saved 0.7 download settings need to opt into installation.
+
+Sugar checks at launch and every six hours. It chooses the correct Windows x64, Debian or Fedora/Nobara installer, checks its size and SHA-256 digest against GitHub metadata, stages it locally and verifies it again before installation. Click the pending update badge to postpone it until the next check. Stopping a room alone never triggers installation. Quit Sugar to install, then reopen after installation finishes. Windows setup waits for the application process. Linux requests package installation via the system authorization prompt when available or opens the package handler. Administrator approval or manual installation may be necessary. A failed or cancelled installation leaves the current version available for a later retry.
+
+These preview installers are unsigned. The checks depend on GitHub and repository security. They do not independently authenticate an author or protect against a compromised publisher. Only install releases you trust.
 
 ## Social features in 0.7.0
 
@@ -10,7 +39,7 @@ A self-hosted desktop chat app for small groups. The server is written in Rust u
 
 Update the host and all guests. Older clients do not understand channel separation or roles.
 
-- **Friends and messages** — Click a member to send a friend request or start a private chat. Accept requests and revisit conversations under **Friends**. Both peers must be online in the same room to send. Private messages use the WebRTC data channel. They are saved locally on each device and stay out of the server chat log. They have no offline delivery or independently verified recipient identity.
+- **Friends and messages** — Click a member to send a friend request or start a private chat. Accept requests and revisit conversations under **Friends**. Both peers must be online in the same room to send. Private messages use the WebRTC data channel. They are saved locally on each device and stay out of the server chat log. There is no offline delivery. Compare security codes independently.
 - **Profile** — Open **My profile** in the member sidebar to choose a photo, banner and short status for this server. Select another member to see their banner and identity prefix. Exit gaming mode to show the sidebar.
 - **Messages** — Hover over a post to reply, react or edit your own message. Click a reaction again to remove yours. Owners and moderators can pin and unpin. Use the pin beside **Friends** to see saved posts in the current text channel. Pins remain available beyond the 500 loaded posts. Edits are overlays, so the host's original log still contains the original text.
 - **GIFs and stickers** — The GIF button searches eight bundled animations and the server's uploaded library by name or type. It sends no searches to an external provider. Choose a short name and type before picking an upload. Use small GIFs up to 64,000 bytes for the shared picker. Still images are resized. Library items are represented as `:name:` in messages. Shared server metadata, including artwork, has a 6 MB storage budget.
@@ -47,14 +76,14 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 
 - Click **Stats** in a room to inspect connection type, round-trip time, incoming RTP loss, peer bandwidth, encoder, viewer playback and dropped frames. The connection grade is an estimate based on latency and loss. Round-trip time excludes capture and rendering. RTP loss excludes data channel traffic. GPU and encoder use appear where NVIDIA SMI or Linux DRM can report them.
 - Choose **Settings → Screen sharing** to set a 120 fps target. Full HD at 60 fps remains the default. The direct WebCodecs path can lower its bitrate when the send queue grows, then recover up to the configured target. Other paths use WebRTC congestion control or the selected FFmpeg driver settings. Windows requests Chromium’s native Windows Graphics Capture paths. The operating system and Chromium decide which capture backend runs. NVENC accepts I420 frames directly when available.
-- **Network & updates** checks GitHub Releases at startup by default. This contacts GitHub and can be turned off. Automatic downloads are optional. Sugar verifies installer size and SHA-256 against GitHub release metadata before saving in Downloads. Run the installer yourself after closing the app. A checksum cannot authenticate an unsigned publisher. Version 0.4 users need to download this first update manually.
+- **Network & updates** controls automatic GitHub checks, downloads and installation on quit. See Automatic desktop updates above.
 - A disconnected guest retries a previously joined server up to six times. Close the retry dialog to cancel. Voice and screen sharing remain off after reconnecting.
 
 ## Install
 
-- **Windows 10 or 11 x64** — Run `Sugar-0.7.0-Setup-x64.exe`. This unsigned installer adds Start menu and desktop shortcuts for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
-- **Nobara or Fedora x86-64** — Save `sugar-chat-0.7.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.7.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
-- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.7.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
+- **Windows 10 or 11 x64** — Run `Sugar-0.8.0-Setup-x64.exe`. This unsigned installer adds Start menu and desktop shortcuts for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
+- **Nobara or Fedora x86-64** — Save `sugar-chat-0.8.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.8.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
+- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.8.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
 
 If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses an existing Rally profile containing a rooms directory and accepts old rally:// invites. Internet invites use HTTPS, direct invites use sugar://. Update both sides for the new screen sharing protocol. The old app can remain installed separately.
 
@@ -62,10 +91,10 @@ If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses 
 
 1. Enter a display name, choose **Host a server**, name it and click **Create & host**.
 2. Select **Invite friends → Copy internet invite** and send the full link privately. Keep Sugar running and the room open. No port forwarding or VPN is required for this option.
-3. Friends install 0.7.0 or newer, follow the link, allow the browser to open Sugar, enter a name and confirm **Join server**. If the browser blocks it, paste the complete link into **Join a server**. The internet link expires when hosting stops. Copy a new one after restarting. The optional direct address invite needs a reachable TCP port and remains valid after restart.
+3. Friends install 0.8.0 or newer, follow the link, allow the browser to open Sugar, enter a name and confirm **Join server**. If the browser blocks it, paste the complete link into **Join a server**. The internet link expires when hosting stops. Copy a new one after restarting. The optional direct address invite needs a reachable TCP port and remains valid after restart.
 4. Choose **general**, **gaming** or **off-topic**. Enter sends, Shift+Enter adds a line, and the smile button opens the emoji picker. Search filters loaded messages in the current channel.
 5. Click **Join voice** and grant microphone access. Other members must join the same voice channel to hear you. **Soundboard** plays six built-in effects or custom audio files stored locally. Mic mute leaves soundboard playback enabled.
-6. **Share screen** lets you select a screen or window. All connected members can click **Watch** to view it, including new arrivals. Click the video to expand it and Esc to exit full screen. Click × to stop watching. Click **Stop sharing** to finish. Stream audio starts off. Both participants should use version 0.7.0 for hardware video and separate stream audio.
+6. **Share screen** lets you select a screen or window. All connected members can click **Watch** to view it, including new arrivals. Click the video to expand it and Esc to exit full screen. Click × to stop watching. Click **Stop sharing** to finish. Stream audio starts off. Both participants should use version 0.8.0 for hardware video and separate stream audio.
 7. Keep the host app open. Leaving stops the server. Select its name under **Host again** to restore it.
 
 ## Devices and controls
@@ -94,7 +123,7 @@ For voice, webcam and screen sharing, WebRTC tries direct paths first. If still 
 
 Use this early build with people you trust. Room members may see each other's network addresses. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts or ban lists. Avoid posting invitations publicly.
 
-The host saves plain JSON Lines history and private configuration files under the Electron user data folder, usually `%APPDATA%\-Sugar-\rooms` or `~/.config/-Sugar-/rooms`. The app loads the latest 500 posts across channels on connection. The full log remains on disk. Keep the room folder private, including backups. Uninstalling leaves your data in place.
+For rooms without history encryption the host saves plain JSON Lines history and private configuration files under the Electron user data folder, usually `%APPDATA%\-Sugar-\rooms` or `~/.config/-Sugar-/rooms`. The app loads the latest 500 posts across channels on connection. The full log remains on disk. Keep the room folder private, including backups. Uninstalling leaves your data in place.
 
 ## Video performance
 
@@ -102,7 +131,7 @@ Choose a 1920 × 1080 display running at 60 Hz or faster. Smaller windows can gi
 
 ### Encoder choice
 
-Use **Auto** for the encoder and codec. For new profiles, the target is Full HD, 60 fps, Gaming and 30 Mbps per viewer. Upgrades keep previous settings. Set the same values manually after an upgrade. Restart the share after making changes. Both clients should run 0.7.0.
+Use **Auto** for the encoder and codec. For new profiles, the target is Full HD, 60 fps, Gaming and 30 Mbps per viewer. Upgrades keep previous settings. Set the same values manually after an upgrade. Restart the share after making changes. Both clients should run 0.8.0.
 
 Auto first checks whether Chromium can encode frames directly with hardware preferred, avoiding a copy of every raw frame to a helper. Sugar ranks compatible codecs using the viewer’s reported decoding capabilities. It favors AV1 for efficient AV1 decoders and H.264 for broad compatibility. Hardware preference in WebCodecs cannot prove which physical GPU was used. If needed, Sugar can try a matching driver through FFmpeg, then direct software H.264 and standard WebRTC. This is capability-based selection. It does not benchmark every GPU on your computer.
 

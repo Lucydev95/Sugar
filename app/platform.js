@@ -26,6 +26,7 @@ function choose(data, version, platform, rpm) {
   if (
     !asset ||
     !/^sha256:[a-f0-9]{64}$/.test(asset.digest) ||
+    !Number.isSafeInteger(asset.size) ||
     asset.size > 600000000 ||
     asset.size < 1
   )
@@ -97,7 +98,86 @@ async function gpu() {
       } catch {}
   return {};
 }
+// Only consider metadata obtained by the main process from the fixed repository.
+function verified(file, item) {
+  try {
+    const stat = fs.lstatSync(file);
+    return (
+      stat.isFile() &&
+      stat.size === item.size &&
+      crypto
+        .createHash("sha256")
+        .update(fs.readFileSync(file))
+        .digest("hex") === item.hash
+    );
+  } catch {
+    return false;
+  }
+}
+function launchUpdate(
+  file,
+  item,
+  platform,
+  pid,
+  spawn = require("node:child_process").spawn,
+) {
+  if (!verified(file, item)) return false;
+  let cmd, args;
+  if (platform === "win32") {
+    cmd = file;
+    args = ["/S", "/WAITPID=" + pid];
+  } else if (platform === "linux") {
+    const rpm = file.endsWith(".rpm"),
+      manager = rpm ? "/usr/bin/dnf" : "/usr/bin/apt-get";
+    if (fs.existsSync("/usr/bin/pkexec") && fs.existsSync(manager)) {
+      cmd = "/usr/bin/pkexec";
+      args = [manager, "install", "-y", file];
+    } else {
+      cmd = "/usr/bin/xdg-open";
+      args = [file];
+    }
+  } else return false;
+  const child = spawn(cmd, args, {
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true,
+  });
+  child.on("error", () => {});
+  child.unref();
+  return true;
+}
 function install(handle, app, win) {
+  let pending = null,
+    epoch = 0;
+  handle("cancelUpdate", () => {
+    epoch++;
+    pending = null;
+  });
+  app.once("will-quit", () => {
+    if (pending)
+      launchUpdate(pending.dest, pending.item, process.platform, process.pid);
+  });
+  handle("stageUpdate", async (version) => {
+    if (busy || !asset || version !== asset.v) return false;
+    const item = asset,
+      at = epoch;
+    busy = true;
+    try {
+      const root = path.join(app.getPath("userData"), "updates");
+      await fs.promises.mkdir(root, { recursive: true, mode: 0o700 });
+      const dest = path.join(root, item.name);
+      if (!verified(dest, item)) {
+        if (fs.existsSync(dest)) await fs.promises.unlink(dest);
+        await download(item, dest);
+      }
+      if (epoch !== at || !verified(dest, item)) return false;
+      pending = { dest, item };
+      return true;
+    } finally {
+      busy = false;
+    }
+  });
+
   const { shell } = require("electron");
   let asset,
     busy = false;
@@ -116,7 +196,8 @@ function install(handle, app, win) {
       await r.json(),
       app.getVersion(),
       process.platform,
-      fs.existsSync("/etc/fedora-release"),
+      fs.existsSync("/etc/fedora-release") ||
+        fs.existsSync("/etc/nobara-release"),
     );
     return asset?.v || "";
   });
@@ -144,4 +225,4 @@ function install(handle, app, win) {
     }
   });
 }
-module.exports = { install, choose, download, newer };
+module.exports = { verified, launchUpdate, install, choose, download, newer };

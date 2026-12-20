@@ -39,10 +39,10 @@ function rooms(root) {
       .readdirSync(root)
       .filter((x) => x.endsWith(".json"))
       .map((x) => {
-        const { id, title, port } = JSON.parse(
+        const { id, title, port, vault, auth } = JSON.parse(
           fs.readFileSync(path.join(root, x)),
         );
-        return { id, title, port };
+        return { id, title, port, encrypted: !!vault, protected: !!auth };
       });
   function host(options) {
     return new Promise((resolve, reject) => {
@@ -57,13 +57,36 @@ function rooms(root) {
       const close = () => child.kill();
       let error = "";
       child.on("error", reject);
-      child.stdin.on("error", reject);
+      child.stdin.on("error", (e) => {
+        if (e.code !== "EPIPE") reject(e);
+      });
       child.stderr.on("data", (d) => (error += d));
       child.on("exit", () => reject(Error(error || "Server exited")));
+      const tickets = [];
+      child.on("exit", () =>
+        tickets.splice(0).forEach((t) => t.reject(Error("Server stopped"))),
+      );
+      function ticket(seconds) {
+        if (
+          !Number.isInteger(seconds) ||
+          seconds < 1 ||
+          seconds > 604800 ||
+          !child.stdin.writable
+        )
+          return Promise.reject(Error("Invalid invite lifetime"));
+        return new Promise((resolve, reject) => {
+          tickets.push({ resolve, reject });
+          child.stdin.write(JSON.stringify({ type: "ticket", seconds }) + "\n");
+        });
+      }
       child.stdin.write(JSON.stringify(options) + "\n");
       require("node:readline")
         .createInterface({ input: child.stdout })
-        .once("line", (line) => {
+        .on("line", (line) => {
+          if (tickets.length) {
+            tickets.shift().resolve(JSON.parse(line).ticket);
+            return;
+          }
           const { owner, port, pin, secret, sessionToken } = JSON.parse(line);
           const addresses = Object.values(os.networkInterfaces())
             .flat()
@@ -71,13 +94,21 @@ function rooms(root) {
             .map((i) => i.address);
           const invite = (address) =>
             "sugar://" + address + ":" + port + "/" + pin + "/" + secret;
-          resolve({ close, owner, addresses, invite, sessionToken });
+          resolve({
+            close,
+            owner,
+            addresses,
+            invite,
+            sessionToken,
+            ticket,
+            child,
+          });
         });
     });
   }
   return { host, list };
 }
-function connect(invite, name, receive, closed, owner, identity) {
+function connect(invite, name, receive, closed, owner, identity, password) {
   const match =
     /^(?:sugar|rally):\/\/([\w.-]+):(\d{1,5})\/([A-F0-9]{64})\/([a-f0-9]{64})$/.exec(
       invite.trim(),
@@ -88,7 +119,7 @@ function connect(invite, name, receive, closed, owner, identity) {
     { host, port: Number(port), rejectUnauthorized: false },
     () => {
       if (pin(s.getPeerCertificate().raw) !== fingerprint) return s.destroy();
-      send({ secret, name, owner, identity, gaming: true });
+      send({ secret, name, owner, identity, password, gaming: true });
     },
   );
   const send = wire(

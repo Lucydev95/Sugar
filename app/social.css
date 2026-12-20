@@ -285,3 +285,29 @@ article .art.gif {
 #feed {
   overflow-anchor: auto;
 }
+#securityRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0;
+}
+#securityRow button {
+  font-size: 12px;
+  padding: 8px 10px;
+  color: var(--aqua);
+}
+#securityRow small,
+#dmSecurity {
+  overflow-wrap: anywhere;
+  font-size: 11px;
+}
+#dmSecurity {
+  display: block;
+  color: var(--aqua);
+  padding: 10px 0;
+  user-select: text;
+}
+#lifetime {
+  width: 100%;
+  margin-bottom: 6px;
+}

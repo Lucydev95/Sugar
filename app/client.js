@@ -59,6 +59,8 @@ function mode(join) {
   $("create").classList.toggle("selected", !join);
   $("hosting").hidden = $("saved").hidden = join;
   $("joining").hidden = !join;
+  $("joinLock").hidden = !join;
+  $("securityRow").hidden = join;
   $("url").required = join;
   $("title").required = !join;
   $("start").textContent = join ? "Join server" : "Create & host";
@@ -73,18 +75,24 @@ async function saved() {
   $("saved").replaceChildren();
   if (servers.length) $("saved").append(el("h4", "Host again"));
   for (const r of servers)
-    button($("saved"), r.title, () => start({ id: r.id }), "server");
+    button(
+      $("saved"),
+      r.title,
+      () => (r.encrypted ? unlockRoom(r) : start({ id: r.id })),
+      "server",
+    );
 }
 saved();
 $("setup").onsubmit = (e) => {
   e.preventDefault();
   start(
     joining
-      ? { invite: $("url").value.trim() }
-      : { title: $("title").value, port: Number($("port").value) },
+      ? { invite: $("url").value.trim(), password: $("joinPassword").value }
+      : { title: $("title").value, port: Number($("port").value), ...creation },
   );
 };
-let lastInvite,
+let lastPassword,
+  lastInvite,
   retryCount = 0,
   retryTimer;
 async function start(opts, retry = false) {
@@ -96,12 +104,16 @@ async function start(opts, retry = false) {
     clearTimeout(retryTimer);
     retryCount = 0;
     lastInvite = opts.invite;
+    lastPassword = opts.invite ? opts.password : undefined;
   }
   localStorage.rallyName = name;
   $("start").disabled = true;
   $("start").textContent = "Connecting…";
   try {
     host = await api.start({ ...opts, name });
+    $("joinPassword").value = "";
+    creation = {};
+    $("secureHint").textContent = "";
     $("invite").hidden = !host;
   } catch (e) {
     notice(e.message.split("Error: ").pop());
@@ -111,6 +123,7 @@ async function start(opts, retry = false) {
 function leave() {
   clearTimeout(retryTimer);
   lastInvite = null;
+  lastPassword = undefined;
   resetSocial();
   me = null;
   stopMedia();
@@ -121,6 +134,7 @@ function leave() {
   $("room").hidden = true;
   $("home").hidden = false;
   $("start").disabled = false;
+  $("joinPassword").value = "";
   $("url").value = "";
   $("nickname").disabled = false;
   mode(joining);
@@ -147,6 +161,17 @@ $("invite").onclick = () => {
       "Share a private internet link. No router setup needed. Keep this server open. Everyone with the link can read recent history.",
     ),
   );
+  const duration = el("select");
+  duration.id = "lifetime";
+  for (const [text, n] of [
+    ["Until hosting stops", 0],
+    ["15 minutes", 900],
+    ["1 hour", 3600],
+    ["24 hours", 86400],
+    ["7 days", 604800],
+  ])
+    duration.add(new Option(text, n));
+  c.append(el("h4", "Internet link lifetime"), duration);
   const copyLink = button(
     c,
     "Copy internet invite",
@@ -155,7 +180,7 @@ $("invite").onclick = () => {
       copyLink.disabled = true;
       copyLink.textContent = "Connecting to relay…";
       try {
-        const link = await api.internetInvite();
+        const link = await api.internetInvite(Number(duration.value));
         if (
           !me ||
           host !== current ||
@@ -180,7 +205,7 @@ $("invite").onclick = () => {
   copyLink.className = "primary";
   const hint = el(
     "small",
-    "Uses Iroh relays for encrypted connections. The link expires when you stop hosting. Use Sugar 0.7.0 or newer for social features.",
+    "Uses Iroh relays for encrypted connections. The link expires when you stop hosting. Timed links expire sooner. Existing calls stay connected. Direct invites below have no timer.",
   );
   c.append(hint, el("h4", "Direct connection · optional"));
   options.id = "addresses";
@@ -198,7 +223,7 @@ $("invite").onclick = () => {
     options,
     el(
       "p",
-      "Anyone with the invite can read the room history. Share it privately.",
+      "Anyone who joins can read recent room history. Share invites privately.",
     ),
   );
   button(
@@ -383,12 +408,23 @@ $("smile").onclick = () => {
     });
 };
 api.listen((m) => {
+  if (m.type === "denied") {
+    const url = lastInvite;
+    leave();
+    mode(true);
+    $("url").value = url || "";
+    $("hint").textContent = "Password required or incorrect. Try again.";
+    $("joinPassword").focus();
+    return;
+  }
   if (m.type === "closed") {
     const invite = lastInvite,
+      password = lastPassword,
       canRetry = invite && (me || retryCount) && retryCount < 6;
     leave();
     if (canRetry) {
       lastInvite = invite;
+      lastPassword = password;
       const delay = Math.min(30, 2 ** retryCount++);
       const c = modal("Reconnecting…");
       c.append(
@@ -405,7 +441,7 @@ api.listen((m) => {
         if (!pending || !$("modal").open) return;
         pending = false;
         $("modal").close();
-        start({ invite }, true);
+        start({ invite, password }, true);
       }, delay * 1000);
       cleanup = () => {
         if (pending) {
@@ -475,6 +511,7 @@ api.onInvite((link) => {
   const show = () => {
     $("modal").close();
     mode(true);
+    $("joinPassword").value = "";
     $("url").value = link;
     $("hint").textContent =
       "Internet invitation · Join only if you trust the sender. Peers may see your IP. Your microphone and camera start off.";

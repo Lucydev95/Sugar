@@ -10,6 +10,9 @@ contextBridge.exposeInMainWorld("bridge", {
   ...Object.fromEntries(
     [
       "version",
+      "stageUpdate",
+      "cancelUpdate",
+      "archive",
       "internetInvite",
       "mediaRoute",
       "transfer",
