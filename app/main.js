@@ -9,9 +9,10 @@ const {
 } = require("electron");
 const path = require("node:path");
 const { rooms, connect } = require("./room");
-let host, client, win, source;
+let host, client, win, source, gaming;
 const muteKey = "CommandOrControl+Shift+M";
 function stop() {
+  gaming?.stop();
   if (app.isReady()) globalShortcut.unregister(muteKey);
   const old = client;
   client = null;
@@ -84,6 +85,7 @@ app.whenReady().then(() => {
     });
   });
   require("./platform").install(handle, app, win);
+  gaming = require("./gaming-main").install(handle, win, require("electron"));
   handle("list", db.list);
   handle("copy", (text) => clipboard.writeText(text));
   handle("sources", async () => {
@@ -127,6 +129,7 @@ app.whenReady().then(() => {
     const video = choices.find((x) => x.id === id);
     if (!video) throw Error("Source no longer available");
     source = { video };
+    gaming.select(id);
     if (process.platform === "win32" && system === true)
       source.audio = "loopback";
     choices = [];

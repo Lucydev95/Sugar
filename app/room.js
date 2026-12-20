@@ -87,7 +87,7 @@ function connect(invite, name, receive, closed, owner) {
     { host, port: Number(port), rejectUnauthorized: false },
     () => {
       if (pin(s.getPeerCertificate().raw) !== fingerprint) return s.destroy();
-      send({ secret, name, owner });
+      send({ secret, name, owner, gaming: true });
     },
   );
   const send = wire(

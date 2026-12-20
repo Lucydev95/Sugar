@@ -105,6 +105,7 @@ function playback(peer) {
   fig.append(v, caption);
   const close = button(fig, "", () => peer.watch(false), "x");
   close.title = "Stop watching";
+  addPip(fig, v);
   $("streams").append(fig);
   $("streams").hidden = false;
   // Count frames actually submitted for presentation. Do not equate decoded
@@ -137,6 +138,8 @@ function playback(peer) {
     v.cancelVideoFrameCallback(callback);
     clearInterval(tick);
     peer.player = null;
+    if (document.pictureInPictureElement === v)
+      document.exitPictureInPicture().catch(() => {});
     v.srcObject = null;
     fig.remove();
     $("streams").hidden = !$("streams").childElementCount;
@@ -154,7 +157,10 @@ async function diagnostics() {
             p.info = hardwareStatus;
             return;
           }
-          const report = await p.pc.getStats();
+          const report = await p.pc
+            .getTransceivers()
+            .find((t) => t.receiver.track.kind === "video")
+            .sender.getStats();
           for (const s of report.values()) {
             if (
               s.type !== "outbound-rtp" ||

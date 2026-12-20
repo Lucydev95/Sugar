@@ -48,6 +48,18 @@ $("share").onclick = async () => {
     sound.add(
       new Option("All computer audio · includes calls and alerts", "system"),
     );
+  if (api.windows)
+    sound.add(
+      new Option("Selected window process only · Windows 11", "process"),
+    );
+  else
+    api
+      .audioApps()
+      .then((items) => {
+        for (const x of items)
+          sound.add(new Option("App · " + x.name, "app:" + x.id));
+      })
+      .catch(() => {});
   const warning = el("small", "", "info");
   const start = button(c, "Select a source", begin, "monitor-up");
   start.id = "begin";
@@ -57,9 +69,13 @@ $("share").onclick = async () => {
     warning.textContent =
       draft.shareAudio === "system"
         ? "All system sounds will be shared, including other apps and voice calls."
-        : draft.shareAudio
-          ? "This separate audio input stays live even when your voice mic is muted."
-          : "Everyone on this server can watch. Audio stays off unless selected.";
+        : draft.shareAudio === "process"
+          ? "Select a game window. Audio includes its entire process tree."
+          : draft.shareAudio.startsWith("app:")
+            ? "Only this playing application stream is shared."
+            : draft.shareAudio
+              ? "This separate audio input stays live even when your voice mic is muted."
+              : "Everyone on this server can watch. Audio stays off unless selected.";
   }
   audioHint();
   sound.addEventListener("change", audioHint);
@@ -100,6 +116,7 @@ $("share").onclick = async () => {
         start.disabled = false;
         label("begin", "Share " + s.name, "monitor-up");
       });
+      if (gameTitle(s)) b.append(el("small", "Detected game"));
       b.title = s.name;
       b.dataset.source = s.id;
       b.setAttribute("aria-pressed", "false");
@@ -134,6 +151,7 @@ $("share").onclick = async () => {
     show();
     try {
       all = await api.sources();
+      all.sort((a, b) => Number(gameTitle(b)) - Number(gameTitle(a)));
     } catch {
       all = [];
     }
@@ -166,7 +184,17 @@ $("share").onclick = async () => {
           t.stop();
           stream.removeTrack(t);
         });
-      if (draft.shareAudio && !system) {
+      if (
+        draft.shareAudio === "process" ||
+        draft.shareAudio.startsWith("app:")
+      ) {
+        const id =
+          draft.shareAudio === "process"
+            ? /^window:(\d+)/.exec(selected.id)?.[1]
+            : draft.shareAudio.slice(4);
+        if (!id) throw Error("Choose a game window");
+        stream.addTrack(await startAppSound(id));
+      } else if (draft.shareAudio && !system) {
         extra = await devices.getUserMedia({
           audio: {
             deviceId: { exact: draft.shareAudio },
@@ -202,6 +230,7 @@ $("share").onclick = async () => {
       reportTimer = setInterval(diagnostics, 3000);
       updateMedia();
     } catch (e) {
+      endAppSound();
       console.warn("Capture", e.message);
       tracksOff(stream);
       tracksOff(extra);

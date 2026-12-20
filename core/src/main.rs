@@ -1,3 +1,4 @@
+mod talk;
 use anyhow::{ensure, Result};
 use serde_json::{json, Value as V};
 use sha2::{Digest, Sha256};
@@ -143,7 +144,7 @@ async fn serve(
             uid.clone(),
             Peer {
                 tx,
-                user: json!({"id":uid,"name":name,"voice":false,"host":hello["owner"]==owner}),
+                user: json!({"id":uid,"name":name,"gaming":hello["gaming"]==true,"voice":false,"host":hello["owner"]==owner}),
             },
         );
         r.roster()
@@ -179,6 +180,10 @@ async fn serve(
 }
 #[tokio::main]
 async fn main() -> Result<()> {
+    if std::env::args().nth(1).as_deref() == Some("--talk") {
+        talk::run();
+        return Ok(());
+    }
     let mut stdin = BufReader::new(tokio::io::stdin()).lines();
     let opts: V = serde_json::from_str(&stdin.next_line().await?.unwrap_or_default())?;
     let fresh = opts["id"].is_null();

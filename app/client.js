@@ -373,6 +373,7 @@ api.listen((m) => {
   if (!me) return;
   if (m.type === "users") {
     users = m.users;
+    checkRoster();
     for (const [id, p] of peers)
       if (!users.some((u) => u.id === id)) {
         p.close();
@@ -391,6 +392,9 @@ api.listen((m) => {
         api.send({ ...m, type: "recover" });
     }, 1200);
   }
-  if (m.type === "signal") peers.get(m.from)?.signal(m.data);
+  if (m.type === "signal") {
+    if (m.data?.record) recordingSignal(m.from, m.data.record);
+    else peers.get(m.from)?.signal(m.data);
+  }
   if (m.type === "error") notice(m.message);
 });

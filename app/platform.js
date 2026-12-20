@@ -101,6 +101,7 @@ function install(handle, app, win) {
   const { shell } = require("electron");
   let asset,
     busy = false;
+  handle("version", () => app.getVersion());
   handle("metrics", async () => ({
     cpu: app.getAppMetrics().reduce((s, p) => s + p.cpu.percentCPUUsage, 0),
     ...(await gpu()),

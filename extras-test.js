@@ -109,6 +109,18 @@ async function open(i) {
     assert(!(await a.evaluate(() => mic.getAudioTracks()[0].enabled)));
   }
   console.log("Keyboard V, T, B, X passed");
+  await a.reload();
+  await a.waitForFunction(() => clips.get("tone.wav") instanceof Blob);
+  assert.equal(await a.evaluate(() => clips.get("tone.wav").size), wave.length);
+  await a.evaluate(() => saveClip("tone.wav", null));
+  await a.reload();
+  assert(
+    await a.evaluate(async () => {
+      await library;
+      return !clips.has("tone.wav");
+    }),
+  );
+  console.log("Sound library reload and removal passed");
 })()
   .catch(async (e) => {
     console.log(e);

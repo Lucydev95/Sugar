@@ -38,7 +38,10 @@ function networkSettings(c, model) {
     "Download verified updates on startup when checks are on",
     model,
   );
-  const info = el("small", "Installed · 0.5.0");
+  const info = el("small");
+  api.version().then((v) => {
+    if (!info.textContent) info.textContent = "Installed · " + v;
+  });
   c.append(info);
   button(c, "Check for updates", () => checkRelease(info), "refresh-cw");
   return () => {
@@ -63,7 +66,7 @@ async function checkRelease(info) {
     if (info)
       info.textContent = version
         ? "Update available · " + version
-        : "Up to date · 0.5.0";
+        : "Up to date · " + (await api.version());
     const b = $("update");
     b.hidden = !version;
     if (!version) return;
@@ -221,7 +224,10 @@ $("health").onclick = () => {
           );
         if (p.player) {
           const inbound = vals.find(
-            (v) => v.type === "inbound-rtp" && v.kind === "video",
+            (v) =>
+              v.type === "inbound-rtp" &&
+              v.kind === "video" &&
+              (!v.trackIdentifier || v.trackIdentifier === p.video?.id),
           );
           card.append(
             el(

@@ -1,10 +1,22 @@
-# -Sugar- 0.5.0
+# -Sugar- 0.6.0
 
 A self-hosted desktop chat app for small groups. The server is written in Rust using Tokio and rustls. The desktop interface runs in Electron 45.8.2 with JavaScript and Chromium WebRTC. No subscription, account, central room directory or paid feature gates.
 
-[Download version 0.5.0](https://github.com/Lucydev95/Sugar/releases/tag/v0.5.0) · [Test results](TESTS.md)
+[Download version 0.6.0](https://github.com/Lucydev95/Sugar/releases/tag/v0.6.0) · [Test results](TESTS.md)
 
-## New in 0.5
+## Gaming in 0.6
+
+Run 0.6 on the host and all clients. Use **Gaming** in the channel header for the camera, overlay and recording controls. See the [roadmap](ROADMAP.md) for future milestones.
+
+- **Show speaker overlay** opens a click-through panel on the primary display. Voice activity uses microphone and incoming audio levels. Borderless or windowed games work best. Exclusive fullscreen and Wayland may hide the panel.
+- **Voice & audio** offers an optional F6–F10 global hold key for push-to-talk on Windows and X11. The helper checks the selected key only while voice is joined. Leave it off if the game uses that key. The regular letter and mouse controls remain available. Enable noise suppression and raise the noise gate gradually to close the mic during quiet background noise. Member volume is per session.
+- **Soundboard** imports clips into the local profile and lets you remove them. Optional global Ctrl+Alt+1–6 plays built-in effects. Ctrl+Alt+7–9 plays the first three imported clips in the displayed order. Check that order after a restart. Muting the mic leaves these sounds enabled.
+- **Games & windows** prioritizes recognizable game titles in the picker. Detection uses a title list and runs only when picking a source. Confirm the thumbnail before sharing. On Windows 11 choose **Selected window process only** to capture the process and its children, which can include several windows. On Linux, play sound before opening the picker and choose an **App** entry for an active PulseAudio stream. This needs pactl and parec with compatible monitor support. Applications may use several streams. If the selected stream changes, share again. No automatic system-audio fallback.
+- **Start camera** shares the selected webcam with all server members, including later arrivals. Stop it from Gaming. Each user can send one camera plus one screen, and watch multiple members at once. Click **PiP** on a playing tile to float it above other apps. Each viewer adds upload traffic.
+- **Request recording** or **Request instant replay** after starting a share. Only your shared video and selected stream audio are captured. Whole-system audio can include calls. Every other member has to agree within 45 seconds. Decline, withdrawal, leaving, a membership change or stopping the share discards unsaved capture. Save before stopping the share. Files already saved remain on disk. This cannot prevent independent capture outside Sugar.
+- **Stop & save** writes WebM to the system Videos folder under Sugar. Recording saves automatically at 512 MiB to bound memory. Replay maintains overlapping in-memory recordings, typically saving the most recent 15–30 seconds after warmup. Saving early or repeatedly can yield shorter clips. Capture adds CPU and memory load.
+
+## Connectivity and performance
 
 - Click **Stats** in a room to inspect connection type, round-trip time, incoming RTP loss, peer bandwidth, encoder, viewer playback and dropped frames. The connection grade is an estimate based on latency and loss. Round-trip time excludes capture and rendering. RTP loss excludes data channel traffic. GPU and encoder use appear where NVIDIA SMI or Linux DRM can report them.
 - Choose **Settings → Screen sharing** to set a 120 fps target. Full HD at 60 fps remains the default. The direct WebCodecs path can lower its bitrate when the send queue grows, then recover up to the configured target. Other paths use WebRTC congestion control or the selected FFmpeg driver settings. Windows requests Chromium’s native Windows Graphics Capture paths. The operating system and Chromium decide which capture backend runs. NVENC accepts I420 frames directly when available.
@@ -13,9 +25,9 @@ A self-hosted desktop chat app for small groups. The server is written in Rust u
 
 ## Install
 
-- **Windows 10 or 11 x64** — Run `Sugar-0.5.0-Setup-x64.exe`. This unsigned installer adds Start menu and desktop shortcuts for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
-- **Nobara or Fedora x86-64** — Save `sugar-chat-0.5.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.5.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
-- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.5.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
+- **Windows 10 or 11 x64** — Run `Sugar-0.6.0-Setup-x64.exe`. This unsigned installer adds Start menu and desktop shortcuts for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
+- **Nobara or Fedora x86-64** — Save `sugar-chat-0.6.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.6.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
+- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.6.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
 
 If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses an existing Rally profile containing a rooms directory and accepts old rally:// invites. New invites use sugar://. Update both sides for the new screen sharing protocol. The old app can remain installed separately.
 
@@ -25,8 +37,8 @@ If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses 
 2. Click **Invite friends**. Choose the address other people use to reach this computer and copy the private invite. On the same Wi-Fi use your LAN address. A shared mesh VPN is an easy option across networks. For public access the host needs a reachable address and TCP port forwarding. Enter the public IPv4 address or DNS name in the invite dialog. Carrier-grade NAT may prevent inbound connections.
 3. Friends install -Sugar- and paste the full invite under **Join a server**. Share it through a private channel. Invites remain valid when you reopen the same server. Start a new room for a different invite.
 4. Choose **general**, **gaming** or **off-topic**. Enter sends, Shift+Enter adds a line, and the smile button opens the emoji picker. Search filters loaded messages in the current channel.
-5. Click **Join voice** and grant microphone access. Other members must join voice to hear you. **Soundboard** plays six built-in effects or custom audio files you load for this session. Mic mute leaves soundboard playback enabled.
-6. **Share screen** lets you select a screen or window. All connected members can click **Watch** to view it, including new arrivals. Click the video to expand it and Esc to exit full screen. Click × to stop watching. Click **Stop sharing** to finish. Stream audio starts off. Both participants should use version 0.5.0 for hardware video and separate stream audio.
+5. Click **Join voice** and grant microphone access. Other members must join voice to hear you. **Soundboard** plays six built-in effects or custom audio files stored locally. Mic mute leaves soundboard playback enabled.
+6. **Share screen** lets you select a screen or window. All connected members can click **Watch** to view it, including new arrivals. Click the video to expand it and Esc to exit full screen. Click × to stop watching. Click **Stop sharing** to finish. Stream audio starts off. Both participants should use version 0.6.0 for hardware video and separate stream audio.
 7. Keep the host app open. Leaving stops the server. Select its name under **Host again** to restore it.
 
 ## Devices and controls
@@ -35,14 +47,14 @@ Click the gear on the welcome screen or beside your name in a room. Select **Sav
 
 - **Voice & audio** lets you select a microphone and playback device, test the input meter locally and play two notes on the selected output. The list updates when devices change. Click Refresh if necessary. Select System default if a saved device is unavailable.
 - Set microphone gain, echo cancellation, noise suppression and automatic gain. Start at 100% gain. Reduce gain if you hear distortion. Adjust incoming voice, incoming stream audio and your own soundboard clips separately. The soundboard slider also changes the level sent to others. Member volume applies to the current session.
-- Choose open mic or push to talk. Hold V, T, B or X as configured, or hold the talk button. Keyboard push to talk requires focus on -Sugar- outside a text field. For games, turn on global mute to toggle your voice mic with Ctrl+Shift+M while another app has focus. Shortcut availability depends on the desktop and other apps. Join muted silences your mic initially.
+- Choose open mic or push to talk. Hold V, T, B or X as configured, or hold the talk button. Letter-key push to talk requires focus on -Sugar- outside a text field. For games, turn on global mute to toggle your voice mic with Ctrl+Shift+M while another app has focus. Shortcut availability depends on the desktop and other apps. Join muted silences your mic initially.
 - **Deafen** silences incoming voice and stream audio and closes your voice mic. Muting or deafening does not stop separately shared stream audio or outbound soundboard clips. Stop sharing to end stream audio.
 
 ## Share a game, window or display
 
 1. Open a game in a window or borderless mode. Click **Share screen** and choose **Games & windows** or **Monitors**. Search by title, refresh after opening an app, select its thumbnail and confirm. On Wayland, a system portal may choose the source first. A full monitor includes notifications. Exclusive full-screen, protected or minimized windows may be unavailable.
 2. Choose 720p, 1080p, 1440p or 2160p, then choose 15, 30, 60 or 120 fps. The per-viewer bitrate ceiling can be 4, 8, 15, 30 or 50 Mbps. Gaming uses a motion hint while retaining the source dimensions when WebRTC adapts. Favor motion permits a lower resolution during congestion. Favor resolution permits a lower frame rate. A source below the requested resolution or frame rate cannot supply the missing detail or motion.
-3. **Stream audio** defaults to Off every time. Select a dedicated audio input such as a virtual device carrying the game mix. On Windows, All computer audio includes calls, alerts and other apps even when only one window is visible. This may cause feedback. Linux requires a separate input for game audio. Choose carefully because this track is independent of voice mute.
+3. **Stream audio** defaults to Off every time. Select a dedicated audio input such as a virtual device carrying the game mix. On Windows, All computer audio includes calls, alerts and other apps even when only one window is visible. This may cause feedback. Linux can also capture a single playing application stream. Choose carefully because this track is independent of voice mute.
 4. Save preferred quality and viewer statistics visibility in **Settings → Screen sharing**. Overrides in the source picker affect one share. Stop and start a new share to change its source or quality.
 
 ## Network and privacy
@@ -59,7 +71,7 @@ Choose a 1920 × 1080 display running at 60 Hz or faster. Smaller windows can gi
 
 ### Encoder choice
 
-Use **Auto** for the encoder and codec. For new profiles, the target is Full HD, 60 fps, Gaming and 30 Mbps per viewer. Upgrades keep previous settings. Set the same values manually after an upgrade. Restart the share after making changes. Both clients should run 0.5.0.
+Use **Auto** for the encoder and codec. For new profiles, the target is Full HD, 60 fps, Gaming and 30 Mbps per viewer. Upgrades keep previous settings. Set the same values manually after an upgrade. Restart the share after making changes. Both clients should run 0.6.0.
 
 Auto first checks whether Chromium can encode frames directly with hardware preferred, avoiding a copy of every raw frame to a helper. Sugar ranks compatible codecs using the viewer’s reported decoding capabilities. It favors AV1 for efficient AV1 decoders and H.264 for broad compatibility. Hardware preference in WebCodecs cannot prove which physical GPU was used. If needed, Sugar can try a matching driver through FFmpeg, then direct software H.264 and standard WebRTC. This is capability-based selection. It does not benchmark every GPU on your computer.
 
@@ -86,6 +98,7 @@ cargo build --manifest-path core/Cargo.toml --release --locked
 cargo build --manifest-path core/Cargo.toml --release --locked --target x86_64-pc-windows-gnu
 cp core/target/release/rally-core app/
 (cd encoder && sha256sum -c SOURCES.sha256 && bash build-win.sh)
+x86_64-w64-mingw32-g++-posix -O2 -static -s process-audio.cpp -lole32 -luuid -o sugar-audio.exe
 bash package.sh
 ```
 
@@ -98,5 +111,7 @@ The source archive includes the FFmpeg 7.1.2 source and encoder header and dispa
 Run `node playback-test.js` in the same isolated test desktop for the sustained playback check. The test verifies viewer opt-in, measures frames submitted for presentation on the viewer, and checks stop and resume. Exit status 2 means at least one sample fell below 1080p60.
 
 Run `node extras-test.js` in an isolated Linux test desktop for all four talk keys, soundboard effects, WAV loading and emoji delivery. Run `node matrix-test.js` and `node consent-test.js` to check stream configurations and source permissions with simulated APIs. For the Linux device tests install Xvfb, Openbox, PulseAudio, pulseaudio-utils, libXtst, Python 3 and Playwright. Run `bash linux-media-test.sh` in an isolated Linux test environment with no desktop on :92. These tests use private virtual devices, an X11 test display and a sample game window. Set EXE to the absolute path of a packaged executable to test it.
+
+On an isolated X11 desktop with ffprobe, Python 3 and libXtst, run `node gaming-test.js` for the overlay, global hold key, camera, concurrent sharing, PiP, replay and consent tests. Use port 47883. The media suite includes two concurrent tones for application isolation.
 
 The original app code is MIT licensed. Bundled dependencies carry their own notices. See app/LICENSE, the font and icon licenses, Rust-notices.txt and Electron's bundled license files.

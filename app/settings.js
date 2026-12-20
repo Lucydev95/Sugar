@@ -8,6 +8,9 @@ const defaults = {
   streamVolume: 80,
   echo: true,
   noise: true,
+  gate: 0,
+  globalTalk: "",
+  boardKeys: false,
   auto: true,
   hotkey: false,
   joinMuted: false,
@@ -70,7 +73,7 @@ function connectInput(stream) {
     }
   };
   sourceNode = context.createMediaStreamSource(stream);
-  sourceNode.connect(micGain);
+  setupGate();
   applyVoice();
   if (old !== stream) tracksOff(old);
 }
@@ -353,11 +356,20 @@ function settings() {
     ["joinMuted", "Join muted"],
   ])
     toggle(switches, id, title, d);
+  slider(voice, "gate", "Background noise gate", 100, d);
+  selectField(
+    voice,
+    "globalTalk",
+    "Global hold key · push-to-talk mode",
+    [["", "Off"], ...["F6", "F7", "F8", "F9", "F10"].map((k) => [k, k])],
+    d,
+  );
+  toggle(switches, "boardKeys", "Global soundboard · Ctrl+Alt+1–9", d);
   toggle(switches, "hotkey", "Global mute · Ctrl+Shift+M", d);
   voice.append(
     el(
       "small",
-      "Push to talk works while this app has focus, outside text fields. Click and hold the talk button to use the mouse.",
+      "Letter keys work inside Sugar. Global keys work in other apps on Windows and X11 while in voice. Higher gate levels block louder background sounds.",
     ),
   );
   const members = [...peers.values()];
@@ -622,6 +634,7 @@ $("options").onclick = $("setupOptions").onclick = settings;
 $("streams").classList.toggle("noStats", !prefs.stats);
 
 async function registerMute() {
+  bindGamingKeys();
   const ok = await api.hotkey(Boolean(mic && prefs.hotkey)).catch(() => false);
   if (!ok && mic && prefs.hotkey)
     notice("Global shortcut unavailable. Use the mic button.");

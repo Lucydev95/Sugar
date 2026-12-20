@@ -61,6 +61,7 @@ async function open(i) {
   await a.fill(".find input", "Orbit");
   await a.click("button:has-text('Refresh')");
   await a.waitForSelector("[title='Orbit Run']");
+  assert((await a.innerText("[title='Orbit Run']")).includes("Detected game"));
   await a.fill(".find input", "Orbit");
   await a.click("[title='Orbit Run']");
   await a.selectOption("#size", "720");

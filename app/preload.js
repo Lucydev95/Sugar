@@ -2,9 +2,18 @@ const { ipcRenderer: ipc, contextBridge } = require("electron");
 contextBridge.exposeInMainWorld("bridge", {
   onPacket: (fn) => ipc.on("packet", (_, m) => fn(m)),
   onMute: (fn) => ipc.on("mute", () => fn()),
+  onTalk: (fn) => ipc.on("talkKey", (_, v) => fn(v)),
+  onSound: (fn) => ipc.on("soundKey", (_, v) => fn(v)),
+  onPCM: (fn) => ipc.on("pcm", (_, v) => fn(v)),
   windows: process.platform === "win32",
   ...Object.fromEntries(
     [
+      "version",
+      "saveVideo",
+      "bindings",
+      "overlay",
+      "audioApps",
+      "appSound",
       "metrics",
       "updates",
       "download",

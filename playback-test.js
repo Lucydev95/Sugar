@@ -61,7 +61,10 @@ async function open(i) {
   console.log(
     await a.evaluate(async () => {
       if ([...peers.values()][0].native) return { encoder: hardwareStatus };
-      const report = await [...peers.values()][0].pc.getStats();
+      const report = await [...peers.values()][0].pc
+        .getTransceivers()
+        .find((t) => t.receiver.track.kind === "video")
+        .sender.getStats();
       const out = [...report.values()].find(
         (x) => x.type === "outbound-rtp" && x.kind === "video",
       );
@@ -74,7 +77,9 @@ async function open(i) {
   const result = await b.evaluate(async () => {
     const v = document.querySelector("video");
     const samples = [];
-    let presented = 0, previous = 0, callback;
+    let presented = 0,
+      previous = 0,
+      callback;
     function frame(_, metadata) {
       const current = metadata.presentedFrames;
       if (previous && current >= previous) presented += current - previous;
@@ -82,7 +87,7 @@ async function open(i) {
       callback = v.requestVideoFrameCallback(frame);
     }
     callback = v.requestVideoFrameCallback(frame);
-    await new Promise(resolve => v.requestVideoFrameCallback(resolve));
+    await new Promise((resolve) => v.requestVideoFrameCallback(resolve));
     function read() {
       return {
         frames: presented,

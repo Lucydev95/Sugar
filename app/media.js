@@ -52,16 +52,26 @@ class Peer {
       if (track.kind === "audio")
         (this.isGame(transceiver) ? this.game : this.audio).srcObject =
           new MediaStream([track]);
+      else if (this.isCamera(transceiver)) this.webcam = track;
       else this.video = track;
       this.update();
     };
     pc.ondatachannel = (e) => this.bind(e.channel);
     if (me < user.id) {
       this.bind(pc.createDataChannel("rally"));
-      for (const kind of ["audio", "video", "audio"])
+      for (const kind of user.gaming
+        ? ["audio", "video", "audio", "video"]
+        : ["audio", "video", "audio"])
         pc.addTransceiver(kind, { direction: "sendrecv" });
       this.signal({ init: true }, true);
     }
+  }
+  isCamera(t) {
+    return (
+      this.pc
+        .getTransceivers()
+        .filter((x) => x.receiver.track.kind === "video")[1] === t
+    );
   }
   isGame(t) {
     return (
@@ -89,6 +99,7 @@ class Peer {
     dc.onclose = () => {
       startWatch(this, false);
       endNative(this);
+      this.camLive = false;
       this.requested = this.sharing = this.watching = false;
       if (this.pc.signalingState !== "closed") this.update();
       roster();
@@ -98,6 +109,10 @@ class Peer {
       try {
         const m = JSON.parse(data);
         handleVideo(this, m);
+        if (m.type === "webcam") {
+          this.camLive = m.active === true;
+          this.update();
+        }
         if (m.type === "watch" && display && m.stream === display.id) {
           this.requested = m.active === true;
           if (!this.requested) {
@@ -164,6 +179,7 @@ class Peer {
     this.update();
   }
   state() {
+    this.control({ type: "webcam", active: !!camera });
     this.control({ type: "screen", active: !!display, stream: display?.id });
   }
   signal(data, local = false) {
@@ -196,6 +212,7 @@ class Peer {
   }
   update() {
     this.levels();
+    cameraTile(this);
     for (const t of this.pc.getTransceivers()) {
       const video = t.receiver.track.kind === "video";
       // Re-read demand after each pending replaceTrack, including fast stop/restart.
@@ -204,20 +221,22 @@ class Peer {
         this.changes = (this.changes || Promise.resolve())
           .then(async () => {
             if (this.pc.signalingState === "closed") return;
-            const next = this.isGame(t)
-              ? this.requested
-                ? display?.getAudioTracks()[0] || null
-                : null
-              : video
-                ? this.requested && !this.native
-                  ? screenTrack()
+            const next = this.isCamera(t)
+              ? camera?.getVideoTracks()[0] || null
+              : this.isGame(t)
+                ? this.requested
+                  ? display?.getAudioTracks()[0] || null
                   : null
-                : users.find((u) => u.id === this.user.id)?.voice
-                  ? voiceTrack()
-                  : null;
+                : video
+                  ? this.requested && !this.native
+                    ? screenTrack()
+                    : null
+                  : users.find((u) => u.id === this.user.id)?.voice
+                    ? voiceTrack()
+                    : null;
             if (sender.track === next) return;
             await sender.replaceTrack(next);
-            if (video && next) await configure(sender);
+            if (video && next && !this.isCamera(t)) await configure(sender);
           })
           .catch((e) => {
             console.warn("Media sender", e.message);
@@ -237,6 +256,7 @@ class Peer {
     startWatch(this, false);
     this.requested = false;
     endNative(this);
+    this.camLive=false;cameraTile(this);
     this.remove?.();
     this.audio.srcObject = null;
     this.game.srcObject = null;
@@ -262,6 +282,7 @@ function updateMedia() {
   $("voice").classList.toggle("active", !!mic);
 }
 function hangup() {
+  clearInterval(gateTimer);
   mic?.getTracks().forEach((t) => t.stop());
   mic = null;
   registerMute();
@@ -320,6 +341,8 @@ $("mic").onclick = () => {
   updateMedia();
 };
 function stopShare() {
+  endAppSound();
+  finishRecording(false);
   resetEncoder();
   clearInterval(reportTimer);
   for (const p of peers.values()) {
@@ -333,6 +356,7 @@ function stopShare() {
   updateMedia();
 }
 function stopMedia() {
+  stopGaming();
   deaf = false;
   hangup();
   stopShare();
@@ -372,14 +396,7 @@ $("sounds").onclick = () => {
   );
   const g = el("div", null, "grid");
   c.append(g);
-  for (const [name, notes, wave] of [
-    ["📯  Air horn", [440, 440, 440, 660, 660], "sawtooth"],
-    ["🎺  Sad trombone", [390, 370, 350, 260], "triangle"],
-    ["🪙  Power up", [520, 660, 790, 1040], "square"],
-    ["💥  Bass drop", [130, 90, 58, 43], "sine"],
-    ["👾  Game over", [440, 330, 220, 110], "square"],
-    ["🎉  Victory", [392, 392, 392, 523, 659], "triangle"],
-  ])
+  for (const [name, notes, wave] of effects)
     button(g, name, () => {
       if (context) effect(notes, wave);
     });
@@ -394,12 +411,32 @@ $("sounds").onclick = () => {
     if (!f || !context) return;
     try {
       const buffer = await context.decodeAudioData(await f.arrayBuffer());
+      await saveClip(f.name, f);
       clips.set(f.name, buffer);
       $("sounds").onclick();
     } catch {
       c.append(el("p", "Unable to open this audio file. Try WAV or MP3."));
     }
   };
-  for (const [name, b] of clips) button(g, name, () => play(b));
+  for (const [name, b] of clips) button(g, name, () => playClip(b));
+  if (prefs.boardKeys)
+    Array.from(g.children)
+      .slice(0, 9)
+      .forEach((b, i) => b.append(el("small", " Ctrl+Alt+" + (i + 1))));
+  for (const name of clips.keys())
+    button(c, "Remove " + name, async () => {
+      await saveClip(name, null);
+      clips.delete(name);
+      $("sounds").onclick();
+    });
 };
 const clips = new Map();
+
+const effects = [
+  ["📯  Air horn", [440, 440, 440, 660, 660], "sawtooth"],
+  ["🎺  Sad trombone", [390, 370, 350, 260], "triangle"],
+  ["🪙  Power up", [520, 660, 790, 1040], "square"],
+  ["💥  Bass drop", [130, 90, 58, 43], "sine"],
+  ["👾  Game over", [440, 330, 220, 110], "square"],
+  ["🎉  Victory", [392, 392, 392, 523, 659], "triangle"],
+];

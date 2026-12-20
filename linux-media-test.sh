@@ -36,6 +36,7 @@ pulseaudio --exit-idle-time=-1 --use-pid-file=no -nF "$root/audio.pa" >"$root/au
 sound=$!
 sleep 2
 pactl list short sources
+node app-audio-test.js
 node device-extra.js
 node options-test.js
 node capture-test.js

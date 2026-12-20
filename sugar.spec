@@ -2,14 +2,14 @@
 %global __os_install_post %{nil}
 %global _binary_payload w6.zstdio
 Name: sugar-chat
-Version: 0.5.0
+Version: 0.6.0
 Release: 1
 Summary: Self-hosted chat, voice and screen sharing
 License: MIT AND BSD-3-Clause AND Apache-2.0
 ExclusiveArch: x86_64
 AutoReqProv: no
 Requires: gtk3, nss, alsa-lib, mesa-libgbm, libxkbcommon, libX11, libXcomposite, libXrandr, libXdamage, libXfixes, cups-libs, systemd-libs
-Recommends: google-noto-color-emoji-fonts
+Recommends: google-noto-color-emoji-fonts, pulseaudio-utils
 %description
 -Sugar- is a desktop client and Rust server for small groups.
 %install

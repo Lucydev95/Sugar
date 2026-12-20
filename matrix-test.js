@@ -30,7 +30,9 @@ const env = {
   reportTimer: null,
   quality: () => {},
   selectField: node,
+  gameTitle: () => false,
   api: {
+    audioApps: async () => [],
     sources: async () => [{ id: "screen:1", name: "Demo" }],
     select: async () => {},
   },

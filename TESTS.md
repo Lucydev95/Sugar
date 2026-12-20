@@ -1,17 +1,24 @@
-# Sugar 0.5.0 test results
+# Sugar 0.6.0 test report
 
-## Passed
+## Gaming and consent
 
-- [Windows x64 installer and startup](https://github.com/Lucydev95/Sugar/actions/runs/50623555984). A GitHub Windows runner checked the setup digest, installed silently, opened a responsive Sugar window and closed it. The bundled helper listed H.264 and AV1 for NVENC, AMF and Quick Sync. This checks availability in the build. Encoding requires compatible hardware and drivers.
-- Compared extracted Windows files with the build. Verified Linux package contents, including identical extracted RPM and DEB payloads.
-- On Linux with virtual PulseAudio devices and an X11 desktop, tested the packaged app with device changes, meters, output tones, live switching, processing settings, deafen, per-user gains, join muted, keyboard and mouse push-to-talk, global shortcut, privacy, game window and monitor sharing. A small game window at the motion-priority setting initially arrived at 402×240. The monitor reached 1920×1080.
-- Two local Electron clients exchanged chat and voice over a forced coturn relay. Stats showed TURN, 5 ms RTT and 0% RTP loss in one sample. Restarting the host triggered guest reconnection with microphone and screen sharing off. To repeat network-test.js, configure a private test relay on port 3478 with user test and supply RELAYIP and RELAYPASS through the environment.
-- Tested protocol behavior including certificate pinning and receipt recovery. Tested encoder controls, persistence and reset. Simulated 8,640 hardware selection cases, 240 stream profiles, codec and permission choices, congestion and recovery, update selection, digest mismatch and overwrite handling.
+- Ran up to three Electron clients against the Rust host on an isolated Linux X11 desktop. The packaged Linux app opened the click-through overlay and showed the local speaker. X11 test events pressed and released F8 with the second window focused, opening and closing the microphone. Ctrl+Alt+1 triggered a soundboard effect in the background. Checked the noise gate setting and soundboard registration.
+- A simulated webcam reached the second client. Picture-in-picture opened and closed. The same viewer played the camera and a separate screen share simultaneously. Stopping both cleared the viewer.
+- Checked no recording buffers existed before permission. Tested refusal, approval, withdrawal, and a third member joining during replay. Verified both WebM files with ffprobe, including decodable 1280×720 VP8 frames. Separately simulated timeout, stale and duplicate votes, unanimous authorization, buffer rotation, withdrawal and roster changes with record-test.js.
+- Tested Linux per-application isolation with two simultaneous tones on the same virtual output. The selected 440 Hz signal dominated the excluded 880 Hz signal by over 100×. A sample game window was recognized by title. The picker maintained video-only defaults, carried the explicitly selected GameAudio input and captured both a window and monitor.
+- Tested virtual device changes, microphone meters, output tones, live switching, DSP settings, gain, member volume, deafen, global mute, join muted, keyboard and mouse talk controls, and voice cleanup. Six built-in sound effects and a WAV import reached a peer while the mic was muted.
 
-## Viewer performance
+## Regression coverage
 
-**The sustained 1080p60 test failed.** Two clients shared one CPU-only Linux machine with a virtual desktop and simulated capture. After five seconds of warmup, playback-test.js measured the viewer's presentedFrames over 15 two-second intervals. The packaged build held 1920×1080 at every sample and averaged 46.21 fps (37.50–55.44). Viewer opt-in, stop and resume passed.
+- Tested TLS certificate pinning, host identification, direct chat, fallback, receipt recovery, saved history, legacy profiles, invitations and emoji. A forced local coturn relay carried chat and audio. The guest reconnected after host restart with microphone and screen sharing off.
+- Tested encoder selection controls, reload and reset. Simulations covered 8,640 capability combinations and 240 stream profiles, codec and permission choices, congestion and recovery, release selection, digest mismatch and overwrite refusal.
+- Verified soundboard persistence across reloads and removal. Checked that every installer extracted to its expected files, including the Rust and media helpers. RPM and DEB payloads matched.
+- [Windows x64 runner](https://github.com/Lucydev95/Sugar/actions/runs/50627593214) verified the installer checksum, installed silently and verified version 0.6.0. The installed talk helper stayed running, application capture rejected an invalid window, and the encoder listed AV1 and H.264 for NVENC, AMF and Quick Sync. The app opened a responsive window and closed cleanly.
 
-An earlier software run averaged 57.50 fps using total video frames minus dropped frames. That method produced an impossible negative interval on a repeat, so the current benchmark uses presentation callbacks. These measurements do not predict RTX 5080 performance.
+## Performance and limits
 
-Physical audio devices, GPU encoding under game load, 120 Hz playback, public internet conditions, Wayland and a native Nobara installation remain unverified. For an end-to-end check, run the same version on two computers, share a moving 1080p source, and compare the sender's active encoder and rate with the viewer's playback rate and dropped frames in Stats.
+The sustained 1080p60 check failed. On one CPU-only Linux machine with two clients, a virtual display and simulated capture, playback-test.js measures presented frames in 15 two-second intervals after a five-second warmup. The packaged 0.6 viewer held 1920×1080 at every sample. It averaged 21.1 fps during concurrent package compression, with an explicit CPU limitation reported, and 30.4 fps on a second run after compression. Watch, stop and resume passed.
+
+A further pair of consecutive 30-second runs on the same machine averaged 23.98 fps for 0.5 and 28.93 fps for 0.6. Both used software H.264 and reported 1920×1080 throughout. The shared machine's load varied. These runs cannot establish a speedup or predict performance on a gaming PC.
+
+Real GPU encoding and physical webcams, game audio on Windows, physical audio hardware, native Nobara installation, Wayland overlays, exclusive fullscreen and public internet conditions remain unverified. On Windows the audio helper test covered invalid-window rejection only. Installation packages are unsigned.
