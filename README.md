@@ -1,8 +1,16 @@
-# -Sugar- 0.6.0
+# -Sugar- 0.6.1
 
 A self-hosted desktop chat app for small groups. The server is written in Rust using Tokio and rustls. The desktop interface runs in Electron 45.8.2 with JavaScript and Chromium WebRTC. No subscription, account, central room directory or paid feature gates.
 
-[Download version 0.6.0](https://github.com/Lucydev95/Sugar/releases/tag/v0.6.0) · [Test results](TESTS.md)
+[Download version 0.6.1](https://github.com/Lucydev95/Sugar/releases/tag/v0.6.1) · [Test results](TESTS.md)
+
+## Appearance in 0.6.1
+
+Open **Settings → Appearance** to preview four palettes, choose custom accent and panel colors, adjust panel transparency or use the compact layout. Save to keep your choices locally. Closing without saving restores the previous appearance. Speech activity highlights the active voice participants. The initials animate on hover and while speaking. System reduced motion is respected.
+
+**Gaming → Enter gaming mode** expands the stream area, hides the member sidebar and reduces effects. Use the same menu to exit.
+
+[Chat preview](previews/Chat.png) · [Appearance settings](previews/Appearance.png)
 
 ## Gaming in 0.6
 
@@ -25,9 +33,9 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 
 ## Install
 
-- **Windows 10 or 11 x64** — Run `Sugar-0.6.0-Setup-x64.exe`. This unsigned installer adds Start menu and desktop shortcuts for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
-- **Nobara or Fedora x86-64** — Save `sugar-chat-0.6.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.6.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
-- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.6.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
+- **Windows 10 or 11 x64** — Run `Sugar-0.6.1-Setup-x64.exe`. This unsigned installer adds Start menu and desktop shortcuts for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
+- **Nobara or Fedora x86-64** — Save `sugar-chat-0.6.1-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.6.1-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
+- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.6.1-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
 
 If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses an existing Rally profile containing a rooms directory and accepts old rally:// invites. New invites use sugar://. Update both sides for the new screen sharing protocol. The old app can remain installed separately.
 
@@ -38,7 +46,7 @@ If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses 
 3. Friends install -Sugar- and paste the full invite under **Join a server**. Share it through a private channel. Invites remain valid when you reopen the same server. Start a new room for a different invite.
 4. Choose **general**, **gaming** or **off-topic**. Enter sends, Shift+Enter adds a line, and the smile button opens the emoji picker. Search filters loaded messages in the current channel.
 5. Click **Join voice** and grant microphone access. Other members must join voice to hear you. **Soundboard** plays six built-in effects or custom audio files stored locally. Mic mute leaves soundboard playback enabled.
-6. **Share screen** lets you select a screen or window. All connected members can click **Watch** to view it, including new arrivals. Click the video to expand it and Esc to exit full screen. Click × to stop watching. Click **Stop sharing** to finish. Stream audio starts off. Both participants should use version 0.6.0 for hardware video and separate stream audio.
+6. **Share screen** lets you select a screen or window. All connected members can click **Watch** to view it, including new arrivals. Click the video to expand it and Esc to exit full screen. Click × to stop watching. Click **Stop sharing** to finish. Stream audio starts off. Both participants should use version 0.6.1 for hardware video and separate stream audio.
 7. Keep the host app open. Leaving stops the server. Select its name under **Host again** to restore it.
 
 ## Devices and controls
@@ -71,7 +79,7 @@ Choose a 1920 × 1080 display running at 60 Hz or faster. Smaller windows can gi
 
 ### Encoder choice
 
-Use **Auto** for the encoder and codec. For new profiles, the target is Full HD, 60 fps, Gaming and 30 Mbps per viewer. Upgrades keep previous settings. Set the same values manually after an upgrade. Restart the share after making changes. Both clients should run 0.6.0.
+Use **Auto** for the encoder and codec. For new profiles, the target is Full HD, 60 fps, Gaming and 30 Mbps per viewer. Upgrades keep previous settings. Set the same values manually after an upgrade. Restart the share after making changes. Both clients should run 0.6.1.
 
 Auto first checks whether Chromium can encode frames directly with hardware preferred, avoiding a copy of every raw frame to a helper. Sugar ranks compatible codecs using the viewer’s reported decoding capabilities. It favors AV1 for efficient AV1 decoders and H.264 for broad compatibility. Hardware preference in WebCodecs cannot prove which physical GPU was used. If needed, Sugar can try a matching driver through FFmpeg, then direct software H.264 and standard WebRTC. This is capability-based selection. It does not benchmark every GPU on your computer.
 

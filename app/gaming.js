@@ -268,6 +268,12 @@ function stopGaming() {
 }
 $("gaming").onclick = () => {
   const c = modal("Gaming");
+  button(c, prefs.gamingMode ? "Exit gaming mode" : "Enter gaming mode", () => {
+    prefs.gamingMode = !prefs.gamingMode;
+    remember();
+    applyLook(prefs);
+    $("modal").close();
+  }).id = "focusMode";
   c.append(
     el(
       "small",

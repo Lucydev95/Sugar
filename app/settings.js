@@ -1,5 +1,11 @@
 "use strict";
 const defaults = {
+  accent: "#54e8d5",
+  baseColor: "#0b2038",
+  density: "spacious",
+  glass: 29,
+  motion: true,
+  gamingMode: false,
   input: "",
   output: "",
   gain: 100,
@@ -298,7 +304,12 @@ function settings() {
   const net = group(c, "options"),
     readRelay = networkSettings(net, d);
   const nb = button(tabs, "Network & updates", () => tab("net"), "server");
+  const look = group(c, "options"),
+    appearanceTab = button(tabs, "Appearance", () => tab("look"));
+  appearanceFields(look, d);
   function tab(share) {
+    look.hidden = share !== "look";
+    appearanceTab.classList.toggle("selected", !look.hidden);
     endTests();
     net.hidden = share !== "net";
     nb.classList.toggle("selected", !net.hidden);
@@ -405,6 +416,7 @@ function settings() {
   const actions = group(c, "actions");
   button(actions, "Reset defaults", () => {
     Object.assign(d, defaults);
+    applyLook(d);
     for (const [id, val] of Object.entries(d)) {
       const input = $(id);
       if (!input || !c.contains(input)) continue;
@@ -623,6 +635,7 @@ function settings() {
   devices.addEventListener("devicechange", changed);
   cleanup = () => {
     dead = true;
+    applyLook(prefs);
     clearInterval(poll);
     endTests();
     devices.removeEventListener("devicechange", changed);

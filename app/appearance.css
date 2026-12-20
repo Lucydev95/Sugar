@@ -1,0 +1,220 @@
+:root {
+  --accent: #54e8d5;
+  --base: #0b2038;
+  --solid: 82%;
+  --aqua: color-mix(in srgb, var(--accent) 78%, white);
+  --deep: color-mix(in srgb, var(--base) 64%, #020b15);
+  --panel: color-mix(in srgb, var(--base) 62%, #122039);
+  --line: color-mix(in srgb, var(--accent) 14%, #172941);
+  --tint: color-mix(in srgb, var(--accent) 15%, var(--deep));
+  --glass: color-mix(in srgb, var(--deep) var(--solid), transparent);
+}
+#room,
+#home {
+  background:
+    radial-gradient(
+      ellipse at 5% 2%,
+      color-mix(in srgb, var(--accent) 34%, var(--deep)),
+      transparent 52%
+    ),
+    radial-gradient(ellipse at 90% 95%, #185595, transparent 58%), var(--deep);
+}
+nav,
+aside,
+.card,
+dialog {
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(125%);
+  border-color: var(--line);
+}
+main {
+  background: color-mix(in srgb, var(--panel) var(--solid), transparent);
+}
+main header,
+footer,
+nav header,
+aside header {
+  background: #04132345;
+}
+#compose,
+#search,
+.tabs {
+  background: color-mix(in srgb, var(--panel) 86%, #6095ac);
+  border-color: var(--line);
+}
+#compose {
+  box-shadow:
+    0 6px 20px #0002,
+    inset 0 1px #ffffff0f;
+}
+#invite,
+#health,
+#count,
+.selected,
+.wide #content .tabs button.selected,
+#gaming.active {
+  color: var(--aqua);
+  background: var(--tint);
+}
+#invite {
+  border-color: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+#channels .selected {
+  box-shadow: inset 3px 0 var(--accent);
+}
+#status,
+.person small,
+#members .person small {
+  color: var(--aqua);
+}
+#intro {
+  box-shadow:
+    inset 0 0 0 1px #ffffff18,
+    0 6px 25px #0002;
+}
+#members .avatar:after {
+  background: var(--aqua);
+}
+.wide #content .palettes {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.wide #content .palettes button {
+  flex: 1;
+  background: var(--swatch);
+  border: 1px solid #ffffff24;
+  color: #eefaff;
+}
+.palettes button:before {
+  content: "";
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--chip);
+}
+#content input[type="color"] {
+  height: 38px;
+  padding: 4px;
+  cursor: pointer;
+}
+.wide #content .tabs {
+  flex-wrap: wrap;
+}
+.wide #content .tabs button {
+  white-space: nowrap;
+  justify-content: center;
+  padding: 9px 8px;
+  gap: 5px;
+}
+button,
+.person,
+.avatar,
+article {
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.18s ease,
+    box-shadow 0.16s ease;
+}
+button:active {
+  transform: scale(0.97);
+}
+.person:hover .avatar,
+article:hover .avatar {
+  transform: translateY(-2px) rotate(-5deg);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+}
+@keyframes speak {
+  to {
+    box-shadow:
+      0 0 0 3px #54efd4,
+      0 0 16px #32edce80;
+    transform: scale(1.05);
+  }
+}
+dialog[open],
+#room:not([hidden]),
+#posts article:last-child,
+.options:not([hidden]) {
+  animation: rise 0.17s ease-out;
+}
+.person.speaking {
+  color: #74fbe4;
+  background: #0e544a66;
+}
+.speaking .avatar {
+  box-shadow: 0 0 0 2px #54efd4;
+  animation: speak 0.62s ease-in-out infinite alternate;
+}
+.compact article {
+  margin: 9px 0;
+  gap: 9px;
+}
+.compact article p {
+  margin: 2px 0;
+}
+.compact article .avatar {
+  width: 29px;
+  height: 29px;
+  font-size: 13px;
+}
+.compact #intro {
+  padding: 14px 20px;
+  margin-bottom: 12px;
+}
+.compact .person,
+.compact nav button {
+  padding-block: 5px;
+}
+.compact header,
+.compact footer {
+  min-height: 54px;
+}
+.focusGame #room {
+  grid-template-columns: 196px minmax(0, 1fr);
+}
+.focusGame aside,
+.focusGame #intro {
+  display: none;
+}
+.focusGame #streams {
+  height: 55vh;
+  max-height: calc(100vh - 290px);
+}
+.focusGame #gaming {
+  box-shadow: inset 0 0 0 1px var(--aqua);
+  color: var(--aqua);
+}
+.focusGame nav,
+.focusGame dialog {
+  backdrop-filter: none;
+  background: var(--deep);
+}
+.quiet * {
+  animation: none !important;
+  transition: none !important;
+}
+.quiet .avatar {
+  transform: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .avatar {
+    transform: none !important;
+  }
+}
+.person{border-radius:11px}
+#members .person{padding-inline:7px}
+.person.speaking{background:linear-gradient(100deg,#13c7b734,transparent);box-shadow:inset 2px 0 #54efd4}
+#people .person:not(.speaking):after{opacity:.3}
+@media(max-width:1020px){main header{padding-inline:10px}#health,#gaming{font-size:12px;padding-inline:5px;margin:0}#search{width:100px}}

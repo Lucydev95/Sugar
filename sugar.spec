@@ -2,7 +2,7 @@
 %global __os_install_post %{nil}
 %global _binary_payload w6.zstdio
 Name: sugar-chat
-Version: 0.6.0
+Version: 0.6.1
 Release: 1
 Summary: Self-hosted chat, voice and screen sharing
 License: MIT AND BSD-3-Clause AND Apache-2.0

@@ -1,3 +1,10 @@
+# Sugar 0.6.1 appearance update
+
+- Tested the Linux desktop build with Playwright, X11 and simulated microphones. Checked palette selection, custom accent and panel colors, transparency, density, motion settings, persistence on reload, cancel, reset and the channel header at 900 × 625. Switched gaming mode on and off.
+- Copied a private invite through the host interface and joined from a second local client. Both voice indicators lit up, then one stopped after muting. These tests used loopback networking. External port forwarding and physical microphones were not tested.
+- [Windows installer test](https://github.com/Lucydev95/Sugar/actions/runs/50629181171) checked the installed version, helper startup, invalid audio window rejection, encoder availability, responsive window and shutdown.
+- Verified installed files against the packaging inputs, compared the extracted Linux payloads, and checked RPM digests. Native Nobara, Wayland and exclusive fullscreen behavior remain unverified. This release changes appearance and does not guarantee 60 fps.
+
 # Sugar 0.6.0 test report
 
 ## Gaming and consent

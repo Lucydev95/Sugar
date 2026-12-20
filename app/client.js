@@ -185,6 +185,7 @@ function roster() {
   $("count").textContent = users.length;
   for (const u of users) {
     const item = el("div", null, "person");
+    item.dataset.speaker = u.id;
     item.append(
       avatar(u.name),
       el("b", u.name + (u.id === me ? " (you)" : "")),
