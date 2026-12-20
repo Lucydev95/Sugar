@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 220" preserveAspectRatio="xMaxYMid slice">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#0b4078"/><stop offset="1" stop-color="#3be2d6"/></linearGradient>
+<linearGradient id="fade"><stop stop-color="#0b2f52"/><stop offset=".74" stop-color="#0b2f52" stop-opacity="0"/></linearGradient>
+<path id="pine" d="M0 0l-7 19 4-2-9 16 6-2-11 20 8-3-13 22h44L9 48l8 3L6 31l6 2-9-16 4 2z"/>
+<g id="trees"><use href="#pine"/><use href="#pine" x="30" y="12"/><use href="#pine" x="56" y="-10"/><use href="#pine" x="81" y="17"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h840v220H0z"/>
+<g fill="#eaffff"><circle cx="602" cy="39" r="2"/><circle cx="744" cy="61" r="1.7"/><circle cx="562" cy="77" r="1.4"/><circle cx="505" cy="42" r="1"/><circle cx="785" cy="26" r="1.2"/><circle cx="461" cy="89" r="2"/><path d="M542 19l1 6 6 1-6 1-1 6-1-6-6-1 6-1zm181 9 1 4 4 1-4 1-1 4-1-4-4-1 4-1z"/></g>
+<circle fill="#cafff9" cx="670" cy="95" r="67" opacity=".08"/><circle fill="#cafff9" cx="670" cy="95" r="51"/>
+<path stroke="#c7fff9" opacity=".8" d="M518 69l70-38M729 52l43-22M320 83l92-40"/><path fill="#f8fffb" d="M515 70l4-7 1 4 5 1-7 3-2 5-2-5-4-1zM728 52l1-4 2 3 3 1-3 1-2 4-1-4-3-1z"/>
+<path fill="#42bccb" d="M0 140l415-37 33 12 74-44 66 44 31-20 34 21 51-23 136 34v93H0"/>
+<path fill="#1685a7" d="M0 190l389-65 71 16 112-45 82 48 89-79 97 51v104H0"/>
+<path fill="#17588a" d="M0 168l393-35 111-28 107 49 35-5 68-32 84-17 42 13v107H0"/>
+<g fill="#113c61"><use href="#trees" transform="translate(715 101) scale(.64)"/><use href="#trees" transform="translate(503 112) scale(.54)"/><path d="M0 190l500-55 145 36 195-57v106H0"/></g>
+<g fill="#082238"><path d="M0 220v-66l438-21 75 28 126 36 97-38 104-31v92"/><use href="#trees" transform="translate(401 65) scale(1.25)"/><use href="#trees" transform="translate(502 137) scale(.65)"/><use href="#trees" transform="translate(754 79) scale(1.4)"/><use href="#pine" transform="translate(821 12) scale(2.4)"/><use href="#pine" x="719" y="121"/></g>
+<path fill="url(#fade)" d="M0 0h840v220H0z"/>
+</svg>

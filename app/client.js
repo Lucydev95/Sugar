@@ -1,0 +1,357 @@
+"use strict";
+const $ = (id) => document.getElementById(id),
+  api = window.bridge;
+const el = (tag, text, cls) => {
+  const e = document.createElement(tag);
+  if (text != null) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+};
+function icon(e, name) {
+  const i = el("img");
+  i.src = "icons/" + name + ".svg";
+  i.alt = "";
+  e.prepend(i);
+}
+function label(id, text, i) {
+  $(id).textContent = text;
+  icon($(id), i);
+}
+for (const e of document.querySelectorAll("[data-i]")) icon(e, e.dataset.i);
+let timer;
+function notice(text) {
+  $("toast").hidden = false;
+  $("toast").textContent = text;
+  clearTimeout(timer);
+  timer = setTimeout(() => ($("toast").hidden = true), 4500);
+}
+function modal(text) {
+  tidy();
+  releaseTalk();
+  $("heading").textContent = text;
+  $("content").replaceChildren();
+  $("modal").showModal();
+  return $("content");
+}
+$("close").onclick = () => $("modal").close();
+function button(parent, text, fn, i) {
+  const b = el("button", text);
+  b.type = "button";
+  b.onclick = fn;
+  if (i) icon(b, i);
+  parent.append(b);
+  return b;
+}
+let joining = false,
+  me,
+  host,
+  users = [],
+  posts = [],
+  seen = new Set(),
+  channel = "general",
+  unread = {};
+const peers = new Map(),
+  channels = ["general", "gaming", "off-topic"];
+$("nickname").value = localStorage.rallyName || "";
+function mode(join) {
+  joining = join;
+  $("join").classList.toggle("selected", join);
+  $("create").classList.toggle("selected", !join);
+  $("hosting").hidden = $("saved").hidden = join;
+  $("joining").hidden = !join;
+  $("url").required = join;
+  $("title").required = !join;
+  $("start").textContent = join ? "Join server" : "Create & host";
+  $("hint").textContent = join
+    ? "Only join hosts you trust. Peers can see your IP address."
+    : "History stays on this computer. Keep -Sugar- open to host.";
+}
+$("create").onclick = () => mode(false);
+$("join").onclick = () => mode(true);
+async function saved() {
+  const servers = await api.list();
+  $("saved").replaceChildren();
+  if (servers.length) $("saved").append(el("h4", "Host again"));
+  for (const r of servers)
+    button($("saved"), r.title, () => start({ id: r.id }), "server");
+}
+saved();
+$("setup").onsubmit = (e) => {
+  e.preventDefault();
+  start(
+    joining
+      ? { invite: $("url").value.trim() }
+      : { title: $("title").value, port: Number($("port").value) },
+  );
+};
+async function start(opts) {
+  if ($("start").disabled) return;
+  const name = $("nickname").value.trim();
+  if (!name) return notice("Enter your display name");
+  if (opts.invite === "") return notice("Paste an invite");
+  localStorage.rallyName = name;
+  $("start").disabled = true;
+  $("start").textContent = "Connecting…";
+  try {
+    host = await api.start({ ...opts, name });
+    $("invite").hidden = !host;
+  } catch (e) {
+    notice(e.message.split("Error: ").pop());
+    leave();
+  }
+}
+function leave() {
+  me = null;
+  stopMedia();
+  for (const p of peers.values()) p.close();
+  peers.clear();
+  api.stop();
+  $("modal").close();
+  $("room").hidden = true;
+  $("home").hidden = false;
+  $("start").disabled = false;
+  $("url").value = "";
+  $("nickname").disabled = false;
+  mode(joining);
+  saved();
+}
+$("exit").onclick = () => {
+  if (!host) return leave();
+  const c = modal("Stop hosting?");
+  c.append(
+    el(
+      "p",
+      "Everyone will disconnect. You can reopen this server with its saved history.",
+    ),
+  );
+  button(c, "Stop server", leave, "log-out");
+};
+$("invite").onclick = () => {
+  const c = modal("Invite friends"),
+    input = el("input"),
+    options = el("datalist");
+  options.id = "addresses";
+  input.setAttribute("list", "addresses");
+  input.value = host.addresses[0] || "127.0.0.1";
+  for (const addr of host.addresses) options.append(el("option", addr));
+  c.append(
+    el(
+      "p",
+      "Choose your LAN or VPN address. For internet hosting, enter your public hostname or IPv4 address and forward TCP port " +
+        host.invite.split(":")[2].split("/")[0] +
+        ".",
+    ),
+    input,
+    options,
+    el(
+      "p",
+      "Anyone with the invite can read the room history. Share it privately.",
+    ),
+  );
+  button(
+    c,
+    "Copy private invite",
+    async () => {
+      if (!/^[a-zA-Z0-9.-]+$/.test(input.value.trim())) return input.focus();
+      await api.copy(
+        host.invite.replace(/\/\/[^:]+/, "//" + input.value.trim()),
+      );
+      $("modal").close();
+      notice("Invite copied");
+    },
+    "copy",
+  );
+};
+function avatar(name) {
+  const a = el("span", Array.from(name)[0].toUpperCase(), "avatar");
+  a.style.background = ["#ffd494", "#6ecfee", "#59e2ce", "#88bfff", "#8ceabe"][
+    name.codePointAt(0) % 5
+  ];
+  return a;
+}
+function roster() {
+  $("members").replaceChildren();
+  $("people").replaceChildren();
+  $("count").textContent = users.length;
+  for (const u of users) {
+    const item = el("div", null, "person");
+    item.append(
+      avatar(u.name),
+      el("b", u.name + (u.id === me ? " (you)" : "")),
+    );
+    if (u.host) item.append(el("small", "HOST"));
+    if (u.voice) $("people").append(item.cloneNode(true));
+    if (u.id !== me)
+      item.title =
+        peers.get(u.id)?.dc?.readyState === "open"
+          ? "Peer-to-peer connected"
+          : "Host chat fallback";
+    $("members").append(item);
+    if (u.id === me)
+      $("me").replaceChildren(avatar(u.name), el("span", u.name));
+  }
+}
+function tabs() {
+  $("channels").replaceChildren();
+  for (const key of channels) {
+    const b = button(
+      $("channels"),
+      key + (unread[key] ? "  • " + unread[key] : ""),
+      () => select(key),
+      "hash",
+    );
+    if (channel === key) b.className = "selected";
+  }
+}
+function select(key) {
+  channel = key;
+  unread[key] = 0;
+  tabs();
+  $("channel").textContent = key;
+  $("search").value = "";
+  $("welcome").textContent = "Welcome to #" + key;
+  $("sub").textContent = {
+    general: "The gathering spot for everyone.",
+    gaming: "Find teammates and plan a session.",
+    "off-topic": "Anything else on your mind?",
+  }[key];
+  $("message").placeholder = "Message #" + key;
+  $("message").value = "";
+  render();
+  $("message").focus();
+}
+function draw(m) {
+  if (
+    m.channel !== channel ||
+    !(m.name + " " + m.text)
+      .toLowerCase()
+      .includes($("search").value.toLowerCase())
+  )
+    return;
+  const a = el("article"),
+    d = el("div"),
+    date = new Date(m.time);
+  d.append(
+    el("b", m.name),
+    el(
+      "time",
+      date.toLocaleString([], {
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    ),
+    el("p", m.text),
+  );
+  const face = avatar(m.name);
+  d.firstElementChild.style.color = face.style.background;
+  a.append(face, d);
+  $("posts").append(a);
+}
+function bottom() {
+  $("feed").scrollTop = $("feed").scrollHeight;
+}
+function render() {
+  $("posts").replaceChildren();
+  posts.forEach(draw);
+  $("intro").hidden = !!$("search").value;
+  bottom();
+}
+$("search").oninput = render;
+const keyOf = (m) => m.from + "/" + m.id;
+function add(m) {
+  if (seen.has(keyOf(m))) return;
+  seen.add(keyOf(m));
+  posts.push(m);
+  if (m.channel !== channel) {
+    unread[m.channel] = (unread[m.channel] || 0) + 1;
+    tabs();
+    return;
+  }
+  const f = $("feed"),
+    scroll =
+      f.scrollHeight - f.scrollTop - f.clientHeight < 100 || m.from === me;
+  draw(m);
+  if (scroll) bottom();
+}
+$("compose").onsubmit = (e) => {
+  e.preventDefault();
+  const text = $("message").value.trim();
+  if (!text || !me) return;
+  const m = { type: "chat", channel, id: crypto.randomUUID(), text };
+  const direct = [];
+  for (const [id, p] of peers)
+    if (p.dc?.readyState === "open") {
+      try {
+        p.dc.send(JSON.stringify(m));
+        direct.push(id);
+      } catch {}
+    }
+  api.send({ ...m, direct });
+  $("message").value = "";
+  $("message").focus();
+};
+$("message").onkeydown = (e) => {
+  if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
+    e.preventDefault();
+    $("compose").requestSubmit();
+  }
+};
+$("smile").onclick = () => {
+  const g = el("div", null, "grid emoji");
+  modal("Emoji").append(g);
+  for (const emoji of "😀 😃 😁 😂 🤣 😊 😇 🥰 😍 🤩 😎 🥳 🙃 😉 😜 🤪 🫡 🤔 😬 😭 😤 🤯 😱 🥶 🤡 💀 👻 👾 👍 👎 👏 🙌 🤝 💪 ✌️ ❤️ 💜 🔥 💯 ✨ 🎉 🏆 🎮 🚀 ⚡ 🍕 🍿 🐱 🐸".split(
+    " ",
+  ))
+    button(g, emoji, () => {
+      const t = $("message");
+      if (t.value.length + emoji.length <= 4000)
+        t.setRangeText(emoji, t.selectionStart, t.selectionEnd, "end");
+      $("modal").close();
+      t.focus();
+    });
+};
+api.listen((m) => {
+  if (m.type === "closed") {
+    leave();
+    notice("Disconnected. Check the invite, host and firewall.");
+    return;
+  }
+  if (m.type === "welcome") {
+    me = m.id;
+    posts = m.history;
+    seen = new Set(posts.map(keyOf));
+    unread = {};
+    users = [];
+    $("server").textContent = m.title;
+    $("room").hidden = false;
+    $("home").hidden = true;
+    $("status").textContent = joining ? "●  Connected" : "●  Hosting locally";
+    select("general");
+    return;
+  }
+  if (!me) return;
+  if (m.type === "users") {
+    users = m.users;
+    for (const [id, p] of peers)
+      if (!users.some((u) => u.id === id)) {
+        p.close();
+        peers.delete(id);
+      }
+    for (const u of users)
+      if (u.id !== me && !peers.has(u.id)) peers.set(u.id, new Peer(u));
+    roster();
+    updateMedia();
+  }
+  if (m.type === "post") add(m);
+  if (m.type === "receipt") {
+    const session = me;
+    setTimeout(() => {
+      if (session === me && !seen.has(keyOf(m)))
+        api.send({ ...m, type: "recover" });
+    }, 1200);
+  }
+  if (m.type === "signal") peers.get(m.from)?.signal(m.data);
+  if (m.type === "error") notice(m.message);
+});

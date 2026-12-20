@@ -1,0 +1,381 @@
+"use strict";
+let mic = null,
+  display = null,
+  context,
+  mix,
+  reportTimer,
+  muted = false;
+const voiceTrack = () => mix?.stream.getAudioTracks()[0] || null;
+const screenTrack = () => display?.getVideoTracks()[0] || null;
+class Peer {
+  constructor(user) {
+    this.user = user;
+    this.queue = Promise.resolve();
+    this.ice = [];
+    const pc = (this.pc = new RTCPeerConnection({
+      iceServers: [{ urls: "stun:stun.l.google.com:19302" }],
+    }));
+    this.wire = newWire(this);
+    this.audio = new Audio();
+    this.game = new Audio();
+    this.level = 100;
+    for (const node of [this.audio, this.game]) {
+      node.autoplay = true;
+      node.muted = true;
+      setOutput(node, prefs.output).catch(() =>
+        notice("Output unavailable. Choose a device in Settings."),
+      );
+    }
+    pc.onicecandidate = (e) => {
+      if (e.candidate) this.send({ ice: e.candidate.toJSON() });
+    };
+    pc.ontrack = ({ track, transceiver }) => {
+      if (track.kind === "audio")
+        (this.isGame(transceiver) ? this.game : this.audio).srcObject =
+          new MediaStream([track]);
+      else this.video = track;
+      this.update();
+    };
+    pc.ondatachannel = (e) => this.bind(e.channel);
+    if (me < user.id) {
+      this.bind(pc.createDataChannel("rally"));
+      for (const kind of ["audio", "video", "audio"])
+        pc.addTransceiver(kind, { direction: "sendrecv" });
+      this.signal({ init: true }, true);
+    }
+  }
+  isGame(t) {
+    return (
+      this.pc
+        .getTransceivers()
+        .filter((x) => x.receiver.track.kind === "audio")[1] === t
+    );
+  }
+  levels() {
+    const voice = users.find((u) => u.id === this.user.id)?.voice;
+    this.audio.volume = (prefs.volume * this.level) / 10000;
+    this.audio.muted = !mic || !voice || deaf;
+    this.game.muted = !this.watching || !this.sharing || deaf;
+    this.game.volume = prefs.streamVolume / 100;
+  }
+  send(data) {
+    api.send({ type: "signal", to: this.user.id, data });
+  }
+  bind(dc) {
+    this.dc = dc;
+    dc.onopen = () => {
+      roster();
+      this.state();
+    };
+    dc.onclose = () => {
+      startWatch(this, false);
+      endNative(this);
+      this.requested = this.sharing = this.watching = false;
+      if (this.pc.signalingState !== "closed") this.update();
+      roster();
+    };
+    dc.onmessage = ({ data }) => {
+      if (typeof data !== "string" || data.length > 30000) return;
+      try {
+        const m = JSON.parse(data);
+        handleVideo(this, m);
+        if (m.type === "watch" && display && m.stream === display.id) {
+          this.requested = m.active === true;
+          if (!this.requested) {
+            endNative(this);
+            syncEncoder();
+          }
+          this.report = null;
+          this.update();
+        }
+        if (
+          m.type === "quality" &&
+          this.requested &&
+          display &&
+          m.stream === display.id &&
+          [m.width, m.height, m.fps].every(
+            (x) => Number.isFinite(x) && x >= 0 && x < 20000,
+          )
+        ) {
+          this.report = {
+            width: m.width,
+            height: m.height,
+            fps: m.fps,
+            time: performance.now(),
+          };
+          streamPanel();
+        }
+        if (m.type === "screen") {
+          if (this.remoteStream !== m.stream || !m.active) {
+            startWatch(this, false);
+            this.watching = false;
+          }
+          this.remoteStream = m.stream;
+          this.sharing = m.active === true;
+          this.update();
+        }
+        if (
+          m.type === "chat" &&
+          typeof m.text === "string" &&
+          m.text.length <= 4000 &&
+          typeof m.id === "string" &&
+          m.id.length === 36 &&
+          channels.includes(m.channel)
+        )
+          add({
+            ...m,
+            from: this.user.id,
+            name: this.user.name,
+            time: Date.now(),
+          });
+      } catch {}
+    };
+  }
+  control(message) {
+    if (this.dc?.readyState === "open") this.dc.send(JSON.stringify(message));
+  }
+  watch(active) {
+    this.watching = active;
+    this.control({ type: "watch", stream: this.remoteStream, active });
+    startWatch(this, active);
+    this.update();
+  }
+  state() {
+    this.control({ type: "screen", active: !!display, stream: display?.id });
+  }
+  signal(data, local = false) {
+    this.queue = this.queue
+      .then(async () => {
+        const pc = this.pc;
+        if (pc.signalingState === "closed") return;
+        if (data.ice) {
+          if (!pc.remoteDescription) this.ice.push(data.ice);
+          else await pc.addIceCandidate(data.ice);
+          return;
+        }
+        if (!local) {
+          await pc.setRemoteDescription(data.description);
+          for (const ice of this.ice) await pc.addIceCandidate(ice);
+          this.ice = [];
+          if (data.description.type === "answer") {
+            this.update();
+            return;
+          }
+          for (const t of pc.getTransceivers()) t.direction = "sendrecv";
+        }
+        const codecs = await acceleration;
+        preferVideo(pc, codecs, data.codecs);
+        await pc.setLocalDescription();
+        this.send({ codecs, description: pc.localDescription.toJSON() });
+        this.update();
+      })
+      .catch((e) => console.warn("Peer negotiation", e.message));
+  }
+  update() {
+    this.levels();
+    for (const t of this.pc.getTransceivers()) {
+      const video = t.receiver.track.kind === "video";
+      // Re-read demand after each pending replaceTrack, including fast stop/restart.
+      {
+        const sender = t.sender;
+        this.changes = (this.changes || Promise.resolve())
+          .then(async () => {
+            if (this.pc.signalingState === "closed") return;
+            const next = this.isGame(t)
+              ? this.requested
+                ? display?.getAudioTracks()[0] || null
+                : null
+              : video
+                ? this.requested && !this.native
+                  ? screenTrack()
+                  : null
+                : users.find((u) => u.id === this.user.id)?.voice
+                  ? voiceTrack()
+                  : null;
+            if (sender.track === next) return;
+            await sender.replaceTrack(next);
+            if (video && next) await configure(sender);
+          })
+          .catch((e) => {
+            console.warn("Media sender", e.message);
+            notice("Could not configure media for " + this.user.name);
+          });
+      }
+    }
+    if (this.sharing && this.watching && this.video && !this.remove)
+      this.remove = playback(this);
+    if ((!this.sharing || !this.watching) && this.remove) {
+      this.remove();
+      this.remove = null;
+    }
+    streamPanel();
+  }
+  close() {
+    startWatch(this, false);
+    this.requested = false;
+    endNative(this);
+    this.remove?.();
+    this.audio.srcObject = null;
+    this.game.srcObject = null;
+    this.pc.close();
+  }
+}
+function updateMedia() {
+  for (const p of peers.values()) {
+    p.update();
+    p.state();
+  }
+  streamPanel();
+  label(
+    "voice",
+    mic ? "Leave voice" : "Join voice",
+    mic ? "phone-off" : "headphones",
+  );
+  label("mic", muted ? "Unmute mic" : "Mute mic", muted ? "mic-off" : "mic");
+  label("share", display ? "Stop sharing" : "Share screen", "monitor-up");
+  $("mic").disabled = !mic;
+  $("share").classList.toggle("active", !!display);
+  $("voice").classList.toggle("active", !!mic);
+}
+function hangup() {
+  mic?.getTracks().forEach((t) => t.stop());
+  mic = null;
+  registerMute();
+  muted = false;
+  holding = false;
+  sourceNode = null;
+  context?.close();
+  context = mix = null;
+  applyVoice();
+  if (me) api.send({ type: "voice", active: false });
+  updateMedia();
+}
+$("voice").onclick = async () => {
+  if (mic) return hangup();
+  const session = me;
+  $("voice").disabled = true;
+  let stream, ac;
+  try {
+    stream = await openInput(prefs);
+    if (session !== me) {
+      tracksOff(stream);
+      return;
+    }
+    ac = new AudioContext();
+    await setOutput(ac, prefs.output);
+    await ac.resume();
+    if (session !== me) {
+      tracksOff(stream);
+      ac.close();
+      return;
+    }
+    context = ac;
+    muted = prefs.joinMuted;
+    mix = ac.createMediaStreamDestination();
+    micGain = ac.createGain();
+    micGain.connect(mix);
+    boardGain = ac.createGain();
+    boardGain.connect(mix);
+    boardGain.connect(ac.destination);
+    connectInput(stream);
+    registerMute();
+    api.send({ type: "voice", active: true });
+    updateMedia();
+  } catch (e) {
+    tracksOff(stream);
+    if (ac && ac !== context) ac.close();
+    hangup();
+    notice("Check microphone permission and audio devices in Settings.");
+  } finally {
+    $("voice").disabled = false;
+  }
+};
+$("mic").onclick = () => {
+  muted = !muted;
+  applyVoice();
+  updateMedia();
+};
+function stopShare() {
+  resetEncoder();
+  clearInterval(reportTimer);
+  for (const p of peers.values()) {
+    p.requested = false;
+    endNative(p);
+    p.report = null;
+    p.info = "";
+  }
+  tracksOff(display);
+  display = null;
+  updateMedia();
+}
+function stopMedia() {
+  deaf = false;
+  hangup();
+  stopShare();
+}
+function play(buffer) {
+  if (!context) return;
+  const src = context.createBufferSource(),
+    gain = context.createGain();
+  gain.gain.value = 0.45;
+  src.buffer = buffer;
+  src.connect(gain);
+  gain.connect(boardGain);
+  src.start();
+}
+function effect(notes, wave) {
+  const ctx = context;
+  notes.forEach((f, i) => {
+    const osc = ctx.createOscillator(),
+      gain = ctx.createGain(),
+      t = ctx.currentTime + i * 0.16;
+    osc.type = wave;
+    osc.frequency.value = f;
+    osc.frequency.exponentialRampToValueAtTime(f * 0.86, t + 0.22);
+    gain.gain.setValueAtTime(0.12, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.31);
+    osc.connect(gain);
+    gain.connect(boardGain);
+    osc.start(t);
+    osc.stop(t + 0.32);
+  });
+}
+$("sounds").onclick = () => {
+  if (!mic) return notice("Join voice to play sounds for the lounge.");
+  const c = modal("Soundboard");
+  c.append(
+    el("p", "Sounds play for everyone in voice, even with your mic muted."),
+  );
+  const g = el("div", null, "grid");
+  c.append(g);
+  for (const [name, notes, wave] of [
+    ["📯  Air horn", [440, 440, 440, 660, 660], "sawtooth"],
+    ["🎺  Sad trombone", [390, 370, 350, 260], "triangle"],
+    ["🪙  Power up", [520, 660, 790, 1040], "square"],
+    ["💥  Bass drop", [130, 90, 58, 43], "sine"],
+    ["👾  Game over", [440, 330, 220, 110], "square"],
+    ["🎉  Victory", [392, 392, 392, 523, 659], "triangle"],
+  ])
+    button(g, name, () => {
+      if (context) effect(notes, wave);
+    });
+  const file = el("input");
+  file.type = "file";
+  file.accept = "audio/*";
+  file.hidden = true;
+  c.append(file);
+  button(c, "Add a meme clip from this computer", () => file.click(), "plus");
+  file.onchange = async () => {
+    const f = file.files[0];
+    if (!f || !context) return;
+    try {
+      const buffer = await context.decodeAudioData(await f.arrayBuffer());
+      clips.set(f.name, buffer);
+      $("sounds").onclick();
+    } catch {
+      c.append(el("p", "Unable to open this audio file. Try WAV or MP3."));
+    }
+  };
+  for (const [name, b] of clips) button(g, name, () => play(b));
+};
+const clips = new Map();

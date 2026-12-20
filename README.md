@@ -1,0 +1,93 @@
+# -Sugar- 0.4.0
+
+A self-hosted desktop chat app for small groups. The server is written in Rust using Tokio and rustls. The desktop interface runs in Electron 45.8.2 with JavaScript and Chromium WebRTC. No subscription, account, central room directory or paid feature gates.
+
+## Install
+
+- **Windows 10 or 11 x64** — Run `Sugar-0.4.0-Setup-x64.exe`. This unsigned installer adds Start menu and desktop shortcuts for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
+- **Nobara or Fedora x86-64** — Save `sugar-chat-0.4.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.4.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
+- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.4.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
+
+If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses an existing Rally profile containing a rooms directory and accepts old rally:// invites. New invites use sugar://. Update both sides for the new screen sharing protocol. The old app can remain installed separately.
+
+## Start a conversation
+
+1. Enter a display name, choose **Host a server**, name it and click **Create & host**. Allow inbound TCP on the chosen port for your trusted network. The default is 47820.
+2. Click **Invite friends**. Choose the address other people use to reach this computer and copy the private invite. On the same Wi-Fi use your LAN address. A shared mesh VPN is an easy option across networks. For public access the host needs a reachable address and TCP port forwarding. Enter the public IPv4 address or DNS name in the invite dialog. Carrier-grade NAT may prevent inbound connections.
+3. Friends install -Sugar- and paste the full invite under **Join a server**. Share it through a private channel. Invites remain valid when you reopen the same server. Start a new room for a different invite.
+4. Choose **general**, **gaming** or **off-topic**. Enter sends, Shift+Enter adds a line, and the smile button opens the emoji picker. Search filters loaded messages in the current channel.
+5. Click **Join voice** and grant microphone access. Other members must join voice to hear you. **Soundboard** plays six built-in effects or custom audio files you load for this session. Mic mute leaves soundboard playback enabled.
+6. **Share screen** lets you select a screen or window. All connected members can click **Watch** to view it, including new arrivals. Click the video to expand it and Esc to exit full screen. Click × to stop watching. Click **Stop sharing** to finish. Stream audio starts off. Both participants should use version 0.4.0 for hardware video and separate stream audio.
+7. Keep the host app open. Leaving stops the server. Select its name under **Host again** to restore it.
+
+## Devices and controls
+
+Click the gear on the welcome screen or beside your name in a room. Select **Save settings** to apply your changes. The app remembers your preferences on this computer. The close button discards edits. To revert, select **Reset defaults**, then save.
+
+- **Voice & audio** lets you select a microphone and playback device, test the input meter locally and play two notes on the selected output. The list updates when devices change. Click Refresh if necessary. Select System default if a saved device is unavailable.
+- Set microphone gain, echo cancellation, noise suppression and automatic gain. Start at 100% gain. Reduce gain if you hear distortion. Adjust incoming voice, incoming stream audio and your own soundboard clips separately. The soundboard slider also changes the level sent to others. Member volume applies to the current session.
+- Choose open mic or push to talk. Hold V, T, B or X as configured, or hold the talk button. Keyboard push to talk requires focus on -Sugar- outside a text field. For games, turn on global mute to toggle your voice mic with Ctrl+Shift+M while another app has focus. Shortcut availability depends on the desktop and other apps. Join muted silences your mic initially.
+- **Deafen** silences incoming voice and stream audio and closes your voice mic. Muting or deafening does not stop separately shared stream audio or outbound soundboard clips. Stop sharing to end stream audio.
+
+## Share a game, window or display
+
+1. Open a game in a window or borderless mode. Click **Share screen** and choose **Games & windows** or **Monitors**. Search by title, refresh after opening an app, select its thumbnail and confirm. On Wayland, a system portal may choose the source first. A full monitor includes notifications. Exclusive full-screen, protected or minimized windows may be unavailable.
+2. Choose 720p, 1080p, 1440p or 2160p, then choose 15, 30 or 60 fps. The per-viewer bitrate ceiling can be 4, 8, 15, 30 or 50 Mbps. Gaming uses a motion hint while retaining the source dimensions when WebRTC adapts. Favor motion permits a lower resolution during congestion. Favor resolution permits a lower frame rate. A source below the requested resolution or frame rate cannot supply the missing detail or motion.
+3. **Stream audio** defaults to Off every time. Select a dedicated audio input such as a virtual device carrying the game mix. On Windows, All computer audio includes calls, alerts and other apps even when only one window is visible. This may cause feedback. Linux requires a separate input for game audio. Choose carefully because this track is independent of voice mute.
+4. Save preferred quality and viewer statistics visibility in **Settings → Screen sharing**. Overrides in the source picker affect one share. Stop and start a new share to change its source or quality.
+
+## Network and privacy
+
+Live messages travel over reliable encrypted WebRTC data channels when available. The host also receives each message over certificate-pinned TLS for storage and fallback delivery. A recipient can request a missing message using its receipt. Hover over a member to check direct connectivity. Voice and video require a direct WebRTC connection. Allow UDP for -Sugar- on both devices. A Google STUN server helps discover addresses. There is no TURN relay. Restrictive networks may allow only text. A shared VPN may help.
+
+Use this early build with people you trust. Room members may see each other's network addresses. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts, bans or moderation tools. Avoid posting invitations publicly.
+
+The host saves plain JSON Lines history and private configuration files under the Electron user data folder, usually `%APPDATA%\-Sugar-\rooms` or `~/.config/-Sugar-/rooms`. The app loads the latest 500 posts across channels on connection. The full log remains on disk. Keep the room folder private, including backups. Uninstalling leaves your data in place.
+
+## Video performance
+
+Choose a 1920 × 1080 display running at 60 Hz or faster. Smaller windows can give a lower resolution. Have a friend click **Watch** and move content on the shared display. Static desktops may only send changed frames. Look at the video caption or the sharing bar for the viewer’s rate, measured over roughly two seconds. Hover over the viewer’s stats on the sharing computer to see the negotiated codec, encoder information when available, and any reported quality limit.
+
+### Encoder choice
+
+Use **Auto** for the encoder and codec. For new profiles, the target is Full HD, 60 fps, Gaming and 30 Mbps per viewer. Upgrades keep previous settings. Set the same values manually after an upgrade. Restart the share after making changes. Both clients should run 0.4.0.
+
+Auto first checks whether Chromium can encode frames directly with hardware preferred, avoiding a copy of every raw frame to a helper. Sugar ranks compatible codecs using the viewer’s reported decoding capabilities. It favors AV1 for efficient AV1 decoders and H.264 for broad compatibility. Hardware preference in WebCodecs cannot prove which physical GPU was used. If needed, Sugar can try a matching driver through FFmpeg, then direct software H.264 and standard WebRTC. This is capability-based selection. It does not benchmark every GPU on your computer.
+
+To choose a driver explicitly, pick **NVIDIA NVENC**, **AMD AMF** or **Intel Quick Sync**. For an RTX 5080, try NVIDIA NVENC and Auto codec if you want to test the dedicated NVIDIA driver. The available list reflects probes that encoded a keyframe using a 1920 × 1080 test input. This check does not measure sustained FPS. A failed manual choice falls back to WebRTC. Select **WebRTC · compatibility** to use Chromium's normal video transport directly. Windows includes an FFmpeg helper built for all six driver/codec pairs. Linux uses /usr/bin/ffmpeg if installed. Supported Linux encoders depend on the FFmpeg build, GPU and driver. No extra software is needed for standard WebRTC.
+
+### Check the viewer
+
+The sharing bar lists the encoder and viewers’ playback reports. Compare the rate marked “encoded” with the frame rate next to the viewer’s name. The second number is reported from the viewer’s video element. A low rate with a still desktop is normal. Test a moving game or video and watch for a full minute. Check the Video Encode graph for the specific GPU in Windows Task Manager. For a sustained test use wired networking, a 60 Hz or faster display and enough upload capacity for every viewer.
+
+Direct modes share one compressed video stream across compatible viewers over separate encrypted WebRTC data channels. Each viewer still needs its own upload bandwidth. A slow viewer, a decoder error or an unsupported client can fall back to a normal WebRTC video track. Audio continues on separate tracks. Direct mode uses the selected bitrate as an encoder target. Short bursts, packet overhead and retransmissions can exceed it. The separate video transport may drift from audio or experience stalls on lossy networks. Choose WebRTC compatibility if playback stutters. A 60 fps minimum cannot be guaranteed.
+
+### Measured performance
+
+See TESTS.md for measured receiver performance and platform coverage.
+
+## Build from source
+
+Use a Linux x64 build machine with Rust 1.90, Cargo, Node.js 22+, curl, unzip, Python 3, dpkg-deb, NSIS 3 CMake 3.31, nasm, make, pkg-config and x86-64 MinGW-w64 POSIX C/C++ compilers. Run in the source directory.
+
+```sh
+bash fetch.sh
+rustup target add x86_64-pc-windows-gnu
+cargo build --manifest-path core/Cargo.toml --release --locked
+cargo build --manifest-path core/Cargo.toml --release --locked --target x86_64-pc-windows-gnu
+cp core/target/release/rally-core app/
+(cd encoder && sha256sum -c SOURCES.sha256 && bash build-win.sh)
+bash package.sh
+```
+
+To package the same Linux build for Nobara, install rpmbuild and run `bash build-rpm.sh` after packaging.
+
+The fetch script downloads both Electron archives and checks them against the release checksums. Packages appear under ../output. To run locally after building the Linux core, use `linux/electron app` on a desktop with Chromium sandbox support. No runtime npm install is required.
+
+The source archive includes the FFmpeg 7.1.2 source and encoder header and dispatcher sources for rebuilding the Windows helper. Run `node hardware-test.js` and `node matrix-test.js` to check selection and profile settings. For protocol tests run `node core-test.js`. Run `node codec-test.js` for codec preference and bitrate checks with simulated capability data. For the two-window smoke test install `playwright@1.66.1` with npm and run `node test.js` in an isolated Linux test desktop. The test uses simulated devices, separate profiles and a sandbox-disabled Electron test process. Production launchers use the default sandbox. Use `node upgrade-test.js` to check profile compatibility under Linux, or `node pictures.js` to generate UI screenshots with sample users and messages. Test ports 47820, 47837 and 47839 must be free.
+
+Run `node playback-test.js` in the same isolated test desktop for the sustained playback check. The test verifies viewer opt-in, measures frames after subtracting drops, and checks stop and resume. Exit status 2 means at least one sample fell below 1080p60.
+
+Run `node extras-test.js` in an isolated Linux test desktop for all four talk keys, soundboard effects, WAV loading and emoji delivery. Run `node matrix-test.js` and `node consent-test.js` to check stream configurations and source permissions with simulated APIs. For the Linux device tests install Xvfb, Openbox, PulseAudio, pulseaudio-utils, libXtst, Python 3 and Playwright. Run `bash linux-media-test.sh` in an isolated Linux test environment with no desktop on :92. These tests use private virtual devices, an X11 test display and a sample game window. Set EXE to the absolute path of a packaged executable to test it.
+
+The original app code is MIT licensed. Bundled dependencies carry their own notices. See app/LICENSE, the font and icon licenses, Rust-notices.txt and Electron's bundled license files.

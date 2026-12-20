@@ -1,0 +1,156 @@
+const {
+  app,
+  BrowserWindow,
+  ipcMain,
+  desktopCapturer,
+  session,
+  clipboard,
+  globalShortcut,
+} = require("electron");
+const path = require("node:path");
+const { rooms, connect } = require("./room");
+let host, client, win, source;
+const muteKey = "CommandOrControl+Shift+M";
+function stop() {
+  if (app.isReady()) globalShortcut.unregister(muteKey);
+  const old = client;
+  client = null;
+  old?.close();
+  host?.close();
+  host = null;
+}
+// Reuse existing profiles on upgrade. Respect explicitly selected test profiles.
+const previous = path.join(app.getPath("appData"), "Rally");
+if (
+  !app.commandLine.hasSwitch("user-data-dir") &&
+  require("node:fs").existsSync(path.join(previous, "rooms"))
+)
+  app.setPath("userData", previous);
+if (process.platform === "linux")
+  app.commandLine.appendSwitch(
+    "enable-features",
+    "AcceleratedVideoDecodeLinuxGL,AcceleratedVideoEncoder",
+  );
+app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
+app.whenReady().then(() => {
+  const db = rooms(path.join(app.getPath("userData"), "rooms"));
+  win = new BrowserWindow({
+    width: 1210,
+    height: 800,
+    minWidth: 900,
+    minHeight: 625,
+    backgroundColor: "#0b192a",
+    autoHideMenuBar: true,
+    icon: path.join(__dirname, "sugar.png"),
+    webPreferences: {
+      preload: path.join(__dirname, "preload.js"),
+      backgroundThrottling: false,
+      contextIsolation: true,
+      sandbox: true,
+    },
+  });
+  require("./encoder").install(ipcMain, win, app);
+  win.removeMenu();
+  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.webContents.on("will-navigate", (e) => e.preventDefault());
+  win.webContents.on("did-start-loading", stop);
+  session.defaultSession.setPermissionRequestHandler((wc, p, cb) =>
+    cb(
+      wc === win.webContents &&
+        [
+          "media",
+          "display-capture",
+          "speaker-selection",
+          "fullscreen",
+        ].includes(p),
+    ),
+  );
+  session.defaultSession.setDisplayMediaRequestHandler((req, cb) => {
+    const selected = source;
+    source = null;
+    cb(selected && req.frame === win.webContents.mainFrame ? selected : {});
+  });
+  const handle = (key, fn) => ipcMain.handle(key, (_, data) => fn(data));
+  handle("hotkey", (enabled) => {
+    globalShortcut.unregister(muteKey);
+    if (!enabled) return true;
+    return globalShortcut.register(muteKey, () => {
+      if (!win.isDestroyed()) win.webContents.send("mute");
+    });
+  });
+  handle("list", db.list);
+  handle("copy", (text) => clipboard.writeText(text));
+  handle("sources", async () => {
+    const enumerate = (thumbnailSize) =>
+      desktopCapturer.getSources({
+        types: ["screen", "window"],
+        thumbnailSize,
+      });
+    let screens;
+    try {
+      const thumbnails = enumerate({ width: 260, height: 146 });
+      screens =
+        process.platform === "linux" && !process.env.WAYLAND_DISPLAY
+          ? await Promise.race([
+              thumbnails,
+              new Promise((r) => setTimeout(() => r([]), 5000)),
+            ])
+          : await thumbnails;
+    } catch (e) {
+      console.warn("Screen thumbnails unavailable", e.message);
+    }
+    // X11 may time out generating thumbnails. The system portal handles
+    // Wayland selection, so never re-open it when the user cancels.
+    if (
+      !screens?.length &&
+      process.platform === "linux" &&
+      !process.env.WAYLAND_DISPLAY
+    )
+      screens = await enumerate({ width: 0, height: 0 });
+    choices = screens || [];
+    return choices.map(({ id, name, thumbnail }) => {
+      let thumb = "";
+      try {
+        if (thumbnail && !thumbnail.isEmpty()) thumb = thumbnail.toDataURL();
+      } catch {}
+      return { id, name, thumb };
+    });
+  });
+  let choices = [];
+  handle("select", ({ id, system }) => {
+    const video = choices.find((x) => x.id === id);
+    if (!video) throw Error("Source no longer available");
+    source = { video };
+    if (process.platform === "win32" && system === true)
+      source.audio = "loopback";
+    choices = [];
+  });
+  handle("stop", stop);
+  handle("start", async (options) => {
+    stop();
+    if (!options.invite) host = await db.host(options);
+    const emit = (m) => {
+      if (client === c && !win.isDestroyed()) win.webContents.send("event", m);
+    };
+    const c = connect(
+      host ? host.invite("127.0.0.1") : options.invite,
+      options.name,
+      emit,
+      () => emit({ type: "closed" }),
+      host?.owner,
+    );
+    client = c;
+    return host
+      ? {
+          addresses: host.addresses,
+          invite: host.invite(host.addresses[0] || "127.0.0.1"),
+        }
+      : null;
+  });
+  ipcMain.on("send", (_, msg) => client?.send(msg));
+  win.loadFile("index.html");
+});
+app.on("window-all-closed", () => {
+  stop();
+  app.quit();
+});

@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'"
+    />
+    <title>-Sugar-</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <section id="home">
+      <div class="card">
+        <div class="hero">
+          <button
+            type="button"
+            class="gear"
+            id="setupOptions"
+            data-i="settings"
+            title="Settings"
+          ></button
+          ><strong><img src="mark.svg" /> -Sugar-</strong>
+          <h1>Your crew, your server.</h1>
+          <span>Peer-to-peer chat, voice & screen sharing</span>
+        </div>
+        <form id="setup">
+          <label
+            >Display name<input
+              id="nickname"
+              required
+              maxlength="32"
+              placeholder="How friends will see you"
+          /></label>
+          <div class="tabs">
+            <button id="create" type="button" class="selected" data-i="server">
+              Host a server</button
+            ><button type="button" id="join" data-i="user-plus">
+              Join a server
+            </button>
+          </div>
+          <div id="hosting">
+            <div class="row">
+              <label class="grow"
+                >Server name<input
+                  id="title"
+                  maxlength="50"
+                  placeholder="The Hideout"
+                  required /></label
+              ><label
+                >TCP port<input
+                  id="port"
+                  type="number"
+                  value="47820"
+                  min="1024"
+                  max="65535"
+                  required
+              /></label>
+            </div>
+          </div>
+          <label id="joining" hidden
+            >Private invite<input id="url" placeholder="sugar://…"
+          /></label>
+          <button class="primary" id="start">Create & host</button>
+          <div id="saved"></div>
+          <small id="hint"
+            >History stays on this computer. Keep -Sugar- open to host.</small
+          >
+        </form>
+      </div>
+    </section>
+    <div id="room" hidden>
+      <nav>
+        <header><img src="mark.svg" />-Sugar-</header>
+        <div class="pad">
+          <h2 id="server"></h2>
+          <small id="status"></small>
+          <button id="invite" data-i="user-plus">Invite friends</button>
+          <h4>Text channels</h4>
+          <div id="channels"></div>
+          <h4>Voice lounge</h4>
+          <button id="voice" data-i="headphones">Join voice</button>
+          <div id="people"></div>
+        </div>
+        <div class="grow"></div>
+        <div class="pad tools">
+          <button id="talk" hidden>Hold to talk</button
+          ><button id="deafen" data-i="headphones">Deafen</button>
+          <button id="mic" data-i="mic" disabled>Mute mic</button>
+          <button id="share" data-i="monitor-up">Share screen</button>
+          <button id="sounds" data-i="audio-lines">Soundboard</button>
+        </div>
+        <footer>
+          <div id="me"></div>
+          <button id="options" title="Settings" data-i="settings"></button
+          ><button id="exit" data-i="log-out" title="Leave server"></button>
+        </footer>
+      </nav>
+      <main>
+        <header>
+          <i data-i="hash"></i><b id="channel"></b>
+          <div class="grow"></div>
+          <input id="search" type="search" placeholder="Search channel" />
+        </header>
+        <div id="live" hidden></div>
+        <div id="streams" hidden></div>
+        <div id="feed">
+          <section id="intro" class="hero">
+            <small>TEXT CHANNEL</small>
+            <h1 id="welcome"></h1>
+            <span id="sub"></span>
+          </section>
+          <div id="posts"></div>
+        </div>
+        <form id="compose">
+          <textarea id="message" rows="1" maxlength="4000"></textarea
+          ><button
+            type="button"
+            id="smile"
+            data-i="smile"
+            title="Emoji"
+          ></button
+          ><button class="primary" data-i="send" title="Send"></button>
+        </form>
+      </main>
+      <aside>
+        <header data-i="users">Members <small id="count"></small></header>
+        <div class="pad">
+          <h4>Online</h4>
+          <div id="members"></div>
+        </div>
+      </aside>
+    </div>
+    <dialog id="modal">
+      <header>
+        <b id="heading"></b>
+        <div class="grow"></div>
+        <button id="close" data-i="x" title="Close"></button>
+      </header>
+      <div id="content"></div>
+    </dialog>
+    <div id="toast" hidden></div>
+    <script src="client.js"></script>
+    <script src="stream.js"></script>
+    <script src="hardware.js"></script>
+    <script src="media.js"></script>
+    <script src="settings.js"></script>
+    <script src="picker.js"></script>
+  </body>
+</html>
