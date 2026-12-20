@@ -192,7 +192,7 @@ function toggleOverlay() {
             const t = p.pc
               .getTransceivers()
               .find((t) => t.receiver.track.kind === "audio");
-            if (!t || !users.find((u) => u.id === p.user.id)?.voice) return;
+            if (!t || !sameZone(users.find((u) => u.id === p.user.id))) return;
             for (const v of (await t.receiver.getStats()).values())
               if (v.type === "inbound-rtp" && v.audioLevel > 0.008)
                 active.push(p.user.name);

@@ -88,7 +88,7 @@ setInterval(() => {
   }
   const now = performance.now();
   for (const user of users) {
-    if (!user.voice) continue;
+    if (!sameZone(user)) continue;
     let talking = false;
     if (user.id === me)
       talking = mic.getAudioTracks()[0]?.enabled && localLevel > 0.008;

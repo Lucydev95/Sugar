@@ -49,7 +49,7 @@ let joining = false,
   posts = [],
   seen = new Set(),
   channel = "general",
-  unread = {};
+  unread = Object.create(null);
 const peers = new Map(),
   channels = ["general", "gaming", "off-topic"];
 $("nickname").value = localStorage.rallyName || "";
@@ -111,6 +111,7 @@ async function start(opts, retry = false) {
 function leave() {
   clearTimeout(retryTimer);
   lastInvite = null;
+  resetSocial();
   me = null;
   stopMedia();
   for (const p of peers.values()) p.close();
@@ -179,7 +180,7 @@ $("invite").onclick = () => {
   copyLink.className = "primary";
   const hint = el(
     "small",
-    "Uses Iroh relays for encrypted connections. The link expires when you stop hosting. Requires Sugar 0.6.2 or newer.",
+    "Uses Iroh relays for encrypted connections. The link expires when you stop hosting. Use Sugar 0.7.0 or newer for social features.",
   );
   c.append(hint, el("h4", "Direct connection · optional"));
   options.id = "addresses";
@@ -232,16 +233,15 @@ function roster() {
       avatar(u.name),
       el("b", u.name + (u.id === me ? " (you)" : "")),
     );
-    if (u.host) item.append(el("small", "HOST"));
-    if (u.voice) $("people").append(item.cloneNode(true));
+    person(item, u);
+    if (sameZone(u)) $("people").append(item.cloneNode(true));
     if (u.id !== me)
       item.title =
         peers.get(u.id)?.dc?.readyState === "open"
           ? "Peer-to-peer connected"
           : "Host chat fallback";
     $("members").append(item);
-    if (u.id === me)
-      $("me").replaceChildren(avatar(u.name), el("span", u.name));
+    if (u.id === me) $("me").replaceChildren(portrait(u), el("span", u.name));
   }
 }
 function tabs() {
@@ -257,23 +257,26 @@ function tabs() {
   }
 }
 function select(key) {
+  clearReply();
   channel = key;
   unread[key] = 0;
   tabs();
   $("channel").textContent = key;
   $("search").value = "";
   $("welcome").textContent = "Welcome to #" + key;
-  $("sub").textContent = {
-    general: "The gathering spot for everyone.",
-    gaming: "Find teammates and plan a session.",
-    "off-topic": "Anything else on your mind?",
-  }[key];
+  $("sub").textContent =
+    {
+      general: "The gathering spot for everyone.",
+      gaming: "Find teammates and plan a session.",
+      "off-topic": "Anything else on your mind?",
+    }[key] || "A custom channel for this server.";
   $("message").placeholder = "Message #" + key;
   $("message").value = "";
   render();
   $("message").focus();
 }
 function draw(m) {
+  m = { ...m, text: visibleText(m) };
   if (
     m.channel !== channel ||
     !(m.name + " " + m.text)
@@ -297,8 +300,9 @@ function draw(m) {
     ),
     el("p", m.text),
   );
-  const face = avatar(m.name);
-  d.firstElementChild.style.color = face.style.background;
+  const face = portrait(users.find((u) => u.id === m.from) || { name: m.name });
+  decorate(a, d, m);
+  d.firstElementChild.style.color = face.style.backgroundColor || "var(--aqua)";
   a.append(face, d);
   $("posts").append(a);
 }
@@ -332,7 +336,15 @@ $("compose").onsubmit = (e) => {
   e.preventDefault();
   const text = $("message").value.trim();
   if (!text || !me) return;
-  const m = { type: "chat", channel, id: crypto.randomUUID(), text };
+  if (roleOf(me) === "Reader") return notice("This role has read-only chat.");
+  const m = {
+    type: "chat",
+    channel,
+    id: crypto.randomUUID(),
+    text,
+    reply: replyKey,
+  };
+  clearReply();
   const direct = [];
   for (const [id, p] of peers)
     if (p.dc?.readyState === "open") {
@@ -402,9 +414,11 @@ api.listen((m) => {
   if (m.type === "welcome") {
     retryCount = 0;
     me = m.id;
+    resetSocial();
+    initSocial(m.meta);
     posts = m.history;
     seen = new Set(posts.map(keyOf));
-    unread = {};
+    unread = Object.create(null);
     users = [];
     $("server").textContent = m.title;
     $("room").hidden = false;
@@ -415,7 +429,9 @@ api.listen((m) => {
   }
   if (!me) return;
   if (m.type === "users") {
+    const firstRoster = users.length === 0;
     users = m.users;
+    if (firstRoster) render();
     checkRoster();
     for (const [id, p] of peers)
       if (!users.some((u) => u.id === id)) {
@@ -425,7 +441,13 @@ api.listen((m) => {
     for (const u of users)
       if (u.id !== me && !peers.has(u.id)) peers.set(u.id, new Peer(u));
     roster();
+    socialRoster();
     updateMedia();
+  }
+  if (m.type === "social") {
+    applyMeta(m.meta);
+    roster();
+    render();
   }
   if (m.type === "post") add(m);
   if (m.type === "receipt") {

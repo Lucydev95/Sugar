@@ -12,6 +12,7 @@ const { rooms, connect } = require("./room");
 let host, client, win, source, gaming;
 const { internet, deepLink } = require("./internet");
 const mediaRoutes = require("./media-route").routes((m) => client?.send(m));
+const storage = require("./storage");
 const relayLink = internet();
 let pending = deepLink(process.argv || []),
   loaded = false;
@@ -35,6 +36,7 @@ if (app.requestSingleInstanceLock) {
 }
 const muteKey = "CommandOrControl+Shift+M";
 function stop() {
+  storage.clear();
   mediaRoutes.close();
   relayLink.stop();
   gaming?.stop();
@@ -160,6 +162,9 @@ app.whenReady().then(() => {
     choices = [];
   });
   handle("mediaRoute", (options) => client && mediaRoutes.open(options));
+  handle("transfer", (options) =>
+    storage.transfer(win, require("electron").dialog, options),
+  );
   handle("internetInvite", () => relayLink.share(host));
   handle("stop", stop);
   handle("start", async (options) => {
@@ -178,6 +183,7 @@ app.whenReady().then(() => {
       emit,
       () => emit({ type: "closed" }),
       host?.owner,
+      storage.identity(app.getPath("userData"), route),
     );
     client = c;
     return host

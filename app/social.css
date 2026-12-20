@@ -1,0 +1,287 @@
+.serverRow,
+.socialNav,
+#replying,
+#transfers section,
+.messageTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#server,
+.who,
+#channel,
+#transfers span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+#crest {
+  width: 32px;
+  height: 32px;
+  border-radius: 11px;
+}
+nav #manage {
+  padding: 7px;
+  width: auto;
+  flex-shrink: 0;
+}
+#zone {
+  font-size: 13px;
+  width: 100%;
+  margin-bottom: 5px;
+  padding: 8px;
+}
+#friends,
+#profile {
+  flex: 1;
+  justify-content: start;
+  padding: 9px;
+  font-size: 13px;
+}
+#profile {
+  margin: 5px 0 18px;
+  width: 100%;
+  color: var(--aqua);
+}
+#pins {
+  padding: 10px;
+}
+#members .person {
+  cursor: pointer;
+}
+#members .person:hover,
+.mine,
+.outgoing {
+  background: var(--tint);
+}
+.who b,
+.who small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.who small {
+  color: var(--muted);
+  font-size: 11px;
+  margin-top: 3px;
+}
+.banner {
+  width: 100%;
+  border-radius: 14px;
+  max-height: 160px;
+  object-fit: cover;
+  margin: 12px auto;
+}
+#dmList {
+  display: flex;
+  flex-direction: column;
+  max-height: 42vh;
+  overflow: auto;
+  gap: 4px;
+  padding-block: 12px;
+}
+#dmList p {
+  max-width: 85%;
+  overflow-wrap: anywhere;
+  border-radius: 14px;
+  padding: 8px 14px;
+  align-self: start;
+  background: #16314a;
+}
+#dmList .outgoing {
+  align-self: end;
+  color: var(--aqua);
+  background: var(--tint);
+}
+#feed {
+  background-size: cover;
+  background-position: center;
+}
+article {
+  position: relative;
+}
+article > div {
+  flex: 1;
+}
+.messageTools {
+  position: absolute;
+  right: 0;
+  top: -18px;
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 6px 24px #0004;
+  opacity: 0;
+}
+article:hover .messageTools,
+.messageTools:focus-within {
+  opacity: 1;
+}
+.messageTools button,
+.reaction,
+.quote {
+  font-size: 12px;
+  padding: 5px 8px;
+}
+.messageTools img {
+  width: 15px;
+  height: 15px;
+}
+.quote {
+  display: block;
+  color: var(--aqua);
+  margin: 7px 0;
+  text-align: left;
+  border-left: 2px solid var(--accent);
+}
+.reaction {
+  display: inline-flex;
+  margin: 3px;
+  border: 1px solid var(--line);
+}
+.reaction.mine {
+  border-color: var(--accent);
+}
+#replying,
+#transfers {
+  margin: 0 22px;
+  font-size: 12px;
+  color: var(--aqua);
+}
+#transfers {
+  max-height: 27vh;
+  overflow: auto;
+  flex-shrink: 0;
+}
+#transfers section {
+  background: var(--panel);
+  padding: 6px;
+  border-radius: 12px;
+  margin: 4px 0;
+  flex-wrap: wrap;
+}
+#transfers section > img,
+#transfers video {
+  max-width: 100%;
+  max-height: 145px;
+  border-radius: 10px;
+}
+#replying span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#compose #message {
+  min-width: 40px;
+  flex: 1;
+}
+#compose #library {
+  font-size: 10px;
+  padding: 8px;
+  color: var(--aqua);
+}
+.art {
+  max-width: min(100%, 240px);
+  max-height: 200px;
+  border-radius: 10px;
+  display: block;
+}
+.art.emoji {
+  height: 26px;
+  display: inline;
+  vertical-align: middle;
+  border-radius: 4px;
+}
+#content .artGrid {
+  max-height: 33vh;
+  overflow: auto;
+  grid-template-columns: repeat(3, 1fr);
+}
+#content .artGrid button {
+  flex-direction: column;
+  overflow: hidden;
+  font-size: 11px;
+  padding: 6px;
+  margin-top: 6px;
+}
+#content .artGrid img {
+  width: 100%;
+  height: 65px;
+  object-fit: contain;
+  filter: none;
+}
+@media (max-width: 1050px) {
+  #compose button {
+    padding: 6px;
+  }
+  #compose #library img {
+    display: none;
+  }
+  #compose {
+    margin: 8px;
+  }
+  #friends {
+    font-size: 12px;
+    padding: 5px;
+  }
+}
+nav > .pad:not(.tools) {
+  min-height: 0;
+  overflow-y: auto;
+  flex: 1;
+}
+nav > .grow {
+  display: none;
+}
+nav > .tools {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 8px;
+}
+nav > .tools button {
+  font-size: 11px;
+  padding: 7px 4px;
+  gap: 4px;
+  line-height: 1.25;
+}
+nav > .tools button img {
+  width: 15px;
+  height: 15px;
+}
+nav > .tools #talk {
+  grid-column: span 2;
+}
+#zone {
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--aqua);
+  font-family: inherit;
+}
+#zone option {
+  color: #fff;
+}
+#channels button {
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+#channel {
+  max-width: 38%;
+}
+article .art.sticker {
+  max-height: 154px;
+}
+article .art.gif {
+  width: 200px;
+  aspect-ratio: 5/3;
+  object-fit: contain;
+  object-position: left;
+}
+#feed {
+  overflow-anchor: auto;
+}

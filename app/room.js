@@ -77,7 +77,7 @@ function rooms(root) {
   }
   return { host, list };
 }
-function connect(invite, name, receive, closed, owner) {
+function connect(invite, name, receive, closed, owner, identity) {
   const match =
     /^(?:sugar|rally):\/\/([\w.-]+):(\d{1,5})\/([A-F0-9]{64})\/([a-f0-9]{64})$/.exec(
       invite.trim(),
@@ -88,7 +88,7 @@ function connect(invite, name, receive, closed, owner) {
     { host, port: Number(port), rejectUnauthorized: false },
     () => {
       if (pin(s.getPeerCertificate().raw) !== fingerprint) return s.destroy();
-      send({ secret, name, owner, gaming: true });
+      send({ secret, name, owner, identity, gaming: true });
     },
   );
   const send = wire(

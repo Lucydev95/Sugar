@@ -56,7 +56,11 @@ class Peer {
       else this.video = track;
       this.update();
     };
-    pc.ondatachannel = (e) => this.bind(e.channel);
+    pc.ondatachannel = ({ channel: c }) => {
+      if (c.label === "rally") this.bind(c);
+      else if (c.label === "sugar-file") incomingFile(this, c);
+      else c.close();
+    };
     if (me < user.id) {
       this.bind(pc.createDataChannel("rally"));
       for (const kind of user.gaming
@@ -81,7 +85,7 @@ class Peer {
     );
   }
   levels() {
-    const voice = users.find((u) => u.id === this.user.id)?.voice;
+    const voice = sameZone(users.find((u) => u.id === this.user.id));
     this.audio.volume = (prefs.volume * this.level) / 10000;
     this.audio.muted = !mic || !voice || deaf;
     this.game.muted = !this.watching || !this.sharing || deaf;
@@ -108,6 +112,7 @@ class Peer {
       if (typeof data !== "string" || data.length > 30000) return;
       try {
         const m = JSON.parse(data);
+        if (socialPacket(this, m)) return;
         handleVideo(this, m);
         if (m.type === "webcam") {
           this.camLive = m.active === true;
@@ -158,6 +163,7 @@ class Peer {
           m.text.length <= 4000 &&
           typeof m.id === "string" &&
           m.id.length === 36 &&
+          roleOf(this.user.id) !== "Reader" &&
           channels.includes(m.channel)
         )
           add({
@@ -256,7 +262,7 @@ class Peer {
                   ? this.requested && !this.native
                     ? screenTrack()
                     : null
-                  : users.find((u) => u.id === this.user.id)?.voice
+                  : sameZone(users.find((u) => u.id === this.user.id))
                     ? voiceTrack()
                     : null;
             if (sender.track === next) return;
@@ -352,7 +358,7 @@ $("voice").onclick = async () => {
     boardGain.connect(ac.destination);
     connectInput(stream);
     registerMute();
-    api.send({ type: "voice", active: true });
+    api.send({ type: "voice", active: true, zone: $("zone").value });
     updateMedia();
   } catch (e) {
     tracksOff(stream);
@@ -420,7 +426,10 @@ $("sounds").onclick = () => {
   if (!mic) return notice("Join voice to play sounds for the lounge.");
   const c = modal("Soundboard");
   c.append(
-    el("p", "Sounds play for everyone in voice, even with your mic muted."),
+    el(
+      "p",
+      "Sounds play for everyone in your voice channel, even with your mic muted.",
+    ),
   );
   const g = el("div", null, "grid");
   c.append(g);

@@ -1,8 +1,27 @@
-# -Sugar- 0.6.2
+# -Sugar- 0.7.0
 
 A self-hosted desktop chat app for small groups. The server is written in Rust using Tokio and rustls. The desktop interface runs in Electron 45.8.2 with JavaScript and Chromium WebRTC. No subscription, account, central room directory or paid feature gates.
 
-[Download version 0.6.2](https://github.com/Lucydev95/Sugar/releases/tag/v0.6.2) · [Test results](TESTS.md)
+[Download version 0.7.0](https://github.com/Lucydev95/Sugar/releases/tag/v0.7.0) · [Test results](TESTS.md)
+
+## Social features in 0.7.0
+
+[View the social update in a two-client test](previews/Social.png)
+
+Update the host and all guests. Older clients do not understand channel separation or roles.
+
+- **Friends and messages** — Click a member to send a friend request or start a private chat. Accept requests and revisit conversations under **Friends**. Both peers must be online in the same room to send. Private messages use the WebRTC data channel. They are saved locally on each device and stay out of the server chat log. They have no offline delivery or independently verified recipient identity.
+- **Profile** — Open **My profile** in the member sidebar to choose a photo, banner and short status for this server. Select another member to see their banner and identity prefix. Exit gaming mode to show the sidebar.
+- **Messages** — Hover over a post to reply, react or edit your own message. Click a reaction again to remove yours. Owners and moderators can pin and unpin. Use the pin beside **Friends** to see saved posts in the current text channel. Pins remain available beyond the 500 loaded posts. Edits are overlays, so the host's original log still contains the original text.
+- **GIFs and stickers** — The GIF button searches eight bundled animations and the server's uploaded library by name or type. It sends no searches to an external provider. Choose a short name and type before picking an upload. Use small GIFs up to 64,000 bytes for the shared picker. Still images are resized. Library items are represented as `:name:` in messages. Shared server metadata, including artwork, has a 6 MB storage budget.
+- **Files** — Drop files into the room or use the paperclip. Choose a connected recipient. They must accept and select a save location. The transfer streams in 32 KiB chunks with no app-imposed total file size limit. Both parties must remain connected and interrupted transfers need restarting. The receiving app previews supported images and videos up to 64 MiB after saving. Only open files from people you trust.
+- **Server settings** — Click the sliders next to the server name to add text or voice channels. The owner can also set an icon and background. Choose a voice channel above Join voice to route microphone and soundboard audio. Text channels are public within the room. Camera and screen broadcasts remain available across the server.
+
+### Roles and storage
+
+Select a member as owner to assign a role. Members can post and upload artwork. Moderators can also create channels and manage pins. Readers can read, use voice and exchange private messages, but cannot post to the room, react, or add shared artwork. The normal client also disables sending files for readers. Assignments are per local identity and server. They are useful for trusted groups. A fresh device or deleted profile can join as a new member with the invite.
+
+Sugar saves a random per-server identity in the app data directory. It sends this identifier over pinned TLS to the room host on join. The host can impersonate users, so only join hosts you trust. Contacts, direct chat and profile details are stored in the local browser profile without separate at-rest encryption. The host saves roles, custom channels, message changes, pins and artwork alongside history in a `.social` file. Keep these files private and include them in backups.
 
 ## Appearance in 0.6.1
 
@@ -33,9 +52,9 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 
 ## Install
 
-- **Windows 10 or 11 x64** — Run `Sugar-0.6.2-Setup-x64.exe`. This unsigned installer adds Start menu and desktop shortcuts for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
-- **Nobara or Fedora x86-64** — Save `sugar-chat-0.6.2-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.6.2-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
-- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.6.2-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
+- **Windows 10 or 11 x64** — Run `Sugar-0.7.0-Setup-x64.exe`. This unsigned installer adds Start menu and desktop shortcuts for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
+- **Nobara or Fedora x86-64** — Save `sugar-chat-0.7.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.7.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
+- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.7.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
 
 If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses an existing Rally profile containing a rooms directory and accepts old rally:// invites. Internet invites use HTTPS, direct invites use sugar://. Update both sides for the new screen sharing protocol. The old app can remain installed separately.
 
@@ -43,10 +62,10 @@ If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses 
 
 1. Enter a display name, choose **Host a server**, name it and click **Create & host**.
 2. Select **Invite friends → Copy internet invite** and send the full link privately. Keep Sugar running and the room open. No port forwarding or VPN is required for this option.
-3. Friends install 0.6.2 or newer, follow the link, allow the browser to open Sugar, enter a name and confirm **Join server**. If the browser blocks it, paste the complete link into **Join a server**. The internet link expires when hosting stops. Copy a new one after restarting. The optional direct address invite needs a reachable TCP port and remains valid after restart.
+3. Friends install 0.7.0 or newer, follow the link, allow the browser to open Sugar, enter a name and confirm **Join server**. If the browser blocks it, paste the complete link into **Join a server**. The internet link expires when hosting stops. Copy a new one after restarting. The optional direct address invite needs a reachable TCP port and remains valid after restart.
 4. Choose **general**, **gaming** or **off-topic**. Enter sends, Shift+Enter adds a line, and the smile button opens the emoji picker. Search filters loaded messages in the current channel.
-5. Click **Join voice** and grant microphone access. Other members must join voice to hear you. **Soundboard** plays six built-in effects or custom audio files stored locally. Mic mute leaves soundboard playback enabled.
-6. **Share screen** lets you select a screen or window. All connected members can click **Watch** to view it, including new arrivals. Click the video to expand it and Esc to exit full screen. Click × to stop watching. Click **Stop sharing** to finish. Stream audio starts off. Both participants should use version 0.6.2 for hardware video and separate stream audio.
+5. Click **Join voice** and grant microphone access. Other members must join the same voice channel to hear you. **Soundboard** plays six built-in effects or custom audio files stored locally. Mic mute leaves soundboard playback enabled.
+6. **Share screen** lets you select a screen or window. All connected members can click **Watch** to view it, including new arrivals. Click the video to expand it and Esc to exit full screen. Click × to stop watching. Click **Stop sharing** to finish. Stream audio starts off. Both participants should use version 0.7.0 for hardware video and separate stream audio.
 7. Keep the host app open. Leaving stops the server. Select its name under **Host again** to restore it.
 
 ## Devices and controls
@@ -73,7 +92,7 @@ The public GitHub Pages launcher uses the part after # to open Sugar. That part 
 
 For voice, webcam and screen sharing, WebRTC tries direct paths first. If still connecting after 2.5 seconds, Sugar adds a local IPv4 ICE candidate that forwards encrypted packets through the host's existing room connection. Live performance shows **Via host** for this path. It uses extra host bandwidth, can add delay, and may drop packets under congestion. Both peers and the host need this update. Direct media and the optional TURN settings remain available. No guaranteed frame rate or universal firewall compatibility.
 
-Use this early build with people you trust. Room members may see each other's network addresses. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts, bans or moderation tools. Avoid posting invitations publicly.
+Use this early build with people you trust. Room members may see each other's network addresses. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts or ban lists. Avoid posting invitations publicly.
 
 The host saves plain JSON Lines history and private configuration files under the Electron user data folder, usually `%APPDATA%\-Sugar-\rooms` or `~/.config/-Sugar-/rooms`. The app loads the latest 500 posts across channels on connection. The full log remains on disk. Keep the room folder private, including backups. Uninstalling leaves your data in place.
 
@@ -83,7 +102,7 @@ Choose a 1920 × 1080 display running at 60 Hz or faster. Smaller windows can gi
 
 ### Encoder choice
 
-Use **Auto** for the encoder and codec. For new profiles, the target is Full HD, 60 fps, Gaming and 30 Mbps per viewer. Upgrades keep previous settings. Set the same values manually after an upgrade. Restart the share after making changes. Both clients should run 0.6.2.
+Use **Auto** for the encoder and codec. For new profiles, the target is Full HD, 60 fps, Gaming and 30 Mbps per viewer. Upgrades keep previous settings. Set the same values manually after an upgrade. Restart the share after making changes. Both clients should run 0.7.0.
 
 Auto first checks whether Chromium can encode frames directly with hardware preferred, avoiding a copy of every raw frame to a helper. Sugar ranks compatible codecs using the viewer’s reported decoding capabilities. It favors AV1 for efficient AV1 decoders and H.264 for broad compatibility. Hardware preference in WebCodecs cannot prove which physical GPU was used. If needed, Sugar can try a matching driver through FFmpeg, then direct software H.264 and standard WebRTC. This is capability-based selection. It does not benchmark every GPU on your computer.
 
@@ -131,3 +150,8 @@ Run `node extras-test.js` in an isolated Linux test desktop for all four talk ke
 On an isolated X11 desktop with ffprobe, Python 3 and libXtst, run `node gaming-test.js` for the overlay, global hold key, camera, concurrent sharing, PiP, replay and consent tests. Use port 47883. The media suite includes two concurrent tones for application isolation.
 
 The original app code is MIT licensed. Bundled dependencies carry their own notices. See app/LICENSE, the font and icon licenses, Rust-notices.txt and Electron's bundled license files.
+
+
+### Social tests
+
+Use Node.js and Playwright in an isolated desktop session. Build and copy the native core into app first. Run `node social-history-test.js` and `node transfer-test.js`. For two-client UI tests, set EXE to the installed executable and run `node social-test.js`. Set VIDEO_TEST=1 to check a generated WebM and INTERNET=1 for a public relay invite. Tests use virtual devices, temporary profiles and a simulated save dialog.

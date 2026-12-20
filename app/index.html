@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'"
+      content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'"
     />
     <title>-Sugar-</title>
     <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="appearance.css" /></head>
+  <link rel="stylesheet" href="appearance.css" /><link rel="stylesheet" href="social.css"/></head>
   <body>
     <button id="update" hidden></button><section id="home">
       <div class="card">
@@ -73,12 +73,12 @@
       <nav>
         <header><img src="mark.svg" />-Sugar-</header>
         <div class="pad">
-          <h2 id="server"></h2>
+          <div class="serverRow"><img id="crest" hidden/><h2 id="server"></h2><button id="manage" title="Server settings" data-i="sliders-horizontal"></button></div>
           <small id="status"></small>
           <button id="invite" data-i="user-plus">Invite friends</button>
           <h4>Text channels</h4>
           <div id="channels"></div>
-          <h4>Voice lounge</h4>
+          <h4>Voice channels</h4><select id="zone" aria-label="Voice channel"></select>
           <button id="voice" data-i="headphones">Join voice</button>
           <div id="people"></div>
         </div>
@@ -112,7 +112,9 @@
           </section>
           <div id="posts"></div>
         </div>
-        <form id="compose">
+        <div id="replying" hidden></div><form id="compose">
+ <button type="button" id="attach" data-i="paperclip" title="Share a file"></button>
+ <button type="button" id="library" data-i="images" title="GIFs, stickers and custom emoji">GIF</button>
           <textarea id="message" rows="1" maxlength="4000"></textarea
           ><button
             type="button"
@@ -126,7 +128,7 @@
       <aside>
         <header data-i="users">Members <small id="count"></small></header>
         <div class="pad">
-          <h4>Online</h4>
+          <div class="socialNav"><button id="friends" data-i="users" title="Friends and messages">Friends</button><button id="pins" data-i="pin" title="Pinned messages"></button></div><button id="profile" data-i="pencil">My profile</button><h4>Online</h4>
           <div id="members"></div>
         </div>
       </aside>
@@ -146,5 +148,5 @@
     <script src="media.js"></script>
     <script src="settings.js"></script>
     <script src="network.js"></script><script src="picker.js"></script>
-  <script src="gaming.js"></script><script src="record.js"></script><script src="appearance.js"></script></body>
+  <script src="gaming.js"></script><script src="record.js"></script><script src="appearance.js"></script><script src="social.js"></script><script src="files.js"></script></body>
 </html>

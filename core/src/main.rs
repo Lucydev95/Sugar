@@ -1,3 +1,4 @@
+mod social;
 mod talk;
 use anyhow::{ensure, Result};
 use serde_json::{json, Value as V};
@@ -35,6 +36,8 @@ struct Peer {
     tx: mpsc::Sender<Arc<String>>,
 }
 struct Room {
+    meta: V,
+    path: String,
     members: HashMap<String, Peer>,
     log: File,
     posts: VecDeque<V>,
@@ -52,6 +55,9 @@ impl Room {
     }
     fn dispatch(&mut self, uid: &str, m: V) {
         match field(&m, "type") {
+            "profile" | "role" | "asset" | "theme" | "channel" | "pin" | "edit" | "react" => {
+                self.social(uid, &m)
+            }
             "media" => {
                 if let Some(p) = self.members.get(field(&m, "to")) {
                     // Reserve space for control messages under congestion.
@@ -71,7 +77,17 @@ impl Room {
                 }
             }
             "voice" => {
-                self.members.get_mut(uid).unwrap().user["voice"] = json!(m["active"] == true);
+                let zone = m["zone"].as_str().unwrap_or("Lounge");
+                if !self.meta["voice"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&json!(zone))
+                {
+                    return;
+                }
+                let u = &mut self.members.get_mut(uid).unwrap().user;
+                u["zone"] = json!(zone);
+                u["voice"] = json!(m["active"] == true);
                 self.roster()
             }
             "chat" => {
@@ -79,19 +95,37 @@ impl Room {
                 let channel = field(&m, "channel");
                 if text.is_empty()
                     || text.chars().count() > 4000
-                    || !matches!(channel, "general" | "gaming" | "off-topic")
+                    || self.role(uid) == "Reader"
+                    || !self.meta["text"]
+                        .as_array()
+                        .unwrap()
+                        .contains(&json!(channel))
+                    || self
+                        .posts
+                        .iter()
+                        .any(|p| p["from"] == uid && p["id"] == m["id"])
                     || Uuid::parse_str(field(&m, "id")).is_err()
                 {
                     return;
                 }
-                let post = json!({"type":"post","from":uid,"name":self.members[uid].user["name"],"channel":channel,"text":text,"id":m["id"],"time":SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis()});
+                let mut post = json!({"type":"post","from":uid,"name":self.members[uid].user["name"],"channel":channel,"text":text,"id":m["id"],"time":SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis()});
+                if let Some(reply) = m["reply"].as_str().filter(|v| v.len() < 120) {
+                    post["reply"] = json!(reply);
+                }
                 if writeln!(self.log, "{}", post).is_err() {
                     self.publish(json!({"type":"error","message":"Host could not save a message"}));
                     return;
                 }
                 self.posts.push_back(post.clone());
                 if self.posts.len() > 500 {
-                    self.posts.pop_front();
+                    if let Some(old) = self.posts.pop_front() {
+                        let key = format!("{}/{}", field(&old, "from"), field(&old, "id"));
+                        if let Some(obj) = self.meta["changes"].as_object_mut() {
+                            if !obj.get(&key).is_some_and(|c| c["pinned"] == true) {
+                                obj.remove(&key);
+                            }
+                        }
+                    }
                 }
                 // Direct recipients already have the text. Send a receipt and retain a recovery path.
                 let receipt =
@@ -148,12 +182,19 @@ async fn serve(
             && name.chars().count() <= 32,
         "invalid invite"
     );
-    let uid = id();
+    let identity = field(&hello, "identity");
+    let uid = if identity.len() == 64 {
+        format!("{:x}", Sha256::digest(identity.as_bytes()))[..32].to_owned()
+    } else {
+        id()
+    };
     let (tx, mut rx) = mpsc::channel::<Arc<String>>(256);
     {
         let mut r = room.lock().unwrap();
+        ensure!(!r.members.contains_key(&uid), "Already joined");
         tx.try_send(Arc::new(
-            json!({"type":"welcome","id":uid,"title":r.title,"history":r.posts}).to_string(),
+            json!({"type":"welcome","meta":r.meta,"id":uid,"title":r.title,"history":r.posts})
+                .to_string(),
         ))?;
         r.members.insert(
             uid.clone(),
@@ -271,7 +312,15 @@ async fn main() -> Result<()> {
         .into_iter()
         .rev()
         .collect();
+    let path = format!("{uid}.social");
+    let meta = if std::path::Path::new(&path).exists() {
+        serde_json::from_slice(&fs::read(&path)?)?
+    } else {
+        social::initial()
+    };
     let room = Arc::new(Mutex::new(Room {
+        meta,
+        path,
         log,
         posts,
         title: field(&r, "title").into(),

@@ -12,6 +12,7 @@ contextBridge.exposeInMainWorld("bridge", {
       "version",
       "internetInvite",
       "mediaRoute",
+      "transfer",
       "saveVideo",
       "bindings",
       "overlay",

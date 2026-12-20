@@ -54,7 +54,9 @@ const electron = {
                     ? require("./app/encoder")
                     : x === "./media-route"
                       ? require("./app/media-route")
-                      : require(x),
+                      : x === "./storage"
+                        ? require("./app/storage")
+                        : require(x),
     });
     for (const id of ["window:42", "screen:1"])
       for (const system of [false, true]) {
