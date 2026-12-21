@@ -27,7 +27,7 @@ const release = {
   ])
     assert.equal(choose({ ...release, ...bad }, "0.8.0", "linux"), null);
   for (const platform of ["linux", "win32"]) {
-    const item = choose(release, "0.8.0", platform),
+    const item = choose(release, "0.8.0", platform, false),
       file = path.join(dir, item.name);
     fs.writeFileSync(file, body);
     let starts = 0;

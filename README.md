@@ -4,6 +4,10 @@ A self-hosted desktop chat app for small groups. The server is written in Rust u
 
 [Download version 0.8.1](https://github.com/Lucydev95/Sugar/releases/tag/v0.8.1) · [Test results](TESTS.md)
 
+## Nobara and Fedora updater fix
+
+Install [RPM revision 2](https://github.com/Lucydev95/Sugar/releases/download/v0.8.1/sugar-chat-0.8.1-2.x86_64.rpm) manually once, even if Sugar already says 0.8.1. Quit Sugar first, open a terminal in the download folder and run `sudo dnf install ./sugar-chat-0.8.1-2.x86_64.rpm`. Restart Sugar. **Settings → Network & updates** should show **0.8.1 · RPM**. The revision has its own .sha256 file.
+
 ## What's new in 0.8.1
 
 ![Evil theme showing voice rooms and muted microphone](docs/evil-theme.png)
@@ -94,7 +98,7 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 ## Install
 
 - **Windows 10 or 11 x64** — Run `Sugar-0.8.1-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
-- **Nobara or Fedora x86-64** — Save `sugar-chat-0.8.1-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.8.1-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
+- **Nobara or Fedora x86-64** — Save `sugar-chat-0.8.1-2.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.8.1-2.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
 - **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.8.1-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
 
 If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses an existing Rally profile containing a rooms directory and accepts old rally:// invites. Internet invites use HTTPS, direct invites use sugar://. Update both sides for the new screen sharing protocol. The old app can remain installed separately.

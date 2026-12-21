@@ -12,16 +12,63 @@ function newer(tag, version) {
   for (let i = 0; i < 3; i++) if (next[i] !== have[i]) return next[i] > have[i];
   return false;
 }
+// Prefer the format recorded by the packager, even if both package managers exist.
+function installerFormat(platform = process.platform, files = fs) {
+  if (platform === "win32") return "EXE";
+  if (platform !== "linux") return "";
+  function read(file) {
+    try {
+      return files.readFileSync(file, "utf8").trim();
+    } catch {
+      return "";
+    }
+  }
+  const packaged = read(path.join(__dirname, "package-format"));
+  if (packaged === "rpm" || packaged === "deb") return packaged.toUpperCase();
+  const release = read("/etc/os-release") || read("/usr/lib/os-release");
+  for (const field of ["ID", "ID_LIKE"]) {
+    const line = release.split(/\r?\n/).find((x) => x.startsWith(field + "="));
+    const ids =
+      line
+        ?.slice(field.length + 1)
+        .toLowerCase()
+        .replace(/["']/g, "")
+        .split(/\s+/) || [];
+    if (ids.some((id) => ["nobara", "fedora", "rhel", "centos"].includes(id)))
+      return "RPM";
+    if (ids.some((id) => ["debian", "ubuntu"].includes(id))) return "DEB";
+  }
+  if (
+    files.existsSync("/etc/nobara-release") ||
+    files.existsSync("/etc/fedora-release")
+  )
+    return "RPM";
+  if (files.existsSync("/etc/debian_version")) return "DEB";
+  return "";
+}
+
 function choose(data, version, platform, rpm) {
   if (data.draft || data.prerelease || !newer(data.tag_name, version))
     return null;
   const v = data.tag_name.slice(1);
-  const name =
-    platform === "win32"
-      ? "Sugar-" + v + "-Setup-x64.exe"
-      : rpm
-        ? "sugar-chat-" + v + "-1.x86_64.rpm"
-        : "Sugar-" + v + "-amd64.deb";
+  let name;
+  if (platform === "win32") name = "Sugar-" + v + "-Setup-x64.exe";
+  else if (platform === "linux" && rpm === true) {
+    // RPM release numbers can increase independently of the desktop version.
+    const prefix = "sugar-chat-" + v + "-";
+    let revision = 0;
+    for (const a of data.assets) {
+      if (!a.name.startsWith(prefix)) continue;
+      const match = /^([1-9]\d{0,8})\.x86_64\.rpm$/.exec(
+        a.name.slice(prefix.length),
+      );
+      if (match) revision = Math.max(revision, Number(match[1]));
+    }
+    if (!revision) throw Error("Missing RPM installer");
+    name = prefix + revision + ".x86_64.rpm";
+  } else if (platform === "linux" && rpm === false)
+    name = "Sugar-" + v + "-amd64.deb";
+  else throw Error("Unknown installer format");
   const asset = data.assets.find((a) => a.name === name);
   if (
     !asset ||
@@ -181,12 +228,16 @@ function install(handle, app, win) {
   const { shell } = require("electron");
   let asset,
     busy = false;
+  const format = installerFormat();
+  handle("installerFormat", () => format);
   handle("version", () => app.getVersion());
   handle("metrics", async () => ({
     cpu: app.getAppMetrics().reduce((s, p) => s + p.cpu.percentCPUUsage, 0),
     ...(await gpu()),
   }));
   handle("updates", async () => {
+    asset = undefined;
+    if (!format) throw Error("Unknown installer format");
     const r = await fetch(
       "https://api.github.com/repos/" + repo + "/releases/latest",
       { signal: AbortSignal.timeout(12000) },
@@ -196,8 +247,7 @@ function install(handle, app, win) {
       await r.json(),
       app.getVersion(),
       process.platform,
-      fs.existsSync("/etc/fedora-release") ||
-        fs.existsSync("/etc/nobara-release"),
+      format === "RPM",
     );
     return asset?.v || "";
   });
@@ -225,4 +275,12 @@ function install(handle, app, win) {
     }
   });
 }
-module.exports = { verified, launchUpdate, install, choose, download, newer };
+module.exports = {
+  installerFormat,
+  verified,
+  launchUpdate,
+  install,
+  choose,
+  download,
+  newer,
+};

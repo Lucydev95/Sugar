@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld("bridge", {
   ...Object.fromEntries(
     [
       "version",
+      "installerFormat",
       "stageUpdate",
       "cancelUpdate",
       "archive",

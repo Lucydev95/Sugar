@@ -3,7 +3,7 @@
 %global _binary_payload w6.zstdio
 Name: sugar-chat
 Version: 0.8.1
-Release: 1
+Release: 2
 Summary: Self-hosted chat, voice and screen sharing
 License: MIT AND BSD-3-Clause AND Apache-2.0
 ExclusiveArch: x86_64
@@ -15,6 +15,7 @@ Recommends: google-noto-color-emoji-fonts, pulseaudio-utils
 %install
 mkdir -p "%{buildroot}"
 cp -a "%{sugardir}/opt" "%{sugardir}/usr" "%{buildroot}/"
+echo rpm > "%{buildroot}/opt/sugar-chat/resources/app/package-format"
 %files
 %defattr(-,root,root,-)
 /opt/sugar-chat

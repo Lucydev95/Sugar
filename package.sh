@@ -44,6 +44,7 @@ Terminal=false
 DESK
 cp app/sugar.png "$stage"/deb/usr/share/icons/hicolor/128x128/apps/sugar-chat.png
 ln -sf /opt/sugar-chat/electron "$stage"/deb/usr/bin/sugar-chat
+echo deb > "$stage/deb/opt/sugar-chat/resources/app/package-format"
 chmod -R a+rX "$stage/deb"
 chmod 4755 "$stage"/deb/opt/sugar-chat/chrome-sandbox
 dpkg-deb -Zzstd -z3 --root-owner-group --build "$stage/deb" ../output/Sugar-0.8.1-amd64.deb &

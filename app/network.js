@@ -51,8 +51,10 @@ function networkSettings(c, model) {
     ),
   );
   const info = el("small");
-  api.version().then((v) => {
-    if (!info.textContent) info.textContent = "Installed · " + v;
+  Promise.all([api.version(), api.installerFormat()]).then(([v, format]) => {
+    if (!info.textContent)
+      info.textContent =
+        "Installed · " + v + " · " + (format || "Unknown package format");
   });
   c.append(info);
   button(c, "Check for updates", () => checkRelease(info), "refresh-cw");
@@ -74,15 +76,23 @@ function networkSettings(c, model) {
 async function checkRelease(info) {
   try {
     if (info) info.textContent = "Checking GitHub…";
+    const format = await api.installerFormat();
+    if (!format) {
+      $("update").hidden = true;
+      if (info)
+        info.textContent =
+          "Unknown package format. Choose the correct installer on GitHub.";
+      return;
+    }
     const version = await api.updates();
     if (info)
       info.textContent = version
-        ? "Update available · " + version
-        : "Up to date · " + (await api.version());
+        ? "Update available · " + version + " · " + format
+        : "Up to date · " + (await api.version()) + " · " + format;
     const b = $("update");
     b.hidden = !version;
     if (!version) return;
-    b.textContent = "Download " + version;
+    b.textContent = "Download " + version + " · " + format;
     b.onclick = async () => {
       b.disabled = true;
       notice("Downloading and verifying…");
@@ -101,7 +111,7 @@ async function checkRelease(info) {
       if (prefs.autoInstall) {
         try {
           if (await api.stageUpdate(version)) {
-            b.textContent = "Update " + version + " · on exit";
+            b.textContent = "Update " + version + " · " + format + " · on exit";
             b.onclick = async () => {
               await api.cancelUpdate();
               b.hidden = true;
@@ -117,7 +127,7 @@ async function checkRelease(info) {
     if (info && info.isConnected) {
       const action = button(
         info.parentElement,
-        "Download verified installer",
+        "Download verified " + format,
         () => b.click(),
         "refresh-cw",
       );

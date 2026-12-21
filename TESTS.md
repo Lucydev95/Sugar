@@ -1,3 +1,8 @@
+## 0.8.1 RPM revision 2
+
+- `node linux-update-test.js` covers package markers, distro IDs and families, legacy identification files, unknown systems, missing formats and numeric RPM revision ordering. Existing platform and updater tests also passed.
+- Ran `rpm-ui-test.js` with EXE pointing to the extracted RPM under a Linux virtual display. The manual button and automatic staging both requested the RPM from a simulated release listing the DEB first. No installer was launched. The RPM digests and extracted payload were checked. No physical Nobara machine was tested.
+
 # Sugar 0.8.1 release checks
 
 - The [Linux installer test](https://github.com/Lucydev95/Sugar/actions/runs/50696702857) exercised two clients over internet invites. Both joined voice rooms, changed rooms, exchanged audio and tested sharing via the host fallback. The viewer decoded 1920 × 1080 and presented 41.4 FPS with 187 drops during a short motion sample. The live dot appeared on start and closed on stop.
