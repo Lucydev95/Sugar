@@ -374,6 +374,43 @@ nav .roomMember {
   margin-top: 8px;
   accent-color: var(--accent);
 }
+.equalizer {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+}
+.eqHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.eqHead h4 {
+  margin: 14px 8px;
+}
+.eqBands {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.eqPresets {
+  display: flex;
+  gap: 6px;
+}
+#content .equalizer button {
+  width: auto;
+  margin: 0;
+  padding: 7px 9px;
+  font-size: 12px;
+  justify-content: center;
+  box-shadow: inset 0 0 0 1px #ffffff1f;
+}
+#content .eqPresets button {
+  flex: auto;
+}
+#content .eqPresets button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--aqua);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
 #mic.muted,
 #content button.danger {
   background: #bd203a;
