@@ -17,8 +17,9 @@ const {pack}=require("./app/internet");
  console.log("Cold and warm launch handled. Confirmation required.");
  await p.click("#create");await p.fill("#nickname","Host");await p.fill("#title","Test");await p.fill("#port","47881");await p.click("#start");await p.waitForSelector("#room");
  await p.click("#invite");assert(await p.isVisible("#copyInternet"));await p.click("#close");
+ await p.click("#hideWindow");await p.waitForTimeout(300);assert(!await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].isVisible()));
  const other=spawn(executablePath,[...args,link],{stdio:"ignore"});
- try{await p.getByText("Stay here",{exact:true}).click();assert(await p.isVisible("#room"))}finally{other.kill()}
+ try{await p.getByText("Stay here",{exact:true}).click();assert(await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].isVisible()));assert(await p.isVisible("#room"))}finally{other.kill()}
  console.log("Host stays connected when dismissing a new invite");
  }finally{await app.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

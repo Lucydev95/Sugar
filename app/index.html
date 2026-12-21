@@ -10,6 +10,11 @@
     <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="appearance.css" /><link rel="stylesheet" href="social.css"/></head>
   <body>
+    <div id="windowControls" role="group" aria-label="Window controls">
+      <button id="minWindow" title="Minimize to tray" aria-label="Minimize to tray"></button>
+      <button id="maxWindow" title="Maximize" aria-label="Maximize"></button>
+      <button id="hideWindow" title="Close to tray · Right-click for Quit" aria-label="Close to tray"></button>
+    </div>
     <button id="update" hidden></button><section id="home">
       <div class="card">
         <div class="hero">
@@ -129,7 +134,7 @@
         </form>
       </main>
       <aside>
-        <header data-i="users">Members <small id="count"></small></header>
+        <header title="Members"><span>Members</span> <small id="count"></small></header>
         <div class="pad">
           <div class="socialNav"><button id="friends" data-i="users" title="Friends and messages">Friends</button><button id="pins" data-i="pin" title="Pinned messages"></button></div><button id="profile" data-i="pencil">My profile</button><h4>Online</h4>
           <div id="members"></div>

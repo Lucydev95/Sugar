@@ -1,3 +1,15 @@
+# Sugar 0.9.1 release checks
+
+- The extracted DEB and RPM both registered a StatusNotifierItem with a simulated Linux tray host running on a private D-Bus session under X11. Activating the icon restored the room. The RPM exposed Show Sugar and Quit Sugar via its D-Bus menu, and invoking Quit Sugar while hidden ended the process. Ctrl+Q exited the DEB build.
+- The desktop checks exercised maximize and restore, minimize, X, native close, native minimize, second-instance restore, unsent drafts and continued chat in the same hosted room. An incoming invite restored the hidden host and could be dismissed while staying in the room.
+- A two-client test transmitted a generated tone while the sender was hidden, crossed the listener’s peak cutoff, then recovered before restoring the sender. The test checks native visibility because background throttling is disabled. Appearance, minimum width, gaming mode, inbox, room management, installer format selection and the headless server test passed.
+- Compared extracted Windows, Debian and RPM contents with staging and checked RPM digests. The RPM chose the correct format for manual and automatic checks against a simulated newer release listing the DEB first.
+- [Windows](https://github.com/Lucydev95/Sugar/actions/runs/50873519459) and [Linux](https://github.com/Lucydev95/Sugar/actions/runs/50873083659) passed the packaged voice, inbox, social, privacy and fallback media checks. Short virtual 1080p playback samples measured 59.3 FPS on Windows and 49.4 FPS on Linux.
+- In the first Windows run, native close and shortcut restore worked but the installer test timed out after sending Ctrl+Q through Windows Script Host. The rerun used the same installer, verified the restored window had focus, and sent Ctrl+Q directly via Playwright. Setup waited through hiding and relaunching, then completed after quit. The shortcut and launch opt-out wizard also passed.
+- Tray visibility and placement depend on the desktop environment. Tests used virtual machines and a simulated Linux tray host, without a physical Nobara Wayland session or manual Windows tray icon inspection. The installers are unsigned.
+
+---
+
 # Sugar 0.9.0 release checks
 
 - Two Electron clients on Linux passed inbox search, exact display-name mentions, HTML displayed as text, edits and deletion while searching, pinned results, channel navigation, draft restoration, mark all read and clearing on disconnect. The extracted DEB and RPM passed inbox tests with separate clients.

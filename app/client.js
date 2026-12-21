@@ -18,6 +18,25 @@ function label(id, text, i) {
   icon($(id), i);
 }
 for (const e of document.querySelectorAll("[data-i]")) icon(e, e.dataset.i);
+$("minWindow").onclick = $("hideWindow").onclick = () =>
+  api.windowAction("hide");
+$("maxWindow").onclick = () => api.windowAction("maximize");
+$("hideWindow").oncontextmenu = (e) => {
+  e.preventDefault();
+  api.windowAction("menu");
+};
+api.onWindowSize((maximized) => {
+  const b = $("maxWindow");
+  b.title = maximized ? "Restore" : "Maximize";
+  b.setAttribute("aria-label", b.title);
+  b.classList.toggle("restoring", maximized);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey && !e.altKey && !e.shiftKey && e.code === "KeyQ") {
+    e.preventDefault();
+    api.windowAction("quit");
+  }
+});
 let timer;
 function notice(text) {
   $("toast").hidden = false;

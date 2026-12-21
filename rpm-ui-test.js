@@ -24,10 +24,10 @@ const { _electron } = require("playwright"),
       global.fetch = async (url) => {
         if (url.endsWith("/releases/latest"))
           return Response.json({
-            tag_name: "v0.9.1",
+            tag_name: "v0.9.2",
             assets: [
-              "Sugar-0.9.1-amd64.deb",
-              "sugar-chat-0.9.1-1.x86_64.rpm",
+              "Sugar-0.9.2-amd64.deb",
+              "sugar-chat-0.9.2-1.x86_64.rpm",
             ].map((name) => ({
               name,
               digest:
@@ -57,7 +57,7 @@ const { _electron } = require("playwright"),
       global.shown,
       global.requests,
     ]);
-    assert.equal(shown, "sugar-chat-0.9.1-1.x86_64.rpm");
+    assert.equal(shown, "sugar-chat-0.9.2-1.x86_64.rpm");
     assert.equal(requests.length, 2);
     assert(requests.every((x) => x.endsWith("/" + shown)));
     console.log(

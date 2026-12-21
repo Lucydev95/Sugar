@@ -94,11 +94,24 @@ const fs = require("node:fs"),
     };
   });
   await a.waitForFunction(() => peak() > 0.03);
+  await b.click("#hideWindow");
+  // Background throttling is off during calls. Check the native window.
+  const visible = () =>
+    apps[1].evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()
+        .find((w) => w.getTitle() === "-Sugar-")
+        .isVisible(),
+    );
+  await b.waitForTimeout(300);
+  assert(!(await visible()));
   await b.evaluate(() => (tone.gain.value = 0.43));
   await a.waitForFunction(() => [...peers.values()][0].cutOff && peak() === 0);
   assert(await b.isHidden("#micCut"));
   await b.evaluate(() => (tone.gain.value = 0.1));
   await a.waitForFunction(() => peak() > 0.03);
+  await apps[1].evaluate(({ app }) => app.emit("second-instance", {}, []));
+  assert(await visible());
+  console.log("Voice transmission and recovery while hidden passed");
   await b.evaluate(() => (tone.gain.value = 0.9));
   await b.waitForSelector("#micCut");
   await a.waitForFunction(() => peak() < 0.005);

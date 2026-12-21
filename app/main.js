@@ -9,7 +9,7 @@ const {
 } = require("electron");
 const path = require("node:path");
 const { rooms, connect } = require("./room");
-let host, client, win, source, gaming;
+let host, client, win, source, gaming, desktop;
 const { internet, deepLink } = require("./internet");
 const mediaRoutes = require("./media-route").routes((m) => client?.send(m));
 const storage = require("./storage");
@@ -18,9 +18,7 @@ let pending = deepLink(process.argv || []),
   loaded = false;
 function presentInvite() {
   if (!loaded || !win || win.isDestroyed()) return;
-  if (win.isMinimized()) win.restore();
-  win.show();
-  win.focus();
+  desktop.show();
   if (pending) {
     win.webContents.send("invitation", pending);
     pending = null;
@@ -73,7 +71,7 @@ app.whenReady().then(() => {
     minWidth: 900,
     minHeight: 625,
     backgroundColor: "#0b192a",
-    autoHideMenuBar: true,
+    frame: false,
     icon: path.join(__dirname, "sugar.png"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -84,6 +82,7 @@ app.whenReady().then(() => {
   });
   require("./encoder").install(ipcMain, win, app);
   win.removeMenu();
+  desktop = require("./desktop").install(win, require("electron"));
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.webContents.on("did-start-loading", stop);
@@ -221,7 +220,5 @@ app.whenReady().then(() => {
   });
   win.loadFile("index.html");
 });
-app.on("window-all-closed", () => {
-  stop();
-  app.quit();
-});
+app.on("before-quit", stop);
+app.on("window-all-closed", () => app.quit());

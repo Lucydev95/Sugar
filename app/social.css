@@ -540,3 +540,58 @@ article.mentioned {box-shadow:inset 3px 0 var(--aqua);background:color-mix(in sr
 #inboxResults {display:grid;gap:7px;max-height:48vh;overflow:auto}
 #inboxResults .inboxResult {display:grid;text-align:left;justify-content:stretch;gap:5px;white-space:normal;overflow-wrap:anywhere;padding:12px}
 .inboxResult small {color:var(--aqua)}
+
+/* Drag the existing chrome without adding a separate title row. */
+#home::before {
+  content: "";
+  position: fixed;
+  inset: 0 116px auto 0;
+  height: 36px;
+  app-region: drag;
+}
+#home { padding-top: 40px }
+#room header, #home .hero { app-region: drag }
+#room header button, #room header input, #home .hero button,
+#windowControls, #windowControls button { app-region: no-drag }
+#windowControls {
+  position: fixed;
+  z-index: 25;
+  display: flex;
+  top: 5px;
+  right: 6px;
+  gap: 1px;
+}
+body:has(#room:not([hidden])) #windowControls { top: 18px }
+.compact body:has(#room:not([hidden])) #windowControls { top: 11px }
+#windowControls button {
+  position: relative;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 7px;
+  color: #c6d6e5;
+  background: transparent;
+  justify-content: center;
+}
+#windowControls button:hover { background:#ffffff19;color:white }
+#windowControls button:focus-visible { outline:2px solid var(--aqua) }
+#windowControls #hideWindow:hover { background:#c33446 }
+#windowControls button::before, #hideWindow::after, #maxWindow.restoring::after {
+  content:""; position:absolute; width:11px; height:1px; background:currentColor;
+}
+#windowControls #maxWindow::before, #maxWindow.restoring::after {
+  background:transparent; width:9px; height:9px; border:1px solid currentColor; border-radius:2px;
+}
+#windowControls #maxWindow.restoring::before { transform:translate(-1px,1px) }
+#maxWindow.restoring::after { transform:translate(2px,-2px); clip-path:polygon(0 0,100% 0,100% 100%,80% 100%,80% 20%,0 20%) }
+#hideWindow::before { transform:rotate(45deg) }
+#hideWindow::after { transform:rotate(-45deg) }
+#room aside header {
+  position: sticky; top:0; z-index:2; background:var(--panel);
+  padding:0 105px 0 10px; font-size:13px; gap:5px;
+}
+.focusGame #room main header { padding-right:112px }
+@media(max-width:1100px) {
+  #room aside header span { font-size:0 }
+  #room aside header span::before {content:"";display:block;width:16px;height:16px;background:url(icons/users.svg) center/contain no-repeat}
+}
