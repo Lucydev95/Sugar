@@ -32,8 +32,21 @@ jobs:
           if ($LASTEXITCODE -ne 0) {throw 'Profile reinstall failed'}
           $recover = Join-Path ([Environment]::GetFolderPath("Programs")) "Restore Sugar.lnk"
           if (!(Test-Path $recover)) {throw 'Missing Restore Sugar shortcut'}
+          $installed = "$env:LOCALAPPDATA\Programs\-Sugar-\-Sugar-.exe"
+          for ($i=0; $i -lt 20; $i++) {
+            try {
+              $handle = [System.IO.File]::Open($installed, 'Open', 'Write','None')
+              $handle.Close()
+              Write-Host "Existing installation unlocked at attempt $i"
+              break
+            } catch {
+              Write-Host $_
+              Get-Process -Name '-Sugar-' -ErrorAction SilentlyContinue | Select-Object Id,Path
+              Start-Sleep 1
+            }
+          }
           $setup = Start-Process .\setup.exe -ArgumentList '/S' -Wait -PassThru
-          if ($setup.ExitCode -ne 0) { throw 'Setup failed' }
+          if ($setup.ExitCode -ne 0) { throw "Setup failed $($setup.ExitCode)" }
           $dir = "$env:LOCALAPPDATA\Programs\-Sugar-"
           $cmd = (Get-Item 'HKCU:\Software\Classes\sugar\shell\open\command').GetValue('')
           if ($cmd -ne ('"' + $dir + '\-Sugar-.exe" -- "%1"')) { throw 'Wrong protocol' }
