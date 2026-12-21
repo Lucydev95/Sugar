@@ -33,6 +33,7 @@ WriteRegStr HKCU "Software\Classes\sugar\DefaultIcon" "" '"$INSTDIR\-Sugar-.exe"
 WriteRegStr HKCU "Software\Classes\sugar\shell\open\command" "" '"$INSTDIR\-Sugar-.exe" -- "%1"'
 WriteUninstaller "$INSTDIR\Uninstall.exe"
 CreateShortcut "$SMPROGRAMS\-Sugar-.lnk" "$INSTDIR\-Sugar-.exe" "" "$INSTDIR\sugar.ico"
+CreateShortcut "$SMPROGRAMS\Restore Sugar.lnk" "$INSTDIR\-Sugar-.exe" "--restore-window" "$INSTDIR\sugar.ico"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SugarChat" "DisplayName" "-Sugar-"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SugarChat" "DisplayVersion" "0.9.1"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SugarChat" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -68,6 +69,7 @@ Function .onInit
 FunctionEnd
 Section "Uninstall"
 Delete "$SMPROGRAMS\-Sugar-.lnk"
+Delete "$SMPROGRAMS\Restore Sugar.lnk"
 Delete "$DESKTOP\-Sugar-.lnk"
 DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SugarChat"
 ReadRegStr $0 HKCU "Software\Classes\sugar\shell\open\command" ""

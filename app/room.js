@@ -34,15 +34,22 @@ function wire(s, receive, max = 100000) {
 }
 function rooms(root) {
   fs.mkdirSync(root, { recursive: true, mode: 0o700 });
-  const list = () =>
+  const list = (onUnreadable) =>
     fs
       .readdirSync(root)
       .filter((x) => x.endsWith(".json"))
-      .map((x) => {
-        const { id, title, port, vault, auth } = JSON.parse(
-          fs.readFileSync(path.join(root, x)),
-        );
-        return { id, title, port, encrypted: !!vault, protected: !!auth };
+      .flatMap((x) => {
+        try {
+          const { id, title, port, vault, auth } = JSON.parse(
+            fs.readFileSync(path.join(root, x)),
+          );
+          if (typeof id !== "string" || typeof title !== "string")
+            throw Error("Invalid room");
+          return [{ id, title, port, encrypted: !!vault, protected: !!auth }];
+        } catch {
+          onUnreadable?.();
+          return [];
+        }
       });
   function host(options) {
     return new Promise((resolve, reject) => {
