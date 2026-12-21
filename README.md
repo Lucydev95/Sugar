@@ -1,8 +1,20 @@
-# -Sugar- 0.8.0
+# -Sugar- 0.8.1
 
 A self-hosted desktop chat app for small groups. The server is written in Rust using Tokio and rustls. The desktop interface runs in Electron 45.8.2 with JavaScript and Chromium WebRTC. No subscription, account, central room directory or paid feature gates.
 
-[Download version 0.8.0](https://github.com/Lucydev95/Sugar/releases/tag/v0.8.0) · [Test results](TESTS.md)
+[Download version 0.8.1](https://github.com/Lucydev95/Sugar/releases/tag/v0.8.1) · [Test results](TESTS.md)
+
+## What's new in 0.8.1
+
+![Evil theme showing voice rooms and muted microphone](docs/evil-theme.png)
+
+- Click a voice room to join or switch. Each room shows its occupants. The **+** beside each channel group lets owners and moderators create channels.
+- Right-click someone in the member list or a voice room to change their voice and stream volume, mute them locally, manage friendship or send a private message. Owners can also change roles. Individual audio changes last for this connection.
+- Owners can hover over a channel post, click **×** and confirm deletion. Update the host and all clients. Deleted messages disappear from the live feed, pins, search and reloaded chat. Original entries remain in the host's append-only log and may remain in backups and older clients.
+- Voice joins, mute and deafen have local sound cues. Muting turns the mic button red. The default noise gate is 20%. Existing saved preferences stay unchanged.
+- Choose **Settings → Appearance → Evil** for a dark palette with red trim and a red-eyed cube. Switches animate unless reduced motion or gaming mode is enabled.
+- A small red dot at the top right indicates screen sharing. Windows uses the alternative WebRTC capture path to avoid the Windows Graphics Capture outline. OS privacy indicators may still appear. If a game window is black, try sharing the monitor.
+- Windows setup now offers a desktop shortcut and launch on completion. Silent updates preserve a removed shortcut. These preview binaries remain unsigned. Windows may show an unknown publisher or reputation warning.
 
 ## What's new in 0.8.0
 
@@ -44,7 +56,7 @@ Update the host and all guests. Older clients do not understand channel separati
 - **Messages** — Hover over a post to reply, react or edit your own message. Click a reaction again to remove yours. Owners and moderators can pin and unpin. Use the pin beside **Friends** to see saved posts in the current text channel. Pins remain available beyond the 500 loaded posts. Edits are overlays, so the host's original log still contains the original text.
 - **GIFs and stickers** — The GIF button searches eight bundled animations and the server's uploaded library by name or type. It sends no searches to an external provider. Choose a short name and type before picking an upload. Use small GIFs up to 64,000 bytes for the shared picker. Still images are resized. Library items are represented as `:name:` in messages. Shared server metadata, including artwork, has a 6 MB storage budget.
 - **Files** — Drop files into the room or use the paperclip. Choose a connected recipient. They must accept and select a save location. The transfer streams in 32 KiB chunks with no app-imposed total file size limit. Both parties must remain connected and interrupted transfers need restarting. The receiving app previews supported images and videos up to 64 MiB after saving. Only open files from people you trust.
-- **Server settings** — Click the sliders next to the server name to add text or voice channels. The owner can also set an icon and background. Choose a voice channel above Join voice to route microphone and soundboard audio. Text channels are public within the room. Camera and screen broadcasts remain available across the server.
+- **Server settings** — Click the sliders next to the server name to add text or voice channels. The owner can also set an icon and background. Click a voice room to route microphone and soundboard audio. Text channels are public within the room. Camera and screen broadcasts remain available across the server.
 
 ### Roles and storage
 
@@ -81,9 +93,9 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 
 ## Install
 
-- **Windows 10 or 11 x64** — Run `Sugar-0.8.0-Setup-x64.exe`. This unsigned installer adds Start menu and desktop shortcuts for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
-- **Nobara or Fedora x86-64** — Save `sugar-chat-0.8.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.8.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
-- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.8.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
+- **Windows 10 or 11 x64** — Run `Sugar-0.8.1-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
+- **Nobara or Fedora x86-64** — Save `sugar-chat-0.8.1-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.8.1-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
+- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.8.1-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
 
 If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses an existing Rally profile containing a rooms directory and accepts old rally:// invites. Internet invites use HTTPS, direct invites use sugar://. Update both sides for the new screen sharing protocol. The old app can remain installed separately.
 
@@ -91,7 +103,7 @@ If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses 
 
 1. Enter a display name, choose **Host a server**, name it and click **Create & host**.
 2. Select **Invite friends → Copy internet invite** and send the full link privately. Keep Sugar running and the room open. No port forwarding or VPN is required for this option.
-3. Friends install 0.8.0 or newer, follow the link, allow the browser to open Sugar, enter a name and confirm **Join server**. If the browser blocks it, paste the complete link into **Join a server**. The internet link expires when hosting stops. Copy a new one after restarting. The optional direct address invite needs a reachable TCP port and remains valid after restart.
+3. Friends install 0.8.1 or newer, follow the link, allow the browser to open Sugar, enter a name and confirm **Join server**. If the browser blocks it, paste the complete link into **Join a server**. The internet link expires when hosting stops. Copy a new one after restarting. The optional direct address invite needs a reachable TCP port and remains valid after restart.
 4. Choose **general**, **gaming** or **off-topic**. Enter sends, Shift+Enter adds a line, and the smile button opens the emoji picker. Search filters loaded messages in the current channel.
 5. Click **Join voice** and grant microphone access. Other members must join the same voice channel to hear you. **Soundboard** plays six built-in effects or custom audio files stored locally. Mic mute leaves soundboard playback enabled.
 6. **Share screen** lets you select a screen or window. All connected members can click **Watch** to view it, including new arrivals. Click the video to expand it and Esc to exit full screen. Click × to stop watching. Click **Stop sharing** to finish. Stream audio starts off. Both participants should use version 0.8.0 for hardware video and separate stream audio.

@@ -14,7 +14,7 @@ const defaults = {
   streamVolume: 80,
   echo: true,
   noise: true,
-  gate: 0,
+  gate: 20,
   globalTalk: "",
   boardKeys: false,
   auto: true,
@@ -145,6 +145,7 @@ $("talk").onpointerdown = (e) => {
 $("talk").onlostpointercapture = releaseTalk;
 $("deafen").onclick = () => {
   deaf = !deaf;
+  voiceCue(deaf ? [440, 220] : [220, 440]);
   releaseTalk();
   applyVoice();
 };
@@ -389,18 +390,6 @@ function settings() {
       "Letter keys work inside Sugar. Global keys work in other apps on Windows and X11 while in voice. Higher gate levels block louder background sounds.",
     ),
   );
-  const members = [...peers.values()];
-  const userLevels = {};
-  if (members.length) {
-    const mixer = el("details");
-    mixer.append(el("summary", "Member volume · this session"));
-    const row = group(mixer);
-    for (const p of members) {
-      userLevels[p.user.id] = p.level;
-      slider(row, p.user.id, p.user.name, 100, userLevels);
-    }
-    voice.append(mixer);
-  }
   sharing.append(
     el(
       "p",
@@ -433,13 +422,6 @@ function settings() {
       }
     }
     endTests();
-    for (const p of members) {
-      const r = $(p.user.id);
-      if (r) {
-        r.value = 100;
-        r.oninput();
-      }
-    }
     $("encoder").dispatchEvent(new Event("change"));
     key.disabled = true;
     info.textContent = "Defaults restored. Save to apply.";
@@ -615,7 +597,7 @@ function settings() {
       );
       prefs = model;
       if (changedUpdate) updatePolicy();
-      for (const p of members) p.level = userLevels[p.user.id];
+
       holding = false;
       if (next) connectInput(next);
       applyVoice();

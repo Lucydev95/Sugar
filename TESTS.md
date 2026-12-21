@@ -1,3 +1,16 @@
+# Sugar 0.8.1 release checks
+
+- The [Linux installer test](https://github.com/Lucydev95/Sugar/actions/runs/50696702857) exercised two clients over internet invites. Both joined voice rooms, changed rooms, exchanged audio and tested sharing via the host fallback. The viewer decoded 1920 × 1080 and presented 41.4 FPS with 187 drops during a short motion sample. The live dot appeared on start and closed on stop.
+- The room test selected Evil, verified the 20% initial gate, created both channel types, checked visibility for members, measured the scheduled local cue notes, tested mute and deafen, used both right-click entry points, verified voice and stream volume and local mute, and confirmed a guest post disappeared on both clients after host deletion.
+- The local Linux device test used virtual microphones and outputs to exercise meters, device changes, mute, global shortcuts, keyboard and pointer push-to-talk, deafen, gain, member volume and transmitted audio. The extracted package passed appearance, layout, voice indicators, and cold and warm invite launch checks.
+- Server integration tests verified that a moderator cannot delete a channel message and that an owner's deletion removes a pinned post from the shared history after restart. The underlying log retains the original entry. Also passed privacy, backup and migration, role, transfer, update, TLS, source selection, invite and headless server checks. A local Docker instance built from the server archive accepted a client.
+- Two Windows runs verified invitation handling, privacy, room controls, social features, two-way audio, the live dot and 1920 × 1080 fallback playback. The [first sample](https://github.com/Lucydev95/Sugar/actions/runs/50696898882) presented 13.4 FPS with 88 drops and the [second sample](https://github.com/Lucydev95/Sugar/actions/runs/50697168223) presented 59.2 FPS with four drops. Both completed a silent reinstall after app exit without recreating a removed desktop shortcut. Those jobs later failed in the interactive wizard automation. The original automation tried to access a window too early, then tried unsupported control patterns. Windows UI Automation also did not expose the individual components of the installer tree.
+- The [interactive Windows wizard test](https://github.com/Lucydev95/Sugar/actions/runs/50778013554) passed on the same installer after switching from synthetic control messages to a mouse click on the shortcut checkbox. It verified that the shortcut was recreated on request, setup exited successfully and disabling launch kept the app closed. The Windows, RPM and DEB payloads matched the staged builds.
+
+The tests used virtual machines, with both test clients on the same machine per run. These figures do not predict sustained gameplay FPS. The tests confirmed the dot window's lifecycle but did not verify the absence of OS-managed capture borders on every display or in exclusive fullscreen. The packages are unsigned. No independent security audit or hardware-specific gaming test was performed.
+
+---
+
 # Sugar 0.8.0 privacy, hosting and updates
 
 ## Local release checks

@@ -311,3 +311,208 @@ article .art.gif {
   width: 100%;
   margin-bottom: 6px;
 }
+nav .roomTitle,
+.localMixer .switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+nav .roomTitle button {
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  justify-content: center;
+  color: var(--aqua);
+  font-size: 20px;
+}
+nav .voiceRoom {
+  overflow-wrap: anywhere;
+  white-space: normal;
+  text-align: left;
+  padding-block: 8px;
+}
+nav .voiceRoom small {
+  margin-left: auto;
+  color: var(--muted);
+}
+nav .voiceRoom[aria-pressed="true"] {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--accent);
+  color: var(--aqua);
+}
+nav .roomMember {
+  padding: 5px 8px 5px 26px;
+  font-size: 13px;
+}
+.roomMember span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.roomMember .avatar {
+  width: 24px;
+  height: 24px;
+  font-size: 11px;
+}
+.localMixer {
+  background: var(--tint);
+  padding: 14px;
+  border-radius: 14px;
+  margin: 12px 0;
+}
+.localMixer label {
+  display: block;
+  margin: 10px 0;
+}
+.localMixer label span {
+  float: right;
+  color: var(--aqua);
+}
+.localMixer input[type="range"] {
+  width: 100%;
+  display: block;
+  padding: 0;
+  margin-top: 8px;
+  accent-color: var(--accent);
+}
+#mic.muted,
+#content button.danger {
+  background: #bd203a;
+  color: white;
+}
+#mic.muted img {
+  filter: brightness(0) invert(1);
+}
+.switch input {
+  transition:
+    background-color 0.19s ease,
+    box-shadow 0.19s ease;
+}
+.switch input:before {
+  transition:
+    transform 0.21s cubic-bezier(0.2, 0.8, 0.25, 1.3),
+    background-color 0.18s ease;
+}
+.quiet .switch input,
+.quiet .switch input:before {
+  transition: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch input,
+  .switch input:before {
+    transition: none;
+  }
+}
+:root.evil {
+  --panel: #1c151b;
+  --deep: #0f0b0f;
+  --line: #652434;
+  --aqua: #ff8997;
+  --muted: #c7adb6;
+  --tint: #351722;
+}
+.evil #room,
+.evil #home {
+  background:
+    radial-gradient(ellipse at 10% 0, #48121e, transparent 58%), #0b090c;
+}
+.evil .hero {
+  background:
+    radial-gradient(ellipse at 23% 5%, #621627, transparent 78%), #130c12;
+}
+.evil img[src="mark.svg"] {
+  content: url(evil.svg);
+}
+.evil #room nav,
+.evil #room aside,
+.evil .card,
+.evil dialog {
+  background: var(--glass);
+  border-color: #9c253b;
+  box-shadow: inset 0 0 0 1px #ff314321;
+}
+.evil main,
+.evil #feed {
+  background-color: #130f14;
+}
+.evil header,
+.evil footer,
+.evil #intro,
+.evil #compose,
+.evil #search,
+.evil .tabs,
+.evil input:not([type]),
+.evil select,
+.evil textarea {
+  background: #20151c;
+  border-color: var(--line);
+}
+.evil button.primary,
+.evil #start,
+.evil #send {
+  background: linear-gradient(115deg, #ab1434, #e62f47);
+  color: white;
+}
+.evil .speaking,
+.evil #channels .selected,
+.evil .tabs .selected,
+.evil button:hover {
+  background: #481822;
+  color: #ffb1b8;
+}
+.evil .speaking .avatar {
+  box-shadow:
+    0 0 0 2px var(--accent),
+    0 0 14px #eb123755;
+  animation: none;
+}
+.evil .switch input:checked {
+  background: #eb3047;
+}
+.evil .switch input:checked:before {
+  background: white;
+}
+nav > .tools #voice {
+  grid-column: span 2;
+  justify-content: center;
+  min-height: 32px;
+}
+nav .roomTitle {
+  margin: 12px 0 4px;
+}
+nav #channels button,
+nav #people .voiceRoom {
+  padding-block: 7px;
+}
+.evil #room main {
+  background: #140f14;
+}
+.evil #room .avatar:not([style*="background-image"]) {
+  background-color: #ff9da7 !important;
+  color: #340919;
+}
+.evil #voice.active,
+.evil #share.active,
+.evil #home .gear {
+  background: #521a27;
+  color: #ffc1ca;
+}
+.evil #invite img,
+.evil .selected img,
+.evil #compose .primary img {
+  filter: brightness(0) invert(1);
+}
+.evil .person.speaking {
+  box-shadow: inset 2px 0 var(--accent);
+}
+.evil ::-webkit-scrollbar-thumb {
+  background: #642339;
+}
+.evil #room #mic.muted {
+  background: #bd203a;
+}
+.evil #room .roomMember.speaking {
+  color: #ffd2da;
+}
+.evil #room .person.speaking {
+  background: #42151f;
+}

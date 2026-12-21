@@ -57,9 +57,29 @@ function open(who, owner) {
   await c.take("social", (m) => m.meta.changes[key].pinned);
   a.send({ type: "edit", ...post, value: "new" });
   await c.take("social", (m) => m.meta.changes[key].edited === "new");
+  const remove = { id: randomUUID(), from: other },
+    removed = other + "/" + remove.id;
+  c.send({ type: "chat", channel: "general", text: "remove", id: remove.id });
+  await a.take("post", (m) => m.id === remove.id);
+  b.send({ type: "delete", ...remove });
+  b.send({ type: "pin", ...remove });
+  await a.take("social", (m) => m.meta.changes[removed]?.pinned);
+  a.send({ type: "delete", ...remove });
+  const after = await b.take("social", (m) => m.meta.changes[removed]?.deleted);
+  assert.deepEqual(after.meta.changes[removed], { deleted: true });
   server.close();
   await a.take("gone");
   const room = db.list()[0].id;
+  server = await db.host({ id: room });
+  const probe = open("D"),
+    welcome = await probe.take("welcome");
+  assert(!welcome.history.some((m) => m.id === remove.id));
+  assert(welcome.history.some((m) => m.id === id));
+  server.close();
+  await probe.take("gone");
+  console.log(
+    "Moderator delete rejected, owner delete removed pin and survived restart",
+  );
   fs.appendFileSync(
     path.join(root, room + ".jsonl"),
     Array.from(

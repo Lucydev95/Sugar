@@ -56,7 +56,7 @@ if (
   app.setPath("userData", previous);
 if (process.platform === "win32")
   app.commandLine.appendSwitch(
-    "enable-features",
+    "disable-features",
     "WebRtcAllowWgcDesktopCapturer,WebRtcAllowWgcWindowCapturer",
   );
 if (process.platform === "linux")
@@ -156,7 +156,7 @@ app.whenReady().then(() => {
     const video = choices.find((x) => x.id === id);
     if (!video) throw Error("Source no longer available");
     source = { video };
-    gaming.select(id);
+    gaming.select(id, video.display_id);
     if (process.platform === "win32" && system === true)
       source.audio = "loopback";
     choices = [];

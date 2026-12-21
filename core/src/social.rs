@@ -81,7 +81,7 @@ impl Room {
             {
                 next["assets"][key] = json!({"kind":m["kind"],"src":val});
             }
-            "pin" | "edit" | "react" => {
+            "delete" | "pin" | "edit" | "react" => {
                 let requested = format!("{}/{}", field(m, "from"), field(m, "id"));
                 let Some(post) = self
                     .posts
@@ -94,6 +94,7 @@ impl Room {
                 let id = format!("{}/{}", field(post, "from"), field(post, "id"));
                 let change = &mut next["changes"][&id];
                 match kind {
+                    "delete" if owner => *change = json!({"deleted":true}),
                     "pin" if admin => {
                         let pin = change["pinned"] != true;
                         change["pinned"] = json!(pin);
@@ -140,6 +141,11 @@ impl Room {
                 json!({"type":"error","message":"Room storage full or unavailable"}).to_string(),
             ));
             return;
+        }
+        // Only drop the live copy once the durable deletion marker is committed.
+        if kind == "delete" {
+            self.posts
+                .retain(|p| p["from"] != m["from"] || p["id"] != m["id"]);
         }
         self.meta = next;
         self.publish(json!({"type":"social","meta":self.meta}));

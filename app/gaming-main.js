@@ -5,6 +5,7 @@ const windows = process.platform === "win32";
 function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
   let talk,
     audio,
+    dot,
     hud,
     shortcuts = [],
     allowed = new Map(),
@@ -55,7 +56,37 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
     talk = null;
     old?.kill();
   }
+  function hideDot() {
+    if (dot && !dot.isDestroyed()) dot.destroy();
+    dot = null;
+  }
+  handle("liveDot", async (active) => {
+    if (!active) return hideDot();
+    if (dot && !dot.isDestroyed()) return;
+    const bounds = (sharedScreen || screen.getPrimaryDisplay()).bounds;
+    const w = (dot = new BrowserWindow({
+      x: bounds.x + bounds.width - 32,
+      y: bounds.y + 12,
+      width: 20,
+      height: 20,
+      frame: false,
+      transparent: true,
+      focusable: false,
+      skipTaskbar: true,
+      resizable: false,
+      hasShadow: false,
+      show: false,
+      webPreferences: { sandbox: true, contextIsolation: true },
+    }));
+    w.setAlwaysOnTop(true, "screen-saver");
+    w.setIgnoreMouseEvents(true);
+    if (windows) w.setContentProtection(true);
+    await w.loadFile(path.join(__dirname, "live.html"));
+    if (dot === w && !w.isDestroyed()) w.showInactive();
+  });
+  let sharedScreen;
   function stop() {
+    hideDot();
     release();
     endAudio();
     hud?.destroy();
@@ -195,7 +226,10 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
   });
   return {
     stop,
-    select(id) {
+    select(id, displayId) {
+      sharedScreen =
+        displayId &&
+        screen.getAllDisplays().find((d) => String(d.id) === displayId);
       windowId = /^window:(\d+)/.exec(id)?.[1];
     },
   };

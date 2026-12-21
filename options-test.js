@@ -40,9 +40,12 @@ async function save(p) {
   await p.waitForFunction(
     () =>
       !$("modal").open ||
-      $("content").querySelector(".info[role=status]").textContent.startsWith("Could not"),
+      $("content")
+        .querySelector(".info[role=status]")
+        .textContent.startsWith("Could not"),
   );
-  if (await p.isVisible("#modal")) throw Error(await p.innerText(".info[role=status]"));
+  if (await p.isVisible("#modal"))
+    throw Error(await p.innerText(".info[role=status]"));
 }
 (async () => {
   const a = await open(1),
@@ -50,7 +53,9 @@ async function save(p) {
   await openSettings(a, "#setupOptions");
   await a.click('[title="Refresh devices"]');
   await a.waitForFunction(() =>
-    document.querySelector(".info[role=status]").textContent.includes("refreshed"),
+    document
+      .querySelector(".info[role=status]")
+      .textContent.includes("refreshed"),
   );
   for (const id of ["auto", "echo", "noise", "hotkey", "joinMuted"])
     await a.click("#" + id);
@@ -65,7 +70,9 @@ async function save(p) {
   await a.selectOption("#output", { label: "Speakers" });
   await a.click("#testOutput");
   await a.waitForFunction(() =>
-    document.querySelector(".info[role=status]").textContent.includes("two notes"),
+    document
+      .querySelector(".info[role=status]")
+      .textContent.includes("two notes"),
   );
   await a.selectOption("#mode", "Hold");
   for (const k of ["KeyB", "KeyX", "KeyV", "KeyT"])
@@ -82,7 +89,7 @@ async function save(p) {
     size: [2160, 1440, 1080, 720],
     fps: [120, 60, 30, 15],
     mbps: [50, 30, 15, 4, 8],
-    priority: ["game","detail", "motion"],
+    priority: ["game", "detail", "motion"],
   }))
     for (const v of vals) await a.selectOption("#" + id, String(v));
   await a.click("#stats");
@@ -165,12 +172,16 @@ async function save(p) {
   await a.selectOption("#input", { label: "USB_Mic" });
   await a.selectOption("#output", { label: "Headphones" });
   await a.selectOption("#mode", "Open");
-  await a.click("summary");
-  await a.locator("details input").evaluate((r) => {
+  await save(a);
+  await a
+    .locator("#members .person")
+    .filter({ hasText: "Nova" })
+    .click({ button: "right" });
+  await a.locator("#level").evaluate((r) => {
     r.value = 50;
     r.oninput();
   });
-  await save(a);
+  await a.click("#close");
   assert(
     await a.evaluate(() => {
       const p = [...peers.values()][0],

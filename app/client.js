@@ -249,7 +249,7 @@ function avatar(name) {
 }
 function roster() {
   $("members").replaceChildren();
-  $("people").replaceChildren();
+  drawRooms();
   $("count").textContent = users.length;
   for (const u of users) {
     const item = el("div", null, "person");
@@ -259,7 +259,7 @@ function roster() {
       el("b", u.name + (u.id === me ? " (you)" : "")),
     );
     person(item, u);
-    if (sameZone(u)) $("people").append(item.cloneNode(true));
+
     if (u.id !== me)
       item.title =
         peers.get(u.id)?.dc?.readyState === "open"
@@ -326,6 +326,11 @@ function draw(m) {
     el("p", m.text),
   );
   const face = portrait(users.find((u) => u.id === m.from) || { name: m.name });
+  for (const target of [face, d.firstElementChild])
+    target.oncontextmenu = (e) => {
+      e.preventDefault();
+      if (member(m.from)) openPerson(m.from);
+    };
   decorate(a, d, m);
   d.firstElementChild.style.color = face.style.backgroundColor || "var(--aqua)";
   a.append(face, d);
@@ -348,7 +353,7 @@ function render(preserve = false) {
 $("search").oninput = render;
 const keyOf = (m) => m.from + "/" + m.id;
 function add(m) {
-  if (seen.has(keyOf(m))) return;
+  if (meta?.changes?.[keyOf(m)]?.deleted || seen.has(keyOf(m))) return;
   seen.add(keyOf(m));
   posts.push(m);
   if (m.channel !== channel) {
@@ -489,6 +494,8 @@ api.listen((m) => {
   }
   if (m.type === "social") {
     applyMeta(m.meta);
+    posts = posts.filter((p) => !meta.changes[keyOf(p)]?.deleted);
+    if (replyKey && meta.changes[replyKey]?.deleted) clearReply();
     roster();
     render(true);
   }

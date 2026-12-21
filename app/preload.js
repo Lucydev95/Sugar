@@ -18,6 +18,7 @@ contextBridge.exposeInMainWorld("bridge", {
       "transfer",
       "saveVideo",
       "bindings",
+      "liveDot",
       "overlay",
       "audioApps",
       "appSound",

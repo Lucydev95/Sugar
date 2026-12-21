@@ -1,6 +1,7 @@
 "use strict";
 function applyLook(d) {
   const root = document.documentElement;
+  root.classList.toggle("evil", d.baseColor === "#120e13");
   const color = (key) =>
     /^#[0-9a-f]{6}$/i.test(d[key]) ? d[key] : defaults[key];
   root.style.setProperty("--accent", color("accent"));
@@ -41,6 +42,7 @@ function appearanceFields(c, d) {
     ["Lagoon", "#54e8d5", "#0b2038"],
     ["Glacier", "#79caff", "#112944"],
     ["Reef", "#6cf5af", "#062f30"],
+    ["Evil", "#ff4056", "#120e13"],
     ["Ember", "#ffbb78", "#302327"],
   ]) {
     const b = button(palettes, name, () => {

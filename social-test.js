@@ -109,11 +109,11 @@ const fs = require("node:fs"),
     await p.click("#voice");
     await p.waitForFunction(() => !!mic);
   }
-  await b.selectOption("#zone", "Raid");
+  await b.click('[data-room="Raid"]');
   await a.waitForFunction(
     () => users.every((u) => u.voice) && [...peers.values()][0].audio.muted,
   );
-  await a.selectOption("#zone", "Raid");
+  await a.click('[data-room="Raid"]');
   await a.waitForFunction(() => ![...peers.values()][0].audio.muted);
   console.log("Custom channels, room artwork and voice separation passed");
   async function say(p, t) {

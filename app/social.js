@@ -54,10 +54,48 @@ function applyMeta(data) {
   tabs();
 }
 $("zone").onchange = () => {
+  if (mic) voiceCue([494, 740]);
   if (mic) api.send({ type: "voice", active: true, zone: $("zone").value });
   roster();
   updateMedia();
 };
+function drawRooms() {
+  $("addVoice").hidden = $("addText").hidden = !manager();
+  const root = $("people");
+  root.replaceChildren();
+  for (const name of meta.voice) {
+    const occupants = users.filter(
+      (u) => u.voice && (u.zone || "Lounge") === name,
+    );
+    const active = !!mic && $("zone").value === name;
+    const join = button(
+      root,
+      name,
+      () => {
+        if ($("voice").disabled || active) return;
+        $("zone").value = name;
+        if (mic) $("zone").onchange();
+        else $("voice").click();
+      },
+      "volume-2",
+    );
+    join.className = "voiceRoom";
+    join.dataset.room = name;
+    join.title = active ? "Connected" : "Join " + name;
+    join.setAttribute("aria-pressed", String(active));
+    join.append(el("small", String(occupants.length)));
+    for (const u of occupants) {
+      const row = button(root, "", () => openPerson(u.id));
+      row.className = "roomMember";
+      row.dataset.speaker = u.id;
+      row.append(portrait(u), el("span", u.name));
+      row.oncontextmenu = (e) => {
+        e.preventDefault();
+        openPerson(u.id);
+      };
+    }
+  }
+}
 function person(row, u) {
   row.firstChild.replaceWith(portrait(u));
   const info = el("div", null, "who");
@@ -75,6 +113,10 @@ function person(row, u) {
   row.tabIndex = 0;
   row.setAttribute("role", "button");
   row.onclick = () => openPerson(u.id);
+  row.oncontextmenu = (e) => {
+    e.preventDefault();
+    openPerson(u.id);
+  };
   row.onkeydown = (e) => {
     if (e.key === "Enter") row.click();
   };
@@ -197,6 +239,18 @@ function openPerson(id) {
       el("p", u.status || "Online"),
       el("small", roleOf(id) + " · " + id.slice(0, 8)),
     );
+    const peer = peers.get(id);
+    if (peer) {
+      const mixer = group(root, "localMixer");
+      mixer.append(el("h4", "On this device · this session"));
+      slider(mixer, "level", "Voice volume", 100, peer, () => peer.levels());
+      slider(mixer, "streamLevel", "Stream volume", 100, peer, () =>
+        peer.levels(),
+      );
+      const mute = toggle(mixer, "localMute", "Mute participant", peer);
+      mute.addEventListener("change", () => peer.levels());
+    }
+    button(root, "Copy member ID", () => api.copy(id), "copy");
     function action(title, action, state) {
       button(root, title, () => {
         if (tellPeer(id, { type: "friend", action })) {
@@ -426,8 +480,11 @@ $("profile").onclick = () => {
     "check",
   );
 };
-$("manage").onclick = () => {
-  const root = modal("Server settings");
+$("addText").onclick = () => manageRoom("text");
+$("addVoice").onclick = () => manageRoom("voice");
+$("manage").onclick = () => manageRoom();
+function manageRoom(kind) {
+  const root = modal(kind ? "Create " + kind + " channel" : "Server settings");
   root.append(
     el(
       "p",
@@ -440,7 +497,8 @@ $("manage").onclick = () => {
   name.placeholder = "Channel name";
   name.maxLength = 26;
   root.append(name);
-  for (const key of ["text", "voice"])
+  name.focus();
+  for (const key of kind ? [kind] : ["text", "voice"])
     button(root, "Create " + key + " channel", () => {
       const value = name.value.trim().replace(/ +/g, "-");
       if (
@@ -459,7 +517,7 @@ $("manage").onclick = () => {
       $("modal").close();
     });
   name.oninput = () => name.setCustomValidity("");
-  if (roleOf(me) === "Owner")
+  if (!kind && roleOf(me) === "Owner")
     for (const key of ["icon", "background"]) {
       upload(root, "server-" + key, "Server " + key, async (f) =>
         api.send({
@@ -475,7 +533,7 @@ $("manage").onclick = () => {
         api.send({ type: "theme", key, value: "" }),
       );
     }
-};
+}
 function clearReply() {
   replyKey = null;
   $("replying").hidden = true;
@@ -568,6 +626,26 @@ function decorate(a, d, m) {
         field.focus();
       });
   }
+  if (roleOf(me) === "Owner")
+    tool("Delete message", "x", () => {
+      const root = modal("Delete this message?");
+      root.append(
+        el(
+          "p",
+          "Remove this post from the channel and pinned messages for everyone?",
+        ),
+      );
+      button(
+        root,
+        "Delete message",
+        () => {
+          send("delete");
+          $("modal").close();
+        },
+        "x",
+      ).className = "danger";
+      button(root, "Cancel", () => $("modal").close());
+    });
   if (manager())
     tool(change.pinned ? "Unpin" : "Pin", "pin", () => send("pin"));
   for (const [emoji, who] of Object.entries(change.reactions || {})) {

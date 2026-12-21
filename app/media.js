@@ -37,7 +37,8 @@ class Peer {
     this.wire = newWire(this);
     this.audio = new Audio();
     this.game = new Audio();
-    this.level = 100;
+    this.level = this.streamLevel = 100;
+    this.localMute = false;
     for (const node of [this.audio, this.game]) {
       node.autoplay = true;
       node.muted = true;
@@ -87,9 +88,9 @@ class Peer {
   levels() {
     const voice = sameZone(users.find((u) => u.id === this.user.id));
     this.audio.volume = (prefs.volume * this.level) / 10000;
-    this.audio.muted = !mic || !voice || deaf;
-    this.game.muted = !this.watching || !this.sharing || deaf;
-    this.game.volume = prefs.streamVolume / 100;
+    this.audio.muted = this.localMute || !mic || !voice || deaf;
+    this.game.muted = this.localMute || !this.watching || !this.sharing || deaf;
+    this.game.volume = (prefs.streamVolume * this.streamLevel) / 10000;
   }
   send(data) {
     api.send({ type: "signal", to: this.user.id, data });
@@ -301,6 +302,36 @@ class Peer {
     this.pc.close();
   }
 }
+// These cues go only to local playback, never the outbound voice mix.
+async function voiceCue(notes) {
+  if (!prefs.volume) return;
+  const temporary = !context;
+  let ac;
+  try {
+    ac = context || new AudioContext();
+    if (temporary) {
+      await setOutput(ac, prefs.output);
+      await ac.resume();
+    }
+    const start = ac.currentTime;
+    notes.forEach((f, i) => {
+      const osc = ac.createOscillator(),
+        gain = ac.createGain(),
+        t = start + i * 0.085;
+      osc.frequency.value = f;
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(prefs.volume * 0.00085, t + 0.009);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.16);
+      osc.connect(gain).connect(ac.destination);
+      osc.start(t);
+      osc.stop(t + 0.17);
+    });
+  } catch {
+  } finally {
+    if (temporary && ac) setTimeout(() => ac.close().catch(() => {}), 500);
+  }
+}
+let indicating = false;
 function updateMedia() {
   for (const p of peers.values()) {
     p.update();
@@ -315,6 +346,12 @@ function updateMedia() {
   label("mic", muted ? "Unmute mic" : "Mute mic", muted ? "mic-off" : "mic");
   label("share", display ? "Stop sharing" : "Share screen", "monitor-up");
   $("mic").disabled = !mic;
+  $("mic").classList.toggle("muted", !!mic && muted);
+  $("mic").setAttribute("aria-pressed", String(!!mic && muted));
+  if (indicating !== !!display) {
+    indicating = !!display;
+    api.liveDot(indicating).catch(() => {});
+  }
   $("share").classList.toggle("active", !!display);
   $("voice").classList.toggle("active", !!mic);
 }
@@ -361,6 +398,7 @@ $("voice").onclick = async () => {
     boardGain.connect(ac.destination);
     connectInput(stream);
     registerMute();
+    voiceCue([392, 587, 784]);
     api.send({ type: "voice", active: true, zone: $("zone").value });
     updateMedia();
   } catch (e) {
@@ -374,6 +412,7 @@ $("voice").onclick = async () => {
 };
 $("mic").onclick = () => {
   muted = !muted;
+  voiceCue(muted ? [622, 415] : [415, 622]);
   applyVoice();
   updateMedia();
 };

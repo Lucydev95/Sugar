@@ -61,9 +61,8 @@ impl Room {
     }
     fn dispatch(&mut self, uid: &str, m: V) {
         match field(&m, "type") {
-            "profile" | "role" | "asset" | "theme" | "channel" | "pin" | "edit" | "react" => {
-                self.social(uid, &m)
-            }
+            "profile" | "role" | "asset" | "theme" | "channel" | "delete" | "pin" | "edit"
+            | "react" => self.social(uid, &m),
             "media" => {
                 if let Some(p) = self.members.get(field(&m, "to")) {
                     // Reserve space for control messages under congestion.
@@ -110,6 +109,8 @@ impl Room {
                         .posts
                         .iter()
                         .any(|p| p["from"] == uid && p["id"] == m["id"])
+                    || self.meta["changes"][format!("{}/{}", uid, field(&m, "id"))]["deleted"]
+                        == true
                     || Uuid::parse_str(field(&m, "id")).is_err()
                 {
                     return;
@@ -389,6 +390,9 @@ async fn main() -> Result<()> {
         }
         m
     };
+    posts.retain(|p| {
+        meta["changes"][format!("{}/{}", field(p, "from"), field(p, "id"))]["deleted"] != true
+    });
     let room = Arc::new(Mutex::new(Room {
         vault,
         tickets: HashMap::new(),

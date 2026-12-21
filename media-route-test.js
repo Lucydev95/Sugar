@@ -83,6 +83,15 @@ async function open(i) {
   await b.waitForFunction(
     () => document.querySelector("video")?.videoWidth > 0,
   );
+  const dotVisible = () =>
+    apps[0].evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().some(
+        (w) => w.isVisible() && w.webContents.getURL().endsWith("/live.html"),
+      ),
+    );
+  for (let n = 0; n < 40 && !(await dotVisible()); n++)
+    await a.waitForTimeout(100);
+  assert(await dotVisible());
   if (process.env.MOTION) {
     await a.bringToFront();
     await a.evaluate(() => {
@@ -157,6 +166,11 @@ async function open(i) {
         );
       }, !!process.env.DIRECT),
     );
+  await a.click("#share");
+  for (let n = 0; n < 40 && (await dotVisible()); n++)
+    await a.waitForTimeout(100);
+  assert(!(await dotVisible()));
+  console.log("Live indicator appeared and closed with capture");
   console.log(
     process.env.DIRECT
       ? "Direct path verified"
