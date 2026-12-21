@@ -15,12 +15,13 @@ jobs:
           persist-credentials: false
       - run: |
           cat Sugar-0.9.2-amd64.deb.part* > setup.deb
-          echo "bca901cac318d5cb27dc498356f7f1b532f31397ae6e2f399704f15eab5af531  setup.deb" | sha256sum -c
+          echo "2074c170813fea72a3d488174c99817e04f6fdeb886e87475bfa1bb68e76bf27  setup.deb" | sha256sum -c
 
           sudo apt-get update -qq && sudo apt-get install -y openbox ./setup.deb
           npm install --ignore-scripts --no-audit playwright@1.66.1
           export EXE="/opt/sugar-chat/electron" INTERNET=1 MOTION=1
           test "$(dpkg-query -W -f='${Version}' sugar-chat)" = 0.9.2
+          SUGAR_TEST_X11=1 xvfb-run -a -s '-screen 0 1920x1080x24' bash -c 'openbox --sm-disable >/tmp/openbox.log 2>&1 & sleep 1; node desktop-test.js'
           FORMAT=DEB xvfb-run -a -s '-screen 0 1920x1080x24' node rpm-ui-test.js
           xvfb-run -a -s '-screen 0 1920x1080x24' node inbox-test.js
           xvfb-run -a -s '-screen 0 1920x1080x24' node voice-test.js
