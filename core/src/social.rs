@@ -64,6 +64,23 @@ impl Room {
                 }
                 list.push(json!(val));
             }
+            "music"
+                if admin
+                    && m["value"].is_boolean()
+                    && next["voice"]
+                        .as_array()
+                        .is_some_and(|l| l.contains(&json!(key))) =>
+            {
+                if !next["music"].is_object() {
+                    next["music"] = json!({});
+                }
+                let map = next["music"].as_object_mut().unwrap();
+                if m["value"] == true {
+                    map.insert(key.into(), json!(true));
+                } else {
+                    map.remove(key);
+                }
+            }
             "theme" if owner && matches!(key, "icon" | "background") && image(val) => {
                 next[key] = json!(val)
             }

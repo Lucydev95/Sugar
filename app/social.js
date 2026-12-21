@@ -53,12 +53,14 @@ function applyMeta(data) {
     ? 'linear-gradient(#041526bf,#041526e8),url("' + meta.background + '")'
     : "";
   tabs();
+  roomTypeChanged();
 }
 $("zone").onchange = () => {
   if (mic) voiceCue([494, 740]);
   if (mic) api.send({ type: "voice", active: true, zone: $("zone").value });
   roster();
   updateMedia();
+  roomTypeChanged();
 };
 function drawRooms() {
   $("addVoice").hidden = $("addText").hidden = !manager();
@@ -78,11 +80,13 @@ function drawRooms() {
         if (mic) $("zone").onchange();
         else joinVoice();
       },
-      "volume-2",
+      musicRoom(name) ? "music-2" : "volume-2",
     );
     join.className = "voiceRoom";
     join.dataset.room = name;
-    join.title = active ? "Connected" : "Join " + name;
+    join.title =
+      (active ? "Connected" : "Join " + name) +
+      (musicRoom(name) ? " · Music quality (stereo)" : "");
     join.setAttribute("aria-pressed", String(active));
     join.append(el("small", String(occupants.length)));
     for (const u of occupants) {
@@ -511,6 +515,7 @@ function manageRoom(kind) {
   name.maxLength = 26;
   root.append(name);
   name.focus();
+  const music = musicSwitch(root, kind);
   for (const key of kind ? [kind] : ["text", "voice"])
     button(root, "Create " + key + " channel", () => {
       const value = name.value.trim().replace(/ +/g, "-");
@@ -527,9 +532,11 @@ function manageRoom(kind) {
           name.reportValidity()
         );
       api.send({ type: "channel", key, value });
+      if (key === "voice" && music()) setMusic(value, true);
       $("modal").close();
     });
   name.oninput = () => name.setCustomValidity("");
+  if (!kind) musicList(root);
   if (!kind && roleOf(me) === "Owner")
     for (const key of ["icon", "background"]) {
       upload(root, "server-" + key, "Server " + key, async (f) =>
