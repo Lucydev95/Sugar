@@ -14,4 +14,4 @@ dnf -y install ./out/sugar-chat-0.9.1-1.x86_64.rpm | tail -8
 rpm -q sugar-chat dnf dnf5 polkit pipewire gtk3 mesa-libgbm || true
 useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/t; chown -R tester .
 mkdir -p /run/dbus; dbus-daemon --system --fork; (/usr/lib/polkit-1/polkitd --no-debug >/tmp/polkit.log 2>&1 &); sleep 2
-sudo -u tester -H env SHELL=/bin/bash bash -c 'npm install --ignore-scripts --no-audit --no-save playwright@1.66.1 && bash ci/ui.sh RPM out/sugar-chat-0.9.2-1.x86_64.rpm'
+sudo -u tester -H env SHELL=/bin/bash bash -c 'npm install --ignore-scripts --no-audit --no-save playwright@1.66.1 && UI='$NOBARA' bash ci/ui.sh RPM out/sugar-chat-0.9.2-1.x86_64.rpm'
