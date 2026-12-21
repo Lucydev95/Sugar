@@ -14,6 +14,9 @@ const defaults = {
   streamVolume: 80,
   echo: true,
   noise: true,
+  denoise: true,
+  clicks: true,
+  voiceEffect: "none",
   gate: 20,
   micLimit: 75,
   globalTalk: "",
@@ -43,6 +46,9 @@ try {
   // Keep existing download choices. Upgraded profiles can enable installation in Settings.
   if ("autoDownload" in previousPrefs && !("autoInstall" in previousPrefs))
     prefs.autoInstall = false;
+  // Respect an earlier choice to keep the microphone unprocessed.
+  if (previousPrefs.noise === false && !("denoise" in previousPrefs))
+    prefs.denoise = false;
 } catch {}
 const remember = () => (localStorage.sugarPrefs = JSON.stringify(prefs));
 const devices = navigator.mediaDevices;
@@ -58,8 +64,8 @@ function audioOptions(p) {
   return {
     deviceId: p.input ? { exact: p.input } : undefined,
     echoCancellation: p.echo,
-    noiseSuppression: p.noise,
-    autoGainControl: p.auto,
+    noiseSuppression: p.noise && !cleansVoice(p),
+    autoGainControl: p.auto && !cleansVoice(p),
   };
 }
 const openInput = (p) => devices.getUserMedia({ audio: audioOptions(p) });
@@ -74,9 +80,9 @@ let deaf = false,
   holding = false,
   micGain,
   boardGain,
-  sourceNode;
+  voiceChain;
 function connectInput(stream) {
-  sourceNode?.disconnect();
+  voiceChain?.stop();
   const old = mic;
   mic = stream;
   mic.getAudioTracks()[0].onended = () => {
@@ -85,15 +91,21 @@ function connectInput(stream) {
       notice("Microphone disconnected. Check Settings.");
     }
   };
-  sourceNode = context.createMediaStreamSource(stream);
-  setupGate();
+  const chain = (voiceChain = micChain(context, stream, prefs, {
+    onLevel: (n) => (localLevel = n),
+    onCut: (cut) => {
+      if (voiceChain === chain) $("micCut").hidden = !cut;
+    },
+  }));
+  $("micCut").hidden = true;
+  micGain = chain.gain;
+  chain.output.connect(mix);
   applyVoice();
   if (old !== stream) tracksOff(old);
 }
 function applyVoice() {
   if (mic) {
-    micGain.gain.value = prefs.gain / 100;
-    micGuard.parameters.get("limit").value = prefs.micLimit;
+    voiceChain.set(prefs);
     boardGain.gain.value = prefs.board / 100;
     mic.getAudioTracks()[0].enabled =
       !muted && !deaf && (prefs.mode === "Open" || holding);

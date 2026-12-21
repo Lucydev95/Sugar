@@ -2,7 +2,6 @@
 let mic = null,
   display = null,
   context,
-  micGuard,
   mix,
   reportTimer,
   muted = false;
@@ -100,9 +99,10 @@ class Peer {
     this.guard.port.postMessage("stop");
     this.guard.disconnect();
     this.remoteSource.disconnect();
+    this.listen.stop();
     this.audio.srcObject?.getTracks().forEach((t) => t.stop());
     this.audio.srcObject = null;
-    this.guard = this.remoteSource = this.guardedTrack = null;
+    this.guard = this.remoteSource = this.guardedTrack = this.listen = null;
     this.indicateCut(false);
   }
   protectVoice() {
@@ -117,10 +117,13 @@ class Peer {
       this.guard = new AudioWorkletNode(context, "voice-cutoff");
       this.guard.port.onmessage = (e) => this.indicateCut(e.data);
       const output = context.createMediaStreamDestination();
-      this.remoteSource.connect(this.guard).connect(output);
+      this.remoteSource.connect(this.guard);
+      this.listen = listenChain(context, this.guard);
+      this.listen.output.connect(output);
       this.audio.srcObject = output.stream;
     }
     this.guard.parameters.get("limit").value = this.shoutLimit;
+    this.listen.update(this);
   }
   levels() {
     this.protectVoice();
@@ -390,15 +393,14 @@ function updateMedia() {
   $("voice").classList.toggle("active", !!mic);
 }
 function hangup() {
-  clearInterval(gateTimer);
+  voiceChain?.stop();
+  voiceChain = null;
+  localLevel = 0;
   mic?.getTracks().forEach((t) => t.stop());
   mic = null;
   registerMute();
   muted = false;
   holding = false;
-  sourceNode = null;
-  if (micGuard) micGuard.port.onmessage = null;
-  micGuard = null;
   $("micCut").hidden = true;
   context?.close();
   context = mix = null;
@@ -415,15 +417,17 @@ async function joinVoice() {
   $("voice").disabled = true;
   let stream, ac;
   try {
+    await loadCleanup();
     stream = await openInput(prefs);
     if (session !== me) {
       tracksOff(stream);
       return;
     }
-    ac = new AudioContext();
+    // RNNoise works on 48 kHz audio, whatever the output device uses.
+    ac = new AudioContext({ sampleRate: 48000 });
     await setOutput(ac, prefs.output);
     await ac.resume();
-    await ac.audioWorklet.addModule("voice-cutoff.js");
+    await prepareVoice(ac);
     if (session !== me) {
       tracksOff(stream);
       ac.close();
@@ -432,12 +436,6 @@ async function joinVoice() {
     context = ac;
     muted = prefs.joinMuted;
     mix = ac.createMediaStreamDestination();
-    micGain = ac.createGain();
-    micGuard = new AudioWorkletNode(ac, "voice-cutoff");
-    micGuard.port.onmessage = (e) => {
-      if (context === ac) $("micCut").hidden = !e.data;
-    };
-    micGain.connect(micGuard).connect(mix);
     boardGain = ac.createGain();
     boardGain.connect(mix);
     boardGain.connect(ac.destination);

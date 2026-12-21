@@ -1,7 +1,6 @@
 "use strict";
 let camera = null,
   overlayTimer,
-  gateTimer,
   appAudio,
   localLevel = 0;
 function gameTitle(s) {
@@ -11,29 +10,6 @@ function gameTitle(s) {
       s.name,
     )
   );
-}
-function setupGate() {
-  clearInterval(gateTimer);
-  const analyser = context.createAnalyser(),
-    gate = context.createGain();
-  analyser.fftSize = 1024;
-  const samples = new Float32Array(analyser.fftSize);
-  sourceNode.connect(analyser);
-  sourceNode.connect(gate);
-  gate.connect(micGain);
-  let until = 0;
-  gate.gain.value = prefs.gate ? 0 : 1;
-  gateTimer = setInterval(() => {
-    analyser.getFloatTimeDomainData(samples);
-    let energy = 0;
-    for (const n of samples) energy += n * n;
-    localLevel = Math.sqrt(energy / samples.length);
-    const now = context.currentTime;
-    if (localLevel > 10 ** ((-70 + prefs.gate * 0.5) / 20)) until = now + 0.2;
-    const open = !prefs.gate || now < until;
-    gate.gain.setTargetAtTime(open ? 1 : 0, now, open ? 0.004 : 0.04);
-    if (!open) localLevel = 0;
-  }, 20);
 }
 async function bindGamingKeys() {
   const errors = await api
