@@ -9,7 +9,7 @@ if [ "$NOBARA" = 1 ]; then
 else rm /etc/yum.repos.d/nobara.repo; fi
 cat /etc/os-release
 set -e
-dnf -y install --allowerasing nodejs npm python3 sudo procps-ng util-linux xorg-x11-server-Xvfb xorg-x11-xauth xwininfo openbox libXtst libX11 dbus-daemon polkit which pulseaudio-utils | tail -5
+dnf -y install --allowerasing nodejs npm python3 sudo procps-ng util-linux xorg-x11-server-Xvfb xorg-x11-xauth xwininfo strace openbox libXtst libX11 dbus-daemon polkit which pulseaudio-utils | tail -5
 dnf -y install ./out/sugar-chat-0.9.1-1.x86_64.rpm | tail -8
 rpm -q sugar-chat dnf dnf5 polkit pipewire gtk3 mesa-libgbm || true
 useradd -m tester; echo 'tester ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/t; chown -R tester .

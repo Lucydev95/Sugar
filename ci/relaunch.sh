@@ -10,12 +10,19 @@ if (process.versions.electron && process.type === "browser") global.fetch = asyn
  : new Response(require("fs").readFileSync("$f"));
 J
 grep -q 0.9.1 /opt/sugar-chat/resources/app/package.json
+if [ -n "${TRACE:-}" ]; then
+sudo -E env NODE_OPTIONS="--require /tmp/fake.js" SHELL=/bin/bash HOME="$HOME" strace -f -tt -u "$(id -un)" -e trace=execve,exit_group,kill -o /tmp/trace /opt/sugar-chat/electron >/tmp/app.log 2>&1 &
+else
 NODE_OPTIONS="--require /tmp/fake.js" SHELL=/bin/bash /opt/sugar-chat/electron >/tmp/app.log 2>&1 &
+fi
 old=$!
 for i in $(seq 1 90); do sleep 1; kill -0 $old 2>/dev/null || break; done
 sleep 8
+echo "== all sugar processes"; ps -eo pid,ppid,etimes,stat,args | grep '[s]ugar-chat' | cut -c1-220 || true
+[ -z "${TRACE:-}" ] || { echo "== trace"; sudo grep -v 'ENOENT' /tmp/trace | grep -n 'execve\|killed\|exit_group' | cut -c1-330 | tail -45; }
+echo "== readlink"; ls -la /opt/sugar-chat/electron /home/*/.config/-Sugar-/Singleton* 2>&1 | head
 grep -q 0.9.2 /opt/sugar-chat/resources/app/package.json || { echo "Not updated"; tail -20 /tmp/app.log; exit 1; }
-ps -eo pid,etimes,args | grep '[s]ugar-chat/electron' | grep -v type= || { echo "Not relaunched"; tail -20 /tmp/app.log; exit 1; }
+ps -eo pid,etimes,args | grep '[s]ugar-chat/electron' | grep -v type= || { echo "Not relaunched"; tail -20 /tmp/app.log; echo "== manual start"; (timeout 6 /opt/sugar-chat/electron; echo "exit $?") 2>&1 | tail -4; exit 1; }
 kill -0 $old 2>/dev/null && { echo "Old process still there"; exit 1; }
 xwininfo -root -tree | grep -- '-Sugar-'
 echo "Approved install replaced 0.9.1 with 0.9.2 and relaunched Sugar with a window"
