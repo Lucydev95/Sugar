@@ -492,8 +492,7 @@ function play(buffer) {
   gain.connect(boardGain);
   src.start();
 }
-function effect(notes, wave) {
-  const ctx = context;
+function effect(notes, wave, ctx = context, output = boardGain) {
   notes.forEach((f, i) => {
     const osc = ctx.createOscillator(),
       gain = ctx.createGain(),
@@ -504,7 +503,7 @@ function effect(notes, wave) {
     gain.gain.setValueAtTime(0.12, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.31);
     osc.connect(gain);
-    gain.connect(boardGain);
+    gain.connect(output);
     osc.start(t);
     osc.stop(t + 0.32);
   });

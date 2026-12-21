@@ -44,9 +44,14 @@ function initSocial(data) {
 function applyMeta(data) {
   meta = data;
   channels.splice(0, channels.length, ...meta.text);
-  const current = $("zone").value;
-  $("zone").replaceChildren(...meta.voice.map((x) => new Option(x, x)));
-  if (meta.voice.includes(current)) $("zone").value = current;
+  const current = $("zone").value,
+    party = [...$("zone").querySelectorAll("[data-party]")];
+  $("zone").replaceChildren(
+    ...meta.voice.map((x) => new Option(x, x)),
+    ...party,
+  );
+  if (meta.voice.includes(current) || party.some((o) => o.value === current))
+    $("zone").value = current;
   $("crest").hidden = !safeImg(meta.icon);
   if (safeImg(meta.icon)) $("crest").src = meta.icon;
   $("feed").style.backgroundImage = safeImg(meta.background)

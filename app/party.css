@@ -1,0 +1,609 @@
+/* Navigation */
+#partyNav {
+  margin-top: 4px;
+}
+nav #startParty {
+  width: auto;
+  height: auto;
+  padding: 5px 9px;
+  gap: 6px;
+  font-size: 12px;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--aqua);
+  background: var(--tint);
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  margin: 0;
+}
+#startParty img {
+  width: 15px;
+}
+#startParty img,
+.partyRow.mine > img,
+#partyCrumb img {
+  filter: invert(84%) sepia(46%) saturate(538%) hue-rotate(117deg);
+}
+nav .partyRow {
+  align-items: flex-start;
+  text-align: left;
+  gap: 10px;
+  padding: 8px 10px;
+}
+.partyInfo {
+  flex: 1;
+  min-width: 0;
+}
+.partyInfo > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.partyInfo small {
+  font-weight: 500;
+  line-height: 1.5;
+}
+.partyRow .partyJoin {
+  color: var(--aqua);
+}
+.partyCount {
+  flex: none;
+  min-width: 14px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.partyNew {
+  flex: none;
+  padding: 1px 7px;
+  border-radius: 20px;
+  background: var(--aqua);
+  color: #07141e;
+  font-size: 12px;
+}
+nav .partyRow[aria-current="true"] {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--accent);
+  color: var(--aqua);
+}
+#partyMicChoice .switch,
+#content .switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+#partyMicChoice .switch {
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+#content label:has(#partyTitle) {
+  margin-top: 16px;
+}
+#content #partyCreate,
+#content #partySwitch {
+  background: var(--aqua);
+  color: #05273a;
+  margin-top: 18px;
+}
+.evil #content #partyCreate,
+.evil #content #partySwitch {
+  color: white;
+}
+.evil #content #partyCreate img,
+.evil #content #partySwitch img {
+  filter: brightness(0) invert(1);
+}
+#content .switch:has(#partyVoice) {
+  margin: 18px 0 6px;
+}
+.quiet #partyMicChoice .switch input {
+  transition: none;
+}
+
+/* The party covers the text channel but keeps streams and file transfers. */
+.partyOpen > #feed,
+.partyOpen > #replying,
+.partyOpen > #compose,
+.partyOpen > header > #channel,
+.partyOpen > header > #search,
+.partyOpen > header > i {
+  display: none;
+}
+#partyCrumb {
+  display: none;
+  align-items: center;
+  gap: 8px;
+}
+#partyCrumb img {
+  width: 20px;
+}
+.partyOpen > header > #partyCrumb {
+  display: flex;
+}
+#room:has(.partyOpen) #channels .selected {
+  background: transparent;
+  box-shadow: none;
+  color: #bed1e7;
+}
+#room:has(.partyOpen) #channels .selected img {
+  filter: invert(0.85);
+}
+#partyView {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  container-type: inline-size;
+}
+#partyTop {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+}
+#partyName {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#partyFaces {
+  flex: 1 1 120px;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px;
+}
+#partyFaces button {
+  position: relative;
+  flex: none;
+  padding: 4px;
+}
+#partyFaces .avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 11px;
+  font-size: 13px;
+}
+#partyFaces .inVoice::after {
+  content: "";
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--aqua) url(icons/mic.svg) center/8px no-repeat;
+  border: 2px solid var(--deep);
+}
+#partyActions {
+  display: flex;
+  gap: 6px;
+}
+#partyActions button,
+.partyRowOf button,
+.partyStream button,
+#partyPropose {
+  font-size: 12px;
+  padding: 8px 11px;
+  gap: 6px;
+  background: color-mix(in srgb, var(--panel) 80%, #6095ac);
+  white-space: nowrap;
+}
+#partyView button img {
+  width: 15px;
+  height: 15px;
+}
+#partyActions #partyTalk {
+  background: var(--aqua);
+  color: #05273a;
+}
+#partyTalk img {
+  filter: none;
+}
+#partyActions #partyTalk.on {
+  background: var(--tint);
+  color: var(--aqua);
+}
+#partyTalk.on img {
+  filter: invert(0.85);
+}
+#partyTalk[aria-disabled="true"] {
+  opacity: 0.6;
+}
+#partyActions #partyEnd {
+  color: #ffb4bf;
+}
+#partyBody {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 300px;
+}
+#partyTalkback {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+#partyChat {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 20px;
+  outline: none;
+}
+#partyChat:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--aqua);
+}
+#partyChat article {
+  margin: 12px 0;
+}
+.compact #partyChat article {
+  margin: 7px 0;
+}
+#partyEmpty {
+  position: absolute;
+  inset: 0 0 80px;
+  display: grid;
+  place-content: center;
+  max-width: 320px;
+  margin: auto;
+  padding: 0 20px;
+  text-align: center;
+  color: var(--muted);
+  pointer-events: none;
+}
+#partyCompose {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  margin: 8px 16px 16px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--panel) 86%, #6095ac);
+}
+#partyCompose:focus-within {
+  border-color: var(--aqua);
+  box-shadow: 0 0 0 1px var(--aqua);
+}
+#partyText {
+  field-sizing: content;
+  max-height: 120px;
+  min-width: 0;
+  background: none;
+}
+#partySend {
+  padding: 11px;
+}
+#partyCards {
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  padding: 12px;
+  border-left: 1px solid var(--line);
+}
+.partyCard {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--deep) 60%, transparent);
+}
+.partyCard.asking {
+  border-color: var(--aqua);
+}
+.partyHead {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.partyCard h3 {
+  margin: 0;
+  font-size: 14px;
+}
+.partyCard p {
+  margin: 4px 0 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.partyCard p.good {
+  color: var(--aqua);
+  font-size: 14px;
+  font-weight: 800;
+}
+#partyClock {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--aqua);
+}
+#partyClock.soon {
+  color: #ffcb98;
+}
+.partyRowOf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.partyRowOf:has(button:not([hidden])) {
+  margin-top: 8px;
+}
+.partyRowOf button {
+  flex: 1;
+}
+#partyCheck,
+#partyPick {
+  color: var(--aqua);
+}
+#partyReady[aria-pressed="true"] {
+  background: var(--aqua);
+  color: #05273a;
+}
+#partyReady[aria-pressed="true"] img {
+  filter: none;
+}
+#partyNotReady[aria-pressed="true"] {
+  background: #bd203a;
+  color: white;
+}
+#partyAnswers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-height: 92px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#partyAnswers li {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: #ffffff0d;
+  color: #c3daed;
+  font-size: 12px;
+}
+#partyAnswers span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#partyAnswers i {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  border: 2px dotted var(--muted);
+  border-radius: 50%;
+}
+#partyAnswers [data-answer="Ready"] {
+  background: var(--tint);
+  color: var(--aqua);
+}
+#partyAnswers [data-answer="Ready"] i {
+  border: 0;
+  background: var(--aqua) url(icons/check.svg) center/9px no-repeat;
+}
+#partyAnswers [data-answer="Not ready"] i {
+  border: 0;
+  background: #ff9daa url(icons/x.svg) center/9px no-repeat;
+}
+#partyAnswers [data-answer="Not ready"] {
+  background: #5a2031;
+  color: #ffd2da;
+}
+#partyGames {
+  display: grid;
+  gap: 5px;
+}
+.partyGameRow,
+.partySound {
+  position: relative;
+  display: flex;
+  min-width: 0;
+}
+#partyView .partyVote {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  text-align: left;
+  font-size: 13px;
+  border: 1px solid transparent;
+  background: linear-gradient(
+      90deg,
+      var(--tint) var(--share, 0%),
+      transparent var(--share, 0%)
+    )
+    #ffffff0a;
+}
+.partyVote small {
+  font-size: 11px;
+}
+.partyVote .partyCount {
+  font-size: 14px;
+  color: var(--aqua);
+}
+#partyView .partyVote[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: white;
+}
+.partyVote[aria-disabled="true"] {
+  cursor: default;
+}
+#partyView .won .partyVote {
+  box-shadow: 0 0 0 1px var(--aqua);
+  color: var(--aqua);
+}
+.partyRemove {
+  flex: none;
+  padding: 6px;
+  opacity: 0.6;
+}
+.partyRemove:hover,
+.partyRemove:focus-visible {
+  opacity: 1;
+}
+#partyProposal {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+#partyGame {
+  min-width: 0;
+  margin: 0;
+  padding: 7px 10px;
+  font-size: 13px;
+  border-color: var(--line);
+}
+#partySounds {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  max-height: 210px;
+  overflow: auto;
+  margin-top: 8px;
+}
+.partySound [data-clip] {
+  flex: 1;
+  min-width: 0;
+  display: block;
+  padding: 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: 12px;
+  background: #ffffff0d;
+}
+.partySound [data-clip]:hover {
+  background: var(--tint);
+}
+.partySound [data-clip] img {
+  margin-right: 5px;
+  vertical-align: -3px;
+}
+.partySound .loading {
+  opacity: 0.6;
+}
+.partySound:has(.partyRemove:not([hidden])) [data-clip] {
+  padding-right: 26px;
+}
+.partySound .partyRemove {
+  position: absolute;
+  right: 1px;
+  top: 3px;
+}
+#partySounds.resting [data-clip] {
+  cursor: default;
+  color: var(--muted);
+}
+#partySoundState {
+  display: block;
+  min-height: 18px;
+  margin-top: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.partyCard label {
+  margin-top: 10px;
+  font-size: 12px;
+}
+.partyCard label span {
+  float: right;
+  color: var(--aqua);
+  font-variant-numeric: tabular-nums;
+}
+#partyVolume {
+  display: block;
+  height: 15px;
+  padding: 0;
+  margin: 6px 0 0;
+  accent-color: var(--aqua);
+}
+.partyStream {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 13px;
+}
+.partyStream b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.partyStream .avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+@container (min-width: 1050px) {
+  #partyBody {
+    grid-template-columns: minmax(0, 1fr) 600px;
+  }
+  #partyCards {
+    display: block;
+    columns: 2;
+    column-gap: 10px;
+  }
+  .partyCard {
+    break-inside: avoid;
+    margin-bottom: 10px;
+  }
+}
+@container (max-width: 640px) {
+  #partyBody {
+    grid-template-columns: minmax(0, 1fr) 232px;
+  }
+  #partyTop {
+    padding: 8px 12px;
+  }
+  #partyCards {
+    padding: 8px;
+  }
+  #partyChat {
+    padding: 4px 12px;
+  }
+  #partyCompose {
+    margin: 6px 10px 10px;
+  }
+}
+.evil #startParty img,
+.evil .partyRow.mine > img,
+.evil #partyCrumb img {
+  filter: brightness(0) invert(1);
+}
+.evil .partyCard {
+  background: #20151c;
+}
+.evil #partyText {
+  background: none;
+}
+.evil #partyActions button:not(#partyTalk),
+.evil .partyRowOf button:not([aria-pressed="true"]),
+.evil .partyStream button,
+.evil #partyPropose,
+.evil #partyCompose {
+  background: #35202a;
+}
+.evil #partyView .primary img {
+  filter: brightness(0) invert(1);
+}

@@ -1,3 +1,4 @@
+mod party;
 mod privacy;
 mod social;
 #[cfg(not(feature = "headless"))]
@@ -48,6 +49,7 @@ struct Room {
     log: File,
     posts: VecDeque<V>,
     title: String,
+    parties: party::Parties,
 }
 impl Room {
     fn publish(&self, m: V) {
@@ -63,6 +65,7 @@ impl Room {
         match field(&m, "type") {
             "profile" | "role" | "asset" | "theme" | "channel" | "delete" | "pin" | "edit"
             | "react" => self.social(uid, &m),
+            "party" => self.party(uid, &m),
             "media" => {
                 if let Some(p) = self.members.get(field(&m, "to")) {
                     // Reserve space for control messages under congestion.
@@ -87,6 +90,7 @@ impl Room {
                     .as_array()
                     .unwrap()
                     .contains(&json!(zone))
+                    && !self.parties.allows(uid, zone)
                 {
                     return;
                 }
@@ -237,6 +241,7 @@ async fn serve(
             json!({"type":"welcome","meta":r.meta,"id":uid,"title":r.title,"history":r.posts})
                 .to_string(),
         ))?;
+        tx.try_send(Arc::new(r.parties.summary().to_string()))?;
         r.members.insert(
             uid.clone(),
             Peer {
@@ -286,6 +291,7 @@ async fn serve(
     tokio::select! {_=output=>{},_=input=>{}}
     let mut r = room.lock().unwrap();
     r.members.remove(&uid);
+    r.leave_party(&uid, true);
     r.roster();
     Ok(())
 }
@@ -404,7 +410,9 @@ async fn main() -> Result<()> {
         posts,
         title: field(&r, "title").into(),
         members: HashMap::new(),
+        parties: party::Parties::new(),
     }));
+    let mut tick = tokio::time::interval(Duration::from_secs(1));
     let owner = id();
     let session_token = format!("{}{}", Uuid::new_v4().simple(), Uuid::new_v4().simple());
     let secret = field(&r, "secret").to_owned();
@@ -414,6 +422,7 @@ async fn main() -> Result<()> {
     );
     loop {
         tokio::select! {
+         _=tick.tick()=>room.lock().unwrap().party_tick(),
          line=stdin.next_line()=>{
           let Some(line)=line? else {break};
           let cmd:V=serde_json::from_str(&line)?;

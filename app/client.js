@@ -311,6 +311,7 @@ function tabs() {
   }
 }
 function select(key) {
+  partyMode.hide();
   clearReply();
   if ($("message").value) drafts.set(channel, $("message").value);
   else drafts.delete(channel);

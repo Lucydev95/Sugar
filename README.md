@@ -4,6 +4,20 @@ A self-hosted desktop chat app for small groups. The server is written in Rust u
 
 [Download Sugar 0.9.1](https://github.com/Lucydev95/Sugar/releases/tag/v0.9.1) · [Test results](TESTS.md)
 
+## Sugar Party Mode
+
+Click **Start party** in the sidebar to open a temporary space for a gaming session. Everyone on the server sees it and can join with one click. Hosts and guests both need a version with Party Mode.
+
+- **Voice and chat** are separate from the server's rooms. The start dialog and the **Join with my mic** switch decide whether joining turns on your microphone.
+- **Ready check** gives everyone 60 seconds to answer.
+- **Game vote** lets each member vote for every game they would play. The leader picks the winner, and ties are broken at random.
+- **Party sounds** play on each member's own device, outside the voice mix, with a volume control for yourself. Members can add up to 12 sounds of 500 KB and 30 seconds each.
+- **Streams** lists party members who are sharing a screen.
+
+A party closes when the last member leaves. If the last member loses their connection, it waits 60 seconds for them to return. The leader, the server owner and moderators can end it for everyone. Readers can join, talk, vote and play sounds, but cannot start parties, chat, or add games and sounds. A server can run 8 parties at once.
+
+The host keeps party chat, votes and sounds in memory only. They are never written to its disk.
+
 ## Window and tray controls in 0.9.1
 
 Drag the welcome artwork or an empty part of the room header to move Sugar. The top-right buttons minimize to tray, maximize or restore, and close to tray. X and minimize keep your room, microphone, camera and screen share running. Stop sharing or mute first if you want privacy.
@@ -221,6 +235,10 @@ On an isolated X11 desktop with ffprobe, Python 3 and libXtst, run `node gaming-
 
 The original app code is MIT licensed. Bundled dependencies carry their own notices. See app/LICENSE, the font and icon licenses, Rust-notices.txt and Electron's bundled license files.
 
+
+### Party tests
+
+Copy the native core into app first. Run `node party-test.js` for the host rules. In an isolated desktop session with Playwright, run `node party-ui-test.js` for three clients using voice, chat, votes and shared sounds. Test ports 47893 and 47894 must be free.
 
 ### Social tests
 
