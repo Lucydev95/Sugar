@@ -89,7 +89,11 @@ function mode(join) {
 $("create").onclick = () => mode(false);
 $("join").onclick = () => mode(true);
 async function saved() {
-  const servers = await api.list();
+  const { servers, unreadable } = await api.list();
+  if (unreadable)
+    notice(
+      "Some saved rooms could not be read. Their files were left in place.",
+    );
   $("saved").replaceChildren();
   if (servers.length) $("saved").append(el("h4", "Host again"));
   for (const r of servers)
@@ -114,7 +118,7 @@ let lastPassword,
   retryCount = 0,
   retryTimer;
 async function start(opts, retry = false) {
-  if ($("start").disabled) return;
+  if ($("start").disabled || installingLinux) return;
   const name = $("nickname").value.trim();
   if (!name) return notice("Enter your display name");
   if (opts.invite === "") return notice("Paste an invite");
@@ -157,6 +161,7 @@ function leave() {
   $("nickname").disabled = false;
   mode(joining);
   saved();
+  setTimeout(resumeLinuxUpdate, 1000);
 }
 $("exit").onclick = () => {
   if (!host) return leave();

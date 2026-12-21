@@ -173,16 +173,6 @@ function launchUpdate(
   if (platform === "win32") {
     cmd = file;
     args = ["/S", "/WAITPID=" + pid];
-  } else if (platform === "linux") {
-    const rpm = file.endsWith(".rpm"),
-      manager = rpm ? "/usr/bin/dnf" : "/usr/bin/apt-get";
-    if (fs.existsSync("/usr/bin/pkexec") && fs.existsSync(manager)) {
-      cmd = "/usr/bin/pkexec";
-      args = [manager, "install", "-y", file];
-    } else {
-      cmd = "/usr/bin/xdg-open";
-      args = [file];
-    }
   } else return false;
   const child = spawn(cmd, args, {
     detached: true,
@@ -193,7 +183,12 @@ function launchUpdate(
   child.unref();
   return true;
 }
-function install(handle, app, win) {
+function install(
+  handle,
+  app,
+  win,
+  applyLinux = require("./linux-install").installLinux,
+) {
   let pending = null,
     epoch = 0;
   handle("cancelUpdate", () => {
@@ -201,8 +196,29 @@ function install(handle, app, win) {
     pending = null;
   });
   app.once("will-quit", () => {
-    if (pending)
+    if (pending && process.platform === "win32")
       launchUpdate(pending.dest, pending.item, process.platform, process.pid);
+  });
+  handle("installLinux", async (version) => {
+    if (
+      process.platform !== "linux" ||
+      busy ||
+      !pending ||
+      pending.item.v !== version
+    )
+      return "unavailable";
+    if (win && !win.isVisible()) return "hidden";
+    const { dest, item } = pending;
+    if (!verified(dest, item)) {
+      pending = null;
+      return "invalid";
+    }
+    busy = true;
+    try {
+      return await applyLinux(dest, item, app);
+    } finally {
+      busy = false;
+    }
   });
   handle("stageUpdate", async (version) => {
     if (busy || !asset || version !== asset.v) return false;

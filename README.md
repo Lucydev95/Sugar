@@ -8,7 +8,7 @@ A self-hosted desktop chat app for small groups. The server is written in Rust u
 
 Drag the welcome artwork or an empty part of the room header to move Sugar. The top-right buttons minimize to tray, maximize or restore, and close to tray. X and minimize keep your room, microphone, camera and screen share running. Stop sharing or mute first if you want privacy.
 
-- Open the Sugar tray icon or select **Show Sugar**. On Windows, check the hidden icons near the clock. On Linux, tray visibility depends on the desktop and its extensions. You can also launch Sugar again to restore the existing window.
+- Open the Sugar tray icon or select **Show Sugar**. On Windows, check the hidden icons near the clock. On Linux, tray visibility depends on the desktop and its extensions. You can also launch Sugar again to restore the existing window. If the window is off screen on Windows, open **Restore Sugar** from the Start menu.
 - To shut down or install a pending update, choose **Quit Sugar** from the tray, right-click X and choose **Quit Sugar**, or press **Ctrl+Q** while Sugar is focused. Quitting disconnects calls and stops local hosting.
 
 ## Server inbox in 0.9.0
@@ -63,9 +63,14 @@ Stop hosting, then choose **Privacy & backups → Back up** for a saved server. 
 
 ### Automatic desktop updates
 
-Sugar uses the latest stable GitHub Release from [Lucydev95/Sugar](https://github.com/Lucydev95/Sugar/releases/latest). Pushing a commit by itself will not update clients. Install 0.8.0 manually once. In **Settings → Network & updates**, enable the three options for checks, downloads and installation on quit. New profiles start with all three on. Existing profiles with saved 0.7 download settings need to opt into installation.
+Sugar uses the latest stable GitHub Release from [Lucydev95/Sugar](https://github.com/Lucydev95/Sugar/releases/latest). Pushing a commit by itself will not update clients. Install 0.8.0 manually once. In **Settings → Network & updates**, enable the three options for checks, downloads and automatic installation. New profiles start with all three on. Existing profiles with saved 0.7 download settings need to opt into installation.
 
-Sugar checks at launch and every six hours. It chooses the correct Windows x64, Debian or Fedora/Nobara installer, checks its size and SHA-256 digest against GitHub metadata, stages it locally and verifies it again before installation. Click the pending update badge to postpone it until the next check. Stopping a room alone never triggers installation. Quit Sugar to install, then reopen after installation finishes. Windows setup waits for the application process. Linux requests package installation via the system authorization prompt when available or opens the package handler. Administrator approval or manual installation may be necessary. A failed or cancelled installation leaves the current version available for a later retry.
+Sugar checks at launch and every six hours. It chooses the correct Windows x64, Debian or Fedora/Nobara installer, checks its size and SHA-256 digest against GitHub metadata, stages it locally and verifies it again before installation.
+
+- **Windows** installs when you quit Sugar. Reopen it after setup finishes. Click the pending update badge to postpone it until the next check.
+- **Linux** installs while Sugar is open and then restarts it. Automatic installation waits until you leave the room and the window is visible. Approve the system prompt, which needs pkexec and DNF or APT. To update sooner, choose **Install and restart** in **Network & updates**. Choose **Download only** to install the package yourself.
+
+A failed or cancelled installation leaves the current version available for a later retry.
 
 These installers are unsigned. The checks depend on GitHub and repository security. They do not independently authenticate an author or protect against a compromised publisher. Only install releases you trust.
 
@@ -112,7 +117,7 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 
 - Click **Stats** in a room to inspect connection type, round-trip time, incoming RTP loss, peer bandwidth, encoder, viewer playback and dropped frames. The connection grade is an estimate based on latency and loss. Round-trip time excludes capture and rendering. RTP loss excludes data channel traffic. GPU and encoder use appear where NVIDIA SMI or Linux DRM can report them.
 - Choose **Settings → Screen sharing** to set a 120 fps target. Full HD at 60 fps remains the default. The direct WebCodecs path can lower its bitrate when the send queue grows, then recover up to the configured target. Other paths use WebRTC congestion control or the selected FFmpeg driver settings. Windows requests Chromium’s native Windows Graphics Capture paths. The operating system and Chromium decide which capture backend runs. NVENC accepts I420 frames directly when available.
-- **Network & updates** controls automatic GitHub checks, downloads and installation on quit. See Automatic desktop updates above.
+- **Network & updates** controls automatic GitHub checks, downloads and installation. See Automatic desktop updates above.
 - A disconnected guest retries a previously joined server up to six times. Close the retry dialog to cancel. Voice and screen sharing remain off after reconnecting.
 
 ## Install
@@ -206,7 +211,7 @@ To package the same Linux build for Nobara, install rpmbuild and run `bash build
 
 The fetch script downloads both Electron archives and checks them against the release checksums. Packages appear under ../output. To run locally after building the Linux core, use `linux/electron app` on a desktop with Chromium sandbox support. No runtime npm install is required.
 
-The source archive includes the FFmpeg 7.1.2 source and encoder header and dispatcher sources for rebuilding the Windows helper. Run `node hardware-test.js` and `node matrix-test.js` to check selection and profile settings. For protocol tests run `node core-test.js`. Run `node codec-test.js` for codec preference and bitrate checks with simulated capability data. For the two-window smoke test install `playwright@1.66.1` with npm and run `node test.js` in an isolated Linux test desktop. The test uses simulated devices, separate profiles and a sandbox-disabled Electron test process. Production launchers use the default sandbox. Use `node upgrade-test.js` to check profile compatibility under Linux, or `node pictures.js` to generate UI screenshots with sample users and messages. Test ports 47820, 47837 and 47839 must be free.
+The source archive includes the FFmpeg 7.1.2 source and encoder header and dispatcher sources for rebuilding the Windows helper. Run `node linux-install-test.js` to check in-app Linux updates with a simulated package manager. Run `node hardware-test.js` and `node matrix-test.js` to check selection and profile settings. For protocol tests run `node core-test.js`. Run `node codec-test.js` for codec preference and bitrate checks with simulated capability data. For the two-window smoke test install `playwright@1.66.1` with npm and run `node test.js` in an isolated Linux test desktop. The test uses simulated devices, separate profiles and a sandbox-disabled Electron test process. Production launchers use the default sandbox. Use `node upgrade-test.js` to check profile compatibility under Linux, or `node pictures.js` to generate UI screenshots with sample users and messages. Test ports 47820, 47837 and 47839 must be free.
 
 Run `node playback-test.js` in the same isolated test desktop for the sustained playback check. The test verifies viewer opt-in, measures frames submitted for presentation on the viewer, and checks stop and resume. Exit status 2 means at least one sample fell below 1080p60.
 

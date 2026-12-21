@@ -14,6 +14,7 @@ contextBridge.exposeInMainWorld("bridge", {
       "version",
       "installerFormat",
       "stageUpdate",
+      "installLinux",
       "cancelUpdate",
       "archive",
       "internetInvite",

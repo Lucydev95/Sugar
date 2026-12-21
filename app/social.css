@@ -550,7 +550,12 @@ article.mentioned {box-shadow:inset 3px 0 var(--aqua);background:color-mix(in sr
   app-region: drag;
 }
 #home { padding-top: 40px }
-#room header, #home .hero { app-region: drag }
+/* Electron can hit-test a drag region behind a fixed button before the
+   renderer receives the click. Never extend drag regions under the controls. */
+#room nav header, #room main header > .grow, #room main header > b,
+#home .hero { app-region: drag }
+#room main header > .grow { align-self: stretch }
+#room aside header { app-region: no-drag }
 #room header button, #room header input, #home .hero button,
 #windowControls, #windowControls button { app-region: no-drag }
 #windowControls {

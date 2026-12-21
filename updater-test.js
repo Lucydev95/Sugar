@@ -33,14 +33,15 @@ const release = {
     let starts = 0;
     const spawn = (cmd, args) => {
       starts++;
-      if (platform === "win32") assert.deepEqual(args, ["/S", "/WAITPID=123"]);
-      else assert.equal(args.at(-1), file);
+      assert.deepEqual(args, ["/S", "/WAITPID=123"]);
       return { on() {}, unref() {} };
     };
-    assert(launchUpdate(file, item, platform, 123, spawn));
+    // Linux installs in the app, through linux-install.js, not on quit.
+    const onQuit = platform === "win32";
+    assert.equal(launchUpdate(file, item, platform, 123, spawn), onQuit);
     fs.writeFileSync(file, Buffer.alloc(body.length));
     assert(!launchUpdate(file, item, platform, 123, spawn));
-    assert.equal(starts, 1);
+    assert.equal(starts, onQuit ? 1 : 0);
   }
   const app = Object.assign(new EventEmitter(), {
     getVersion: () => "0.8.0",
@@ -91,7 +92,8 @@ const release = {
   assert.equal(fetched, 1);
   assert.equal(launches, 0);
   app.emit("will-quit");
-  assert.equal(launches, 1);
+  // Only Windows installs on quit. Linux waits for an in-app install.
+  assert.equal(launches, process.platform === "win32" ? 1 : 0);
   console.log(
     "Release filter, GitHub origin, verified cache, tamper rejection, defer, cancel and quit passed",
   );
