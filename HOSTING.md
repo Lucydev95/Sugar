@@ -1,4 +1,4 @@
-# Sugar 0.8.2 server for Linux x64
+# Sugar 0.9.0 server for Linux x64
 
 The standalone archive includes a Rust room server, the Rust Iroh helper, a Node.js service wrapper, Dockerfile and Compose configuration. No desktop, phone number, account or telemetry service is required. This is a preview for trusted groups. Keep room files and invitations private.
 
@@ -7,9 +7,9 @@ The standalone archive includes a Rust room server, the Rust Iroh helper, a Node
 Install Docker Engine and Compose, download the **server-linux-x64.tar.gz** release asset and SHA256SUMS.txt, and verify the download. Run the following in a dedicated directory.
 
 ```sh
-grep 'Sugar-0.8.2-server-linux-x64.tar.gz$' SHA256SUMS.txt | sha256sum -c
+grep 'Sugar-0.9.0-server-linux-x64.tar.gz$' SHA256SUMS.txt | sha256sum -c
 mkdir sugar-host
-tar -xzf Sugar-0.8.2-server-linux-x64.tar.gz -C sugar-host
+tar -xzf Sugar-0.9.0-server-linux-x64.tar.gz -C sugar-host
 cd sugar-host
 docker compose up --build -d
 docker compose logs sugar

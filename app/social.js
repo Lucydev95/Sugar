@@ -26,6 +26,7 @@ function portrait(u) {
   return a;
 }
 function resetSocial() {
+  resetInbox();
   meta = socialDefaults();
   chatWith = null;
   book = {};
@@ -240,6 +241,8 @@ function openPerson(id) {
       el("p", u.status || "Online"),
       el("small", roleOf(id) + " · " + id.slice(0, 8)),
     );
+    if (roleOf(me) !== "Reader")
+      button(root, "Mention in #" + channel, () => insertMention(u.name));
     const peer = peers.get(id);
     if (peer) {
       const mixer = group(root, "localMixer");

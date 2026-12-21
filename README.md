@@ -1,8 +1,16 @@
-# -Sugar- 0.8.2
+# -Sugar- 0.9.0
 
 A self-hosted desktop chat app for small groups. The server is written in Rust using Tokio and rustls. The desktop interface runs in Electron 45.8.2 with JavaScript and Chromium WebRTC. No subscription, account, central room directory or paid feature gates.
 
-[Download version 0.8.2](https://github.com/Lucydev95/Sugar/releases/tag/v0.8.2) · [Test results](TESTS.md)
+[Download Sugar 0.9.0](https://github.com/Lucydev95/Sugar/releases/tag/v0.9.0) · [Test results](TESTS.md)
+
+## Server inbox in 0.9.0
+
+Open **Inbox** in the sidebar or press **Ctrl+K**. Search messages, names and #channels in the text history already loaded on this device. Choose **Unread**, **Mentions** or **Pinned**, then click a result to jump to the message. Private chats are excluded. Search works locally without uploading queries.
+
+- **Mentions** use display names. Right-click a member and choose **Mention in #channel** or type @ followed by their name. People sharing a display name can see the same mention. This highlights messages inside Sugar without sending OS notifications.
+- **Unread** tracks new posts in other text channels during this connection. An @ badge indicates a mention. Opening a channel takes you to the first unread post and marks the channel read. Choosing an inbox result jumps directly to that post. **Mark all read** clears all channel counts.
+- **Drafts** keep unsent text while switching channels. Reply targets clear when switching. Disconnecting or reconnecting clears drafts and unread state. No drafts are written to chat history.
 
 ## Voice changes in 0.8.2
 
@@ -52,7 +60,7 @@ Sugar uses the latest stable GitHub Release from [Lucydev95/Sugar](https://githu
 
 Sugar checks at launch and every six hours. It chooses the correct Windows x64, Debian or Fedora/Nobara installer, checks its size and SHA-256 digest against GitHub metadata, stages it locally and verifies it again before installation. Click the pending update badge to postpone it until the next check. Stopping a room alone never triggers installation. Quit Sugar to install, then reopen after installation finishes. Windows setup waits for the application process. Linux requests package installation via the system authorization prompt when available or opens the package handler. Administrator approval or manual installation may be necessary. A failed or cancelled installation leaves the current version available for a later retry.
 
-These preview installers are unsigned. The checks depend on GitHub and repository security. They do not independently authenticate an author or protect against a compromised publisher. Only install releases you trust.
+These installers are unsigned. The checks depend on GitHub and repository security. They do not independently authenticate an author or protect against a compromised publisher. Only install releases you trust.
 
 ## Social features in 0.7.0
 
@@ -102,9 +110,9 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 
 ## Install
 
-- **Windows 10 or 11 x64** — Run `Sugar-0.8.2-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
-- **Nobara or Fedora x86-64** — Save `sugar-chat-0.8.2-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.8.2-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
-- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.8.2-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
+- **Windows 10 or 11 x64** — Run `Sugar-0.9.0-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
+- **Nobara or Fedora x86-64** — Save `sugar-chat-0.9.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.9.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
+- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.9.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
 
 If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses an existing Rally profile containing a rooms directory and accepts old rally:// invites. Internet invites use HTTPS, direct invites use sugar://. Update both sides for the new screen sharing protocol. The old app can remain installed separately.
 

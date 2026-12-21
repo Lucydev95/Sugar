@@ -48,8 +48,7 @@ let joining = false,
   users = [],
   posts = [],
   seen = new Set(),
-  channel = "general",
-  unread = Object.create(null);
+  channel = "general";
 const peers = new Map(),
   channels = ["general", "gaming", "off-topic"];
 $("nickname").value = localStorage.rallyName || "";
@@ -271,20 +270,31 @@ function roster() {
 }
 function tabs() {
   $("channels").replaceChildren();
+  const { counts, tags } = updateInbox();
   for (const key of channels) {
     const b = button(
       $("channels"),
-      key + (unread[key] ? "  • " + unread[key] : ""),
+      key +
+        (counts.has(key)
+          ? (tags.has(key) ? "  @ " : "  • ") + counts.get(key)
+          : ""),
       () => select(key),
       "hash",
     );
     if (channel === key) b.className = "selected";
+    else if (drafts.has(key)) b.append(el("small", "Draft", "draftLabel"));
+    if (tags.has(key)) b.classList.add("tagged");
   }
 }
 function select(key) {
   clearReply();
+  if ($("message").value) drafts.set(channel, $("message").value);
+  else drafts.delete(channel);
   channel = key;
-  unread[key] = 0;
+  const fresh = posts.filter(
+    (m) => m.channel === key && pendingPosts.has(keyOf(m)),
+  );
+  for (const m of fresh) pendingPosts.delete(keyOf(m));
   tabs();
   $("channel").textContent = key;
   $("search").value = "";
@@ -296,9 +306,11 @@ function select(key) {
       "off-topic": "Anything else on your mind?",
     }[key] || "A custom channel for this server.";
   $("message").placeholder = "Message #" + key;
-  $("message").value = "";
+  $("message").value = drafts.get(key) || "";
+  drafts.delete(key);
   render();
   $("message").focus();
+  if (fresh.length) jump(keyOf(fresh[0]));
 }
 function draw(m) {
   m = { ...m, text: visibleText(m) };
@@ -331,6 +343,7 @@ function draw(m) {
       e.preventDefault();
       if (member(m.from)) openPerson(m.from);
     };
+  if (mentionsMe(m)) a.classList.add("mentioned");
   decorate(a, d, m);
   d.firstElementChild.style.color = face.style.backgroundColor || "var(--aqua)";
   a.append(face, d);
@@ -357,13 +370,14 @@ function add(m) {
   seen.add(keyOf(m));
   posts.push(m);
   if (m.channel !== channel) {
-    unread[m.channel] = (unread[m.channel] || 0) + 1;
+    if (m.from !== me) pendingPosts.add(keyOf(m));
     tabs();
     return;
   }
   const f = $("feed"),
     scroll =
       f.scrollHeight - f.scrollTop - f.clientHeight < 100 || m.from === me;
+  if ($("inboxResults") && $("modal").open) listInbox();
   draw(m);
   if (scroll) bottom();
 }
@@ -464,7 +478,6 @@ api.listen((m) => {
     initSocial(m.meta);
     posts = m.history;
     seen = new Set(posts.map(keyOf));
-    unread = Object.create(null);
     users = [];
     $("server").textContent = m.title;
     $("room").hidden = false;
@@ -493,8 +506,11 @@ api.listen((m) => {
     updateMedia();
   }
   if (m.type === "social") {
+    for (const key of pendingPosts)
+      if (m.meta.changes[key]?.deleted) pendingPosts.delete(key);
     applyMeta(m.meta);
     posts = posts.filter((p) => !meta.changes[keyOf(p)]?.deleted);
+    if ($("inboxResults") && $("modal").open) listInbox();
     if (replyKey && meta.changes[replyKey]?.deleted) clearReply();
     roster();
     render(true);

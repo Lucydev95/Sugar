@@ -1,3 +1,15 @@
+# Sugar 0.9.0 release checks
+
+- Two Electron clients on Linux passed inbox search, exact display-name mentions, HTML displayed as text, edits and deletion while searching, pinned results, channel navigation, draft restoration, mark all read and clearing on disconnect. The extracted DEB and RPM passed inbox tests with separate clients.
+- Voice cutoff, room controls, theme, appearance, minimum width, social features, roles, encrypted history, backups, transfers, headless server, invitation, TLS and update checks passed.
+- A capture test originally assumed an RTP video sender even in Auto mode. The test now explicitly selects WebRTC to inspect its sender parameters. Game-window selection, virtual input audio, fullscreen, cleanup and 1080p monitor playback passed under X11 with virtual audio. No change to the streaming engine or high-refresh performance claim.
+- Installer payloads were extracted and compared against staging on Linux. RPM digests passed. After extraction finished, the packaged RPM selected RPM for both automatic and manual updates with a simulated 0.9.1 listing DEB first.
+- The [Windows run](https://github.com/Lucydev95/Sugar/actions/runs/50842247824) verified the installer hash, current-user installation, protocol registration, internet invites, inbox, room controls, voice cutoff, private messages, social features, two-way audio and screen playback. The installer waited for the app to close. The interactive wizard created the requested shortcut and respected the launch opt-out.
+- The [Linux run](https://github.com/Lucydev95/Sugar/actions/runs/50842424512) passed the packaged inbox, voice, privacy, room, social and fallback media checks. The extracted headless server passed password, private invite, refresh and shutdown checks.
+- Short 1920 × 1080 fallback playback samples on virtual runners measured 19.0 FPS with 108 drops on Windows and 56.4 FPS with 37 drops on Linux. The tests check delivery and playback. Sustained 60 FPS, high-refresh gaming hardware and physical Nobara machines remain unverified. Installers are unsigned.
+
+---
+
 # Sugar 0.8.2 release checks
 
 - The [Linux release run](https://github.com/Lucydev95/Sugar/actions/runs/50783414343) passed the new voice checks on the desktop package via internet invites. Privacy, social controls, voice room separation, two-way audio and screen sharing over the fallback route also passed. The virtual viewer presented 45.1 FPS at 1920 × 1080 with 149 drops in a short sample.

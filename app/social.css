@@ -528,3 +528,15 @@ nav #people .voiceRoom {
   margin-left: auto;
   white-space: nowrap;
 }
+
+#inbox { width:100%;margin-top:5px }
+#inboxCount { background:var(--aqua);color:#07141e;border-radius:20px;padding:1px 7px;margin-left:auto }
+#channels .tagged,.draftLabel {color:var(--aqua)}
+.draftLabel {margin-left:auto;font-size:11px}
+article.mentioned {box-shadow:inset 3px 0 var(--aqua);background:color-mix(in srgb,var(--aqua) 9%,transparent)}
+#inboxQuery {width:100%}
+.inboxFilters {display:flex;gap:12px;margin:12px 0}
+.inboxFilters select {flex:1}
+#inboxResults {display:grid;gap:7px;max-height:48vh;overflow:auto}
+#inboxResults .inboxResult {display:grid;text-align:left;justify-content:stretch;gap:5px;white-space:normal;overflow-wrap:anywhere;padding:12px}
+.inboxResult small {color:var(--aqua)}

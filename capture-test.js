@@ -64,6 +64,8 @@ async function open(i) {
   assert((await a.innerText("[title='Orbit Run']")).includes("Detected game"));
   await a.fill(".find input", "Orbit");
   await a.click("[title='Orbit Run']");
+  // This assertion inspects RTP sender limits. Auto can use a separate encoded video channel.
+  await a.selectOption("#encoder", "webrtc");
   await a.selectOption("#size", "720");
   await a.selectOption("#fps", "15");
   await a.selectOption("#priority", "motion");

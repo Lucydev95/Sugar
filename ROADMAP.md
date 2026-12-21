@@ -18,6 +18,10 @@ Friends and private messages, profile pictures and banners, custom status, GIF s
 
 No required phone or email, local identities, end-to-end encrypted direct messages, optional encrypted history, server passwords, expiring invitations, backup and restore, host migration, headless Linux server, Docker, VPS deployment, no ads or telemetry.
 
+## 0.9 — Chat
+
+Server-wide search within loaded text history, an inbox with unread messages, mentions and pins, jumps to matching posts, and per-channel drafts for the current connection.
+
 ## Longer-term design and engineering
 
 Keep blue and turquoise. Explore glass panels, animated speaking indicators, smooth transitions, accent colors, compact and spacious layouts, animated avatars, themes, opacity and gaming mode. Benchmark more Rust components, QUIC and WebRTC, Opus, native hardware encoding, Windows Graphics Capture and DXGI, PipeWire and DMA-BUF, SQLite and a Tauri or native desktop interface.
