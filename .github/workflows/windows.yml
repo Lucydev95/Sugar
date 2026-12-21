@@ -1,0 +1,151 @@
+name: Test Windows setup and startup
+on:
+  push:
+    branches: [stage-sugar-0.9.2]
+    paths: ['.github/workflows/windows.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify setup
+        shell: bash
+        run: |
+          cat Sugar-0.9.2-Setup-x64.exe.part* > setup.exe
+          echo '9c873ac75f4d8ba09f6b14f21ddc26911c06cf81f0546ecf3ceaaee51f469418  setup.exe' | sha256sum --check
+      - name: Install for current user, check encoder and launch
+        shell: pwsh
+        run: |
+          $setup = Start-Process .\setup.exe -ArgumentList '/S' -Wait -PassThru
+          if ($setup.ExitCode -ne 0) { throw 'Setup failed' }
+          $dir = "$env:LOCALAPPDATA\Programs\-Sugar-"
+          $cmd = (Get-Item 'HKCU:\Software\Classes\sugar\shell\open\command').GetValue('')
+          if ($cmd -ne ('"' + $dir + '\-Sugar-.exe" -- "%1"')) { throw 'Wrong protocol' }
+          Copy-Item "$dir\resources\app\sugar-link.exe" .\app\
+          Copy-Item "$dir\resources\app\rally-core.exe" .\app\ -Force
+          node internet-test.js
+          if ($LASTEXITCODE -ne 0) {throw 'Internet invite failed'}
+          $metadata = Get-Content -Raw "$dir\resources\app\package.json" | ConvertFrom-Json
+          if ($metadata.version -ne "0.9.2") { throw 'Wrong version' }
+          $helper = Start-Process "$dir\resources\app\sugar-audio.exe" -ArgumentList "0" -Wait -PassThru
+          if ($helper.ExitCode -ne 2) { throw 'Invalid window should fail closed' }
+          $key = Start-Process "$dir\resources\app\rally-core.exe" -ArgumentList "--talk","8" -PassThru
+          Start-Sleep 1
+          if ($key.HasExited) { throw 'Talk helper exited early' }
+          $key.Kill()
+          $encoders = & "$dir\resources\app\sugar-encoder.exe" -hide_banner -encoders
+          foreach ($encoder in 'av1_nvenc','h264_nvenc','av1_amf','h264_amf','av1_qsv','h264_qsv') {
+            if (!($encoders -match $encoder)) { throw "Missing $encoder" }
+          }
+          npm install --ignore-scripts --no-audit playwright@1.66.1
+          if ($LASTEXITCODE -ne 0) {throw 'Test dependencies failed'}
+          $env:EXE = "$dir\-Sugar-.exe"
+          $env:INTERNET = "1"
+          $env:MOTION = "1"
+          node desktop-test.js
+          if ($LASTEXITCODE -ne 0) {throw "Tray checks failed"}
+          node inbox-test.js
+          if ($LASTEXITCODE -ne 0) {throw "Inbox checks failed"}
+          node voice-test.js
+          if ($LASTEXITCODE -ne 0) {throw 'Voice cutoff failed'}
+          node rooms-test.js
+          if ($LASTEXITCODE -ne 0) {throw 'Room controls failed'}
+          node private-ui-test.js
+          if ($LASTEXITCODE -ne 0) {throw 'Windows privacy test failed'}
+          node social-test.js
+          if ($LASTEXITCODE -ne 0) {throw 'Windows social test failed'}
+          node media-route-test.js
+          if ($LASTEXITCODE -ne 0) {throw 'Windows fallback test failed'}
+          $link = Join-Path ([Environment]::GetFolderPath("Desktop")) "-Sugar-.lnk"
+          if (!(Test-Path $link)) { throw 'Missing shortcut' }
+          Remove-Item -LiteralPath $link
+          node exit-test.js
+          if ($LASTEXITCODE -ne 0) {throw "Exit and upgrade test failed"}
+          if (Test-Path $link) { throw 'Silent update recreated shortcut' }
+          Add-Type -AssemblyName UIAutomationClient
+          Add-Type -AssemblyName UIAutomationTypes
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class WizardButtons {
+           [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr w,ref Point p);
+           [DllImport("user32.dll")] static extern bool SetCursorPos(int x,int y);
+           [DllImport("user32.dll")] static extern void mouse_event(int flags,int x,int y,int data,int extra);
+           public struct Point {public int x,y;}
+           public static void Click(IntPtr hwnd,int x,int y) {
+             var point = new Point{x=x,y=y};
+             ClientToScreen(hwnd,ref point);
+             SetCursorPos(point.x,point.y);
+             System.Threading.Thread.Sleep(300);
+             mouse_event(2,0,0,0,0);
+             System.Threading.Thread.Sleep(150);
+             mouse_event(4,0,0,0,0);
+           }
+           public delegate bool Callback(IntPtr hwnd,IntPtr data);
+           [DllImport("user32.dll")] static extern bool EnumChildWindows(IntPtr parent,Callback fn,IntPtr data);
+           [DllImport("user32.dll")] static extern int GetClassName(IntPtr hwnd,System.Text.StringBuilder name,int n);
+           [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr hwnd,int msg,IntPtr wp,IntPtr lp);
+           public static IntPtr Tree(IntPtr parent){
+             IntPtr tree=IntPtr.Zero;
+             EnumChildWindows(parent,(w,d)=>{var name=new System.Text.StringBuilder(100);GetClassName(w,name,100);if(name.ToString()=="SysTreeView32")tree=w;return true;},IntPtr.Zero);
+             return tree;
+           }
+           [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr hwnd,int id);
+           [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hwnd, int msg, IntPtr wp, IntPtr lp);
+          }
+          '@
+          $wizard = Start-Process .\setup.exe -PassThru
+          function Find-WizardControl($pattern) {
+            for ($n=0; $n -lt 100; $n++) {
+              Start-Sleep -Milliseconds 400
+              $wizard.Refresh()
+              if ($wizard.HasExited) {throw 'Wizard closed early'}
+              if ($wizard.MainWindowHandle -eq [IntPtr]::Zero) {continue}
+              $root = [System.Windows.Automation.AutomationElement]::FromHandle($wizard.MainWindowHandle)
+              $all=$root.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
+              if ($n -in 3,15) {Write-Host ($all.Current.Name -join " | ")}
+              foreach($element in $all) {
+                if ($element.Current.Name -match $pattern -and $element.Current.IsEnabled -and !$element.Current.IsOffscreen) {return $element}
+              }
+            }
+            throw "Could not find $pattern"
+          }
+          function Press-WizardButton($pattern) {
+            $button = Find-WizardControl $pattern
+            Write-Host "Pressing $pattern"
+            $next = [WizardButtons]::GetDlgItem($wizard.MainWindowHandle,1)
+            if (![WizardButtons]::PostMessage($next,245,0,0)) {throw 'Button not found'}
+          }
+          Press-WizardButton '^Next'
+          $null = Find-WizardControl '^Install$'
+          $tree=[WizardButtons]::Tree($wizard.MainWindowHandle)
+          if ($tree -eq [IntPtr]::Zero) {throw 'No components tree'}
+          $first=[WizardButtons]::SendMessage($tree,0x110A,0,0)
+          $shortcut=[WizardButtons]::SendMessage($tree,0x110A,1,$first)
+          if ($shortcut -eq [IntPtr]::Zero) {throw 'No shortcut option'}
+          [WizardButtons]::SendMessage($tree,0x110B,9,$shortcut)
+          $height = [int][WizardButtons]::SendMessage($tree,0x111C,0,0)
+          $pos = (([int]($height * 1.5)) -shl 16) + 10
+          Write-Host "Clicking checkbox at 10 and $($height*1.5)"
+          [WizardButtons]::Click($tree,9,($height*1.5))
+          Start-Sleep -Milliseconds 500
+          $root=[System.Windows.Automation.AutomationElement]::FromHandle($wizard.MainWindowHandle)
+          $all=$root.FindAll([System.Windows.Automation.TreeScope]::Descendants,[System.Windows.Automation.Condition]::TrueCondition)
+          Write-Host ($all.Current.Name -join " | ")
+          Press-WizardButton '^Install$'
+          $launch = Find-WizardControl '^Launch -Sugar-'
+          $checkbox=[IntPtr]$launch.Current.NativeWindowHandle
+          if ($checkbox -eq [IntPtr]::Zero) {throw 'No launch checkbox'}
+          if ([WizardButtons]::SendMessage($checkbox,240,0,0) -eq [IntPtr]1) { [WizardButtons]::SendMessage($checkbox,245,0,0) }
+          Press-WizardButton '^Finish$'
+          if (!$wizard.WaitForExit(30000)) {throw 'No exit'}
+          Write-Host "Exit code $($wizard.ExitCode) shortcut $(Test-Path $link)"
+          if ($wizard.ExitCode -ne 0 -or !(Test-Path $link)) {throw 'Interactive reinstall failed'}
+          Start-Sleep 2
+          if (Get-Process -Name '-Sugar-' -ErrorAction SilentlyContinue) {throw 'Unexpected auto launch'}
+          Write-Host 'Wizard shortcut and launch opt-out passed'
