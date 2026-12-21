@@ -75,7 +75,7 @@ function drawRooms() {
         if ($("voice").disabled || active) return;
         $("zone").value = name;
         if (mic) $("zone").onchange();
-        else $("voice").click();
+        else joinVoice();
       },
       "volume-2",
     );
@@ -88,6 +88,7 @@ function drawRooms() {
       const row = button(root, "", () => openPerson(u.id));
       row.className = "roomMember";
       row.dataset.speaker = u.id;
+      row.classList.toggle("cutOff", !!peers.get(u.id)?.cutOff);
       row.append(portrait(u), el("span", u.name));
       row.oncontextmenu = (e) => {
         e.preventDefault();
@@ -246,6 +247,15 @@ function openPerson(id) {
       slider(mixer, "level", "Voice volume", 100, peer, () => peer.levels());
       slider(mixer, "streamLevel", "Stream volume", 100, peer, () =>
         peer.levels(),
+      );
+      slider(mixer, "shoutLimit", "Loud voice cutoff", 100, peer, () =>
+        peer.levels(),
+      );
+      mixer.append(
+        el(
+          "small",
+          "Only affects what you hear from this person. Lower to block quieter peaks. Set to 0 to disable.",
+        ),
       );
       const mute = toggle(mixer, "localMute", "Mute participant", peer);
       mute.addEventListener("change", () => peer.levels());

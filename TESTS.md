@@ -1,3 +1,17 @@
+# Sugar 0.8.2 release checks
+
+- The [Linux release run](https://github.com/Lucydev95/Sugar/actions/runs/50783414343) passed the new voice checks on the desktop package via internet invites. Privacy, social controls, voice room separation, two-way audio and screen sharing over the fallback route also passed. The virtual viewer presented 45.1 FPS at 1920 × 1080 with 149 drops in a short sample.
+- The two-client test joined by room name and verified Leave voice only appeared while connected. A generated 440 Hz tone passed through the sender's mic chain and WebRTC into the receiver's cutoff. We raised and lowered it across each threshold separately, measured the signal after the receiving filter, and verified recovery, manual mute, teardown and rejoining.
+- Audio processor tests covered positive and negative peaks, equality at the threshold, a single-sample spike at the end of a stereo block, repeated peaks, independent participants, quiet time, fade-in, bypass and shutdown at 44.1, 48 and 96 kHz.
+- Virtual Linux device tests passed live mic and output switching, input meters, persisted settings, per-person volume, transmitted audio, mute, deafen and push-to-talk. Server, TLS, deletion, permission, file transfer, privacy, backup, invitation, update and source-selection regression tests passed. The extracted server and a Docker container accepted test connections.
+- Extracted Windows, DEB and RPM packages matched their intended contents. In the RPM build, manual and automatic update checks chose the RPM even with a DEB listed first in a simulated newer release. The RPM also passed the two-client voice test. Cold and warm invite handling passed on Linux.
+- The appearance test initially checked the preview too early. After replacing a fixed delay with a wait for the dialog to close, appearance, persistence, reset, cancellation and speaking indicators passed.
+- The [Windows release run](https://github.com/Lucydev95/Sugar/actions/runs/50783762702) passed the same voice checks, invitation, privacy, room and social tests. Screen sharing showed the live indicator and presented 48.4 FPS at 1920 × 1080 with 61 drops. Setup waited for application exit and completed. The interactive wizard created the requested shortcut and respected the launch opt-out.
+
+These tests used virtual machines, virtual devices and generated audio. They did not measure headset loudness, test physical Nobara gaming hardware or complete an automatic upgrade from an older installed version. Digital peak detection cannot guarantee hearing safety. Frame rates vary by hardware and network. Installers are unsigned.
+
+---
+
 ## 0.8.1 RPM revision 2
 
 - `node linux-update-test.js` covers package markers, distro IDs and families, legacy identification files, unknown systems, missing formats and numeric RPM revision ordering. Existing platform and updater tests also passed.

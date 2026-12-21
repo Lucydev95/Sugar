@@ -61,7 +61,7 @@ async function open(i) {
   );
   const overlay = apps[0].windows().find((w) => w !== a);
   await overlay.waitForSelector("div");
-  await a.click("#voice");
+  await a.click('[data-room="Lounge"]');
   await a.waitForFunction(() => mic);
   await a.click("#options");
   await a.selectOption("#mode", "Hold");

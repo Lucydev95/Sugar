@@ -106,7 +106,7 @@ const fs = require("node:fs"),
   await close(a);
   for (const p of [a, b]) {
     await click(p, "squad");
-    await p.click("#voice");
+    await p.click('[data-room="Lounge"]');
     await p.waitForFunction(() => !!mic);
   }
   await b.click('[data-room="Raid"]');

@@ -2,6 +2,7 @@
 let mic = null,
   display = null,
   context,
+  micGuard,
   mix,
   reportTimer,
   muted = false;
@@ -39,6 +40,7 @@ class Peer {
     this.game = new Audio();
     this.level = this.streamLevel = 100;
     this.localMute = false;
+    this.shoutLimit = 75;
     for (const node of [this.audio, this.game]) {
       node.autoplay = true;
       node.muted = true;
@@ -50,10 +52,11 @@ class Peer {
       if (e.candidate) this.send({ ice: e.candidate.toJSON() });
     };
     pc.ontrack = ({ track, transceiver }) => {
-      if (track.kind === "audio")
-        (this.isGame(transceiver) ? this.game : this.audio).srcObject =
-          new MediaStream([track]);
-      else if (this.isCamera(transceiver)) this.webcam = track;
+      if (track.kind === "audio") {
+        if (this.isGame(transceiver))
+          this.game.srcObject = new MediaStream([track]);
+        else this.voiceInput = track;
+      } else if (this.isCamera(transceiver)) this.webcam = track;
       else this.video = track;
       this.update();
     };
@@ -85,7 +88,42 @@ class Peer {
         .filter((x) => x.receiver.track.kind === "audio")[1] === t
     );
   }
+  indicateCut(blocked) {
+    this.cutOff = blocked;
+    for (const row of document.querySelectorAll(".roomMember"))
+      if (row.dataset.speaker === this.user.id)
+        row.classList.toggle("cutOff", blocked);
+  }
+  disconnectVoice() {
+    if (!this.guard) return;
+    this.guard.port.onmessage = null;
+    this.guard.port.postMessage("stop");
+    this.guard.disconnect();
+    this.remoteSource.disconnect();
+    this.audio.srcObject?.getTracks().forEach((t) => t.stop());
+    this.audio.srcObject = null;
+    this.guard = this.remoteSource = this.guardedTrack = null;
+    this.indicateCut(false);
+  }
+  protectVoice() {
+    if (!mic || !this.voiceInput || this.guardedTrack !== this.voiceInput)
+      this.disconnectVoice();
+    if (!mic || !this.voiceInput) return;
+    if (!this.guard) {
+      this.guardedTrack = this.voiceInput;
+      this.remoteSource = context.createMediaStreamSource(
+        new MediaStream([this.voiceInput]),
+      );
+      this.guard = new AudioWorkletNode(context, "voice-cutoff");
+      this.guard.port.onmessage = (e) => this.indicateCut(e.data);
+      const output = context.createMediaStreamDestination();
+      this.remoteSource.connect(this.guard).connect(output);
+      this.audio.srcObject = output.stream;
+    }
+    this.guard.parameters.get("limit").value = this.shoutLimit;
+  }
   levels() {
+    this.protectVoice();
     const voice = sameZone(users.find((u) => u.id === this.user.id));
     this.audio.volume = (prefs.volume * this.level) / 10000;
     this.audio.muted = this.localMute || !mic || !voice || deaf;
@@ -294,7 +332,7 @@ class Peer {
     this.camLive = false;
     cameraTile(this);
     this.remove?.();
-    this.audio.srcObject = null;
+    this.disconnectVoice();
     this.game.srcObject = null;
     clearTimeout(this.retryIce);
     clearTimeout(this.routeTimer);
@@ -338,11 +376,7 @@ function updateMedia() {
     p.state();
   }
   streamPanel();
-  label(
-    "voice",
-    mic ? "Leave voice" : "Join voice",
-    mic ? "phone-off" : "headphones",
-  );
+  $("voice").hidden = !mic;
   label("mic", muted ? "Unmute mic" : "Mute mic", muted ? "mic-off" : "mic");
   label("share", display ? "Stop sharing" : "Share screen", "monitor-up");
   $("mic").disabled = !mic;
@@ -363,14 +397,20 @@ function hangup() {
   muted = false;
   holding = false;
   sourceNode = null;
+  if (micGuard) micGuard.port.onmessage = null;
+  micGuard = null;
+  $("micCut").hidden = true;
   context?.close();
   context = mix = null;
   applyVoice();
   if (me) api.send({ type: "voice", active: false });
   updateMedia();
 }
-$("voice").onclick = async () => {
-  if (mic) return hangup();
+$("voice").onclick = () => {
+  if (mic) hangup();
+};
+async function joinVoice() {
+  if (mic || $("voice").disabled) return;
   const session = me;
   $("voice").disabled = true;
   let stream, ac;
@@ -383,6 +423,7 @@ $("voice").onclick = async () => {
     ac = new AudioContext();
     await setOutput(ac, prefs.output);
     await ac.resume();
+    await ac.audioWorklet.addModule("voice-cutoff.js");
     if (session !== me) {
       tracksOff(stream);
       ac.close();
@@ -392,7 +433,11 @@ $("voice").onclick = async () => {
     muted = prefs.joinMuted;
     mix = ac.createMediaStreamDestination();
     micGain = ac.createGain();
-    micGain.connect(mix);
+    micGuard = new AudioWorkletNode(ac, "voice-cutoff");
+    micGuard.port.onmessage = (e) => {
+      if (context === ac) $("micCut").hidden = !e.data;
+    };
+    micGain.connect(micGuard).connect(mix);
     boardGain = ac.createGain();
     boardGain.connect(mix);
     boardGain.connect(ac.destination);
@@ -409,7 +454,7 @@ $("voice").onclick = async () => {
   } finally {
     $("voice").disabled = false;
   }
-};
+}
 $("mic").onclick = () => {
   muted = !muted;
   voiceCue(muted ? [622, 415] : [415, 622]);
@@ -465,7 +510,7 @@ function effect(notes, wave) {
   });
 }
 $("sounds").onclick = () => {
-  if (!mic) return notice("Join voice to play sounds for the lounge.");
+  if (!mic) return notice("Click a voice room to play sounds.");
   const c = modal("Soundboard");
   c.append(
     el(

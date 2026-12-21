@@ -52,7 +52,7 @@ async function open(i) {
     () => [...peers.values()][0]?.dc?.readyState === "open",
   );
   console.log("data open");
-  for (const p of [a, b]) await p.click("#voice");
+  for (const p of [a, b]) await p.click('[data-room="Lounge"]');
   for (const p of [a, b])
     await p.waitForFunction(async () =>
       [...(await [...peers.values()][0].pc.getStats()).values()].some(

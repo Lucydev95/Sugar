@@ -15,6 +15,7 @@ const defaults = {
   echo: true,
   noise: true,
   gate: 20,
+  micLimit: 75,
   globalTalk: "",
   boardKeys: false,
   auto: true,
@@ -92,6 +93,7 @@ function connectInput(stream) {
 function applyVoice() {
   if (mic) {
     micGain.gain.value = prefs.gain / 100;
+    micGuard.parameters.get("limit").value = prefs.micLimit;
     boardGain.gain.value = prefs.board / 100;
     mic.getAudioTracks()[0].enabled =
       !muted && !deaf && (prefs.mode === "Open" || holding);
@@ -375,6 +377,13 @@ function settings() {
   ])
     toggle(switches, id, title, d);
   slider(voice, "gate", "Background noise gate", 100, d);
+  slider(voice, "micLimit", "Loud mic cutoff", 100, d);
+  voice.append(
+    el(
+      "small",
+      "Mic peaks at or above this level pause your outgoing voice. It fades back after ¼ second below the limit. Lower is stricter. Set to 0 to disable. Right-click a member to adjust their incoming cutoff.",
+    ),
+  );
   selectField(
     voice,
     "globalTalk",

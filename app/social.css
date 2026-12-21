@@ -516,3 +516,15 @@ nav #people .voiceRoom {
 .evil #room .person.speaking {
   background: #42151f;
 }
+#micCut {
+  grid-column: span 2;
+  color: #ffabb7;
+  text-align: center;
+}
+.roomMember.cutOff::after {
+  content: "Too loud";
+  color: #ffabb7;
+  font-size: 11px;
+  margin-left: auto;
+  white-space: nowrap;
+}

@@ -58,7 +58,10 @@ async function open(i) {
   await look();
   await p.getByText("Lagoon", { exact: true }).click();
   await p.click("#close");
-  await p.waitForTimeout(300);
+  // The dialog close event runs asynchronously, especially on busy builders.
+  await p.waitForFunction(
+    () => !$("modal").open && !$("modal").classList.contains("wide"),
+  );
   assert.equal(
     await p.evaluate(() =>
       document.documentElement.style.getPropertyValue("--accent"),
@@ -99,8 +102,8 @@ async function open(i) {
   await b.fill("#url", invite);
   await b.click("#start");
   await b.waitForSelector("#room");
-  await p.click("#voice");
-  await b.click("#voice");
+  await p.click('[data-room="Lounge"]');
+  await b.click('[data-room="Lounge"]');
   await p.waitForFunction(
     () => document.querySelectorAll("#people .speaking").length === 2,
   );

@@ -1,12 +1,17 @@
-# -Sugar- 0.8.1
+# -Sugar- 0.8.2
 
 A self-hosted desktop chat app for small groups. The server is written in Rust using Tokio and rustls. The desktop interface runs in Electron 45.8.2 with JavaScript and Chromium WebRTC. No subscription, account, central room directory or paid feature gates.
 
-[Download version 0.8.1](https://github.com/Lucydev95/Sugar/releases/tag/v0.8.1) · [Test results](TESTS.md)
+[Download version 0.8.2](https://github.com/Lucydev95/Sugar/releases/tag/v0.8.2) · [Test results](TESTS.md)
 
-## Nobara and Fedora updater fix
+## Voice changes in 0.8.2
 
-Install [RPM revision 2](https://github.com/Lucydev95/Sugar/releases/download/v0.8.1/sugar-chat-0.8.1-2.x86_64.rpm) manually once, even if Sugar already says 0.8.1. Quit Sugar first, open a terminal in the download folder and run `sudo dnf install ./sugar-chat-0.8.1-2.x86_64.rpm`. Restart Sugar. **Settings → Network & updates** should show **0.8.1 · RPM**. The revision has its own .sha256 file.
+- Click a voice room's name to join or switch. **Leave voice** appears while connected.
+- Right-click a member and adjust **Loud voice cutoff** to silence sudden loud peaks from that person on your device. Each connection starts at 75%. This works even if the other person has an older client. The cutoff applies to their voice channel audio, including soundboard clips. Stream audio remains separate.
+- **Settings → Voice & audio → Loud mic cutoff** controls your own microphone after mic gain. Save to keep the value on this device. The mic stays open for level detection while transmission of your voice is silenced. Your own soundboard remains separate.
+- Lower the percentage for a stricter cutoff. Set it to 0 to disable. At or above the threshold, Sugar drops the audio block. After 250 ms below the threshold it fades back in over 10 ms. Manual mute, deafen and push-to-talk still apply.
+- The percentage measures digital peaks. Actual listening volume depends on your operating system, output device and headphones. Keep your playback volume comfortable.
+- Linux updates follow the installed package format. If an older Nobara installation offers a DEB, quit Sugar and manually install the 0.8.2 RPM once.
 
 ## What's new in 0.8.1
 
@@ -97,9 +102,9 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 
 ## Install
 
-- **Windows 10 or 11 x64** — Run `Sugar-0.8.1-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
-- **Nobara or Fedora x86-64** — Save `sugar-chat-0.8.1-2.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.8.1-2.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
-- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.8.1-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
+- **Windows 10 or 11 x64** — Run `Sugar-0.8.2-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
+- **Nobara or Fedora x86-64** — Save `sugar-chat-0.8.2-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-0.8.2-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
+- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-0.8.2-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
 
 If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses an existing Rally profile containing a rooms directory and accepts old rally:// invites. Internet invites use HTTPS, direct invites use sugar://. Update both sides for the new screen sharing protocol. The old app can remain installed separately.
 
@@ -107,9 +112,9 @@ If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses 
 
 1. Enter a display name, choose **Host a server**, name it and click **Create & host**.
 2. Select **Invite friends → Copy internet invite** and send the full link privately. Keep Sugar running and the room open. No port forwarding or VPN is required for this option.
-3. Friends install 0.8.1 or newer, follow the link, allow the browser to open Sugar, enter a name and confirm **Join server**. If the browser blocks it, paste the complete link into **Join a server**. The internet link expires when hosting stops. Copy a new one after restarting. The optional direct address invite needs a reachable TCP port and remains valid after restart.
+3. Friends install 0.8.2 or newer, follow the link, allow the browser to open Sugar, enter a name and confirm **Join server**. If the browser blocks it, paste the complete link into **Join a server**. The internet link expires when hosting stops. Copy a new one after restarting. The optional direct address invite needs a reachable TCP port and remains valid after restart.
 4. Choose **general**, **gaming** or **off-topic**. Enter sends, Shift+Enter adds a line, and the smile button opens the emoji picker. Search filters loaded messages in the current channel.
-5. Click **Join voice** and grant microphone access. Other members must join the same voice channel to hear you. **Soundboard** plays six built-in effects or custom audio files stored locally. Mic mute leaves soundboard playback enabled.
+5. Click a voice room name and grant microphone access. Other members must join the same voice channel to hear you. **Soundboard** plays six built-in effects or custom audio files stored locally. Mic mute leaves soundboard playback enabled.
 6. **Share screen** lets you select a screen or window. All connected members can click **Watch** to view it, including new arrivals. Click the video to expand it and Esc to exit full screen. Click × to stop watching. Click **Stop sharing** to finish. Stream audio starts off. Both participants should use version 0.8.0 for hardware video and separate stream audio.
 7. Keep the host app open. Leaving stops the server. Select its name under **Host again** to restore it.
 

@@ -2,9 +2,9 @@
 set -eu
 mkdir -p ../output
 stage="$(mktemp -d "$PWD/rpm.XXXXXX")"
-dpkg-deb -x ../output/Sugar-0.8.1-amd64.deb "$stage/files"
+dpkg-deb -x ../output/Sugar-0.8.2-amd64.deb "$stage/files"
 # Allow a revised RPM to reuse the released Electron and native payload.
 install -m 644 app/{platform,preload,network}.js "$stage/files/opt/sugar-chat/resources/app/"
 rpmbuild -bb --define "_topdir $stage/build" --define "sugardir $stage/files" sugar.spec
-cp "$stage/build/RPMS/x86_64/sugar-chat-0.8.1-2.x86_64.rpm" ../output/
-rpmkeys --checksig ../output/sugar-chat-0.8.1-2.x86_64.rpm
+cp "$stage/build/RPMS/x86_64/sugar-chat-0.8.2-1.x86_64.rpm" ../output/
+rpmkeys --checksig ../output/sugar-chat-0.8.2-1.x86_64.rpm

@@ -46,8 +46,8 @@ async function open(i) {
   await a.press("#message", "Enter");
   await b.waitForSelector("article", { timeout: 1150 });
   console.log("direct chat");
-  await b.click("#voice");
-  await a.click("#voice");
+  await b.click('[data-room="Lounge"]');
+  await a.click('[data-room="Lounge"]');
   await a.waitForFunction(() => users.every((u) => u.voice));
   await a.click("#mic");
   assert(await a.evaluate(() => muted));

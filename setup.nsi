@@ -1,7 +1,7 @@
 Unicode true
 SetCompressor /SOLID zlib
 Name "-Sugar-"
-OutFile "../../output/Sugar-0.8.1-Setup-x64.exe"
+OutFile "../../output/Sugar-0.8.2-Setup-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\-Sugar-"
 RequestExecutionLevel user
 !include "MUI2.nsh"
@@ -34,7 +34,7 @@ WriteRegStr HKCU "Software\Classes\sugar\shell\open\command" "" '"$INSTDIR\-Suga
 WriteUninstaller "$INSTDIR\Uninstall.exe"
 CreateShortcut "$SMPROGRAMS\-Sugar-.lnk" "$INSTDIR\-Sugar-.exe" "" "$INSTDIR\sugar.ico"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SugarChat" "DisplayName" "-Sugar-"
-WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SugarChat" "DisplayVersion" "0.8.1"
+WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SugarChat" "DisplayVersion" "0.8.2"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SugarChat" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
 Section "Desktop shortcut" desktop

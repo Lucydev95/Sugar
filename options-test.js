@@ -125,8 +125,8 @@ async function save(p) {
   await b.waitForFunction(
     () => [...peers.values()][0]?.dc?.readyState === "open",
   );
-  await b.click("#voice");
-  await a.click("#voice");
+  await b.click('[data-room="Lounge"]');
+  await a.click('[data-room="Lounge"]');
   await a.waitForFunction(() => mic && users.every((u) => u.voice));
   console.log("Settings persisted and both peers joined voice");
   assert(
