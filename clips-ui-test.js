@@ -1,4 +1,4 @@
-// Two clients on an X11 desktop with a window manager, ffprobe and python3 with libXtst.
+// Two clients on a Windows or X11 desktop with a window manager, ffprobe and python3 with libXtst (X11).
 const { _electron } = require("playwright"),
   assert = require("node:assert/strict"),
   { execFileSync } = require("node:child_process"),
@@ -271,9 +271,15 @@ const digest = (p, id) =>
     voiceCue = (notes) => window.cues.push(notes);
   });
   await b.bringToFront();
-  execFileSync("python3", [
+  const windows = process.platform === "win32";
+  execFileSync(windows ? "python" : "python3", [
     "-c",
-    `import ctypes as c
+    windows
+      ? `import ctypes as c
+press=c.windll.user32.keybd_event
+for k in (0x11,0x12,0x43):press(k,0,0,0)
+for k in (0x43,0x12,0x11):press(k,0,2,0)`
+      : `import ctypes as c
 x=c.CDLL('libX11.so.6')
 t=c.CDLL('libXtst.so.6')
 x.XOpenDisplay.restype=c.c_void_p
