@@ -4,7 +4,7 @@
 //   BASE=/path/to/other/app node benchmark.js   both versions, taking turns
 // RUNS   starts per version and profile (default 7, 0 skips them)
 // ROUNDS repeats of every scene (default 1, or 3 with BASE)
-// SCENES comma separated names from the list below
+// SCENES names from the list below, separated by semicolons
 // SECS   length of one processor time window (default 20)
 // The app is driven from a small script loaded into it, not from a debugger,
 // because an attached debugger has its own cost.
@@ -421,7 +421,7 @@ async function prepare(app, profile) {
   }
 }
 async function idle() {
-  const wanted = process.env.SCENES?.split(",").map((s) => s.trim());
+  const wanted = process.env.SCENES?.split(";").map((s) => s.trim());
   const names = Object.keys(scenes).filter(
     (s) => !wanted || wanted.includes(s),
   );
