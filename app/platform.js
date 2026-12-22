@@ -50,6 +50,9 @@ function installerFormat(platform = process.platform, files = fs) {
 function choose(data, version, platform, rpm) {
   if (data.draft || data.prerelease || !newer(data.tag_name, version))
     return null;
+  return select(data, platform, rpm);
+}
+function select(data, platform, rpm) {
   const v = data.tag_name.slice(1);
   let name;
   if (platform === "win32") name = "Sugar-" + v + "-Setup-x64.exe";
@@ -86,28 +89,106 @@ function choose(data, version, platform, rpm) {
     url: "https://github.com/" + repo + "/releases/download/v" + v + "/" + name,
   };
 }
-async function download(asset, dest) {
-  const response = await fetch(asset.url, {
-    signal: AbortSignal.timeout(240000),
+// The installer of one exact version, for going back to it.
+async function release(version, format) {
+  if (!/^\d+\.\d+\.\d+$/.test(version) || !format)
+    throw Error("Unknown installer format");
+  const data = await github("releases/tags/v" + version);
+  if (data.draft || data.tag_name !== "v" + version)
+    throw Error("Missing verified installer");
+  const windows = format === "EXE";
+  return select(data, windows ? "win32" : "linux", format === "RPM");
+}
+async function github(route) {
+  const r = await fetch("https://api.github.com/repos/" + repo + "/" + route, {
+    signal: AbortSignal.timeout(12000),
   });
-  if (!response.ok) throw Error("Download failed");
+  if (!r.ok) throw Error("GitHub unavailable");
+  return r.json();
+}
+const again = (message, cause) =>
+  Object.assign(Error(message, { cause }), { again: true });
+// Slow connections may take as long as they need. Only silence ends a try.
+async function download(
+  asset,
+  dest,
+  { signal, stall = 45000, tries = 4, pause = 3000 } = {},
+) {
+  if (fs.existsSync(dest)) throw Error("Existing file");
+  const space = await fs.promises.statfs(path.dirname(dest)).catch(() => {});
+  if (space && space.bavail * space.bsize < asset.size + 5e7)
+    throw Error("Not enough disk space");
+  for (let n = 1; ; n++)
+    try {
+      return await attempt(asset, dest, signal, stall);
+    } catch (e) {
+      if (!e.again || n >= tries || signal?.aborted) throw e;
+      await new Promise((r) => setTimeout(r, pause * n));
+      if (signal?.aborted) throw e;
+    }
+}
+async function attempt(asset, dest, signal, stall) {
+  const connection = new AbortController(),
+    abort = () => connection.abort();
+  signal?.addEventListener("abort", abort);
+  if (signal?.aborted) abort();
+  // Network trouble is worth another try. Errors from the disk are not.
+  async function wait(step) {
+    let timer;
+    try {
+      return await Promise.race([
+        step(),
+        new Promise((_, no) => {
+          timer = setTimeout(() => no(Error("No data")), stall);
+        }),
+      ]);
+    } catch (e) {
+      throw again("Download interrupted", e);
+    } finally {
+      clearTimeout(timer);
+    }
+  }
   const tmp = dest + "." + crypto.randomUUID() + ".partial",
     hash = crypto.createHash("sha256");
-  const fh = await fs.promises.open(tmp, "wx", 0o600);
-  let total = 0;
+  let fh,
+    total = 0;
   try {
-    for await (const buf of response.body) {
-      total += buf.length;
+    const response = await wait(() =>
+      fetch(asset.url, { signal: connection.signal }),
+    );
+    if (!response.ok)
+      throw response.status >= 500 || [408, 429].includes(response.status)
+        ? again("Download failed")
+        : Error("Download failed");
+    fh = await fs.promises.open(tmp, "wx", 0o600);
+    const reader = response.body.getReader();
+    for (;;) {
+      const { done, value } = await wait(() => reader.read());
+      if (done) break;
+      total += value.length;
       if (total > asset.size) throw Error("Unexpected size");
-      hash.update(buf);
-      await fh.writeFile(buf);
+      hash.update(value);
+      await fh.writeFile(value);
     }
-    await fh.close();
-    if (total !== asset.size || hash.digest("hex") !== asset.hash)
+    if (total < asset.size) throw again("Download ended early");
+    if (hash.digest("hex") !== asset.hash)
       throw Error("Integrity check failed");
-    await fs.promises.copyFile(tmp, dest, fs.constants.COPYFILE_EXCL);
-  } finally {
+    await fh.sync();
     await fh.close();
+    fh = null;
+    // A link appears complete or not at all, and never replaces a file. Some
+    // drives have no links.
+    await fs.promises
+      .link(tmp, dest)
+      .catch((e) =>
+        e.code === "EEXIST"
+          ? Promise.reject(e)
+          : fs.promises.copyFile(tmp, dest, fs.constants.COPYFILE_EXCL),
+      );
+  } finally {
+    signal?.removeEventListener("abort", abort);
+    abort();
+    await fh?.close().catch(() => {});
     await fs.promises.unlink(tmp).catch(() => {});
   }
 }
@@ -147,19 +228,50 @@ async function gpu() {
 }
 // Only consider metadata obtained by the main process from the fixed repository.
 function verified(file, item) {
+  let fd;
   try {
     const stat = fs.lstatSync(file);
-    return (
-      stat.isFile() &&
-      stat.size === item.size &&
-      crypto
-        .createHash("sha256")
-        .update(fs.readFileSync(file))
-        .digest("hex") === item.hash
-    );
+    if (!stat.isFile() || stat.size !== item.size) return false;
+    fd = fs.openSync(file, "r");
+    const hash = crypto.createHash("sha256"),
+      part = Buffer.allocUnsafe(4194304);
+    let n;
+    while ((n = fs.readSync(fd, part, 0, part.length, null)))
+      hash.update(part.subarray(0, n));
+    return hash.digest("hex") === item.hash;
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) fs.closeSync(fd);
+  }
+}
+// The same check without holding up the window. verified() is only for the
+// moment when the app quits.
+async function matches(file, item) {
+  try {
+    const stat = await fs.promises.lstat(file);
+    if (!stat.isFile() || stat.size !== item.size) return false;
+    const hash = crypto.createHash("sha256");
+    for await (const part of fs.createReadStream(file, {
+      highWaterMark: 1048576,
+    }))
+      hash.update(part);
+    return hash.digest("hex") === item.hash;
   } catch {
     return false;
   }
+}
+// Only Windows runs its installer directly. It waits for this process to end.
+function startSetup(file, item, platform, pid, spawn, extra = []) {
+  if (platform !== "win32" || !verified(file, item)) return null;
+  const child = spawn(file, ["/S", "/WAITPID=" + pid, ...extra], {
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true,
+  });
+  child.on("error", () => {});
+  child.unref();
+  return child;
 }
 function launchUpdate(
   file,
@@ -168,20 +280,7 @@ function launchUpdate(
   pid,
   spawn = require("node:child_process").spawn,
 ) {
-  if (!verified(file, item)) return false;
-  let cmd, args;
-  if (platform === "win32") {
-    cmd = file;
-    args = ["/S", "/WAITPID=" + pid];
-  } else return false;
-  const child = spawn(cmd, args, {
-    detached: true,
-    stdio: "ignore",
-    windowsHide: true,
-  });
-  child.on("error", () => {});
-  child.unref();
-  return true;
+  return !!startSetup(file, item, platform, pid, spawn);
 }
 function install(
   handle,
@@ -189,100 +288,149 @@ function install(
   win,
   applyLinux = require("./linux-install").installLinux,
 ) {
+  const { shell } = require("electron");
+  const guard = require("./update-guard"),
+    rollback = require("./rollback");
+  const profile = app.getPath("userData"),
+    root = path.join(profile, "updates"),
+    version = app.getVersion(),
+    format = installerFormat();
   let pending = null,
-    epoch = 0;
+    epoch = 0,
+    asset,
+    busy = false,
+    fetching;
+  // Nothing is downloading yet, so every unfinished file is left over.
+  const tidied = rollback.tidy(root, profile, version);
   handle("cancelUpdate", () => {
     epoch++;
     pending = null;
+    fetching?.abort();
   });
+  // Windows ends a setup that starts during shutdown.
+  win?.on?.("session-end", () => (pending = null));
   app.once("will-quit", () => {
-    if (pending && process.platform === "win32")
-      launchUpdate(pending.dest, pending.item, process.platform, process.pid);
+    if (!pending || process.platform !== "win32") return;
+    const { dest, item } = pending;
+    guard.begin(profile, version, item);
+    if (!launchUpdate(dest, item, process.platform, process.pid))
+      guard.abandon(profile);
   });
-  handle("installLinux", async (version) => {
+  async function goBack() {
+    const result = await rollback.restore(profile);
+    return result === "restored" ? "rolledBack" : "broken";
+  }
+  handle("installLinux", async (wanted) => {
     if (
       process.platform !== "linux" ||
       busy ||
       !pending ||
-      pending.item.v !== version
+      pending.item.v !== wanted
     )
       return "unavailable";
     if (win && !win.isVisible()) return "hidden";
     const { dest, item } = pending;
-    if (!verified(dest, item)) {
-      pending = null;
-      return "invalid";
-    }
     busy = true;
     try {
-      return await applyLinux(dest, item, app);
+      if (!(await matches(dest, item))) {
+        pending = null;
+        return "invalid";
+      }
+      guard.begin(profile, version, item);
+      const result = await applyLinux(dest, item, app);
+      if (result === "unhealthy") {
+        guard.fail(profile);
+        pending = null;
+        return await goBack();
+      }
+      if (result !== "restarting" && result !== "restartFailed")
+        guard.abandon(profile);
+      return result;
     } finally {
       busy = false;
     }
   });
-  handle("stageUpdate", async (version) => {
-    if (busy || !asset || version !== asset.v) return false;
+  // Another try after a failed test, when putting the old version back failed.
+  handle("restoreUpdate", async () => {
+    if (
+      process.platform !== "linux" ||
+      busy ||
+      !guard.read(profile).update?.failed
+    )
+      return "unavailable";
+    busy = true;
+    try {
+      return await goBack();
+    } finally {
+      busy = false;
+    }
+  });
+  handle("updateNotice", () => guard.takeNotice(profile));
+  handle("stageUpdate", async (wanted) => {
+    if (busy || !asset || wanted !== asset.v) return false;
     const item = asset,
       at = epoch;
     busy = true;
+    fetching = new AbortController();
     try {
-      const root = path.join(app.getPath("userData"), "updates");
+      await tidied;
       await fs.promises.mkdir(root, { recursive: true, mode: 0o700 });
       const dest = path.join(root, item.name);
-      if (!verified(dest, item)) {
+      let ready = await matches(dest, item);
+      if (!ready) {
         if (fs.existsSync(dest)) await fs.promises.unlink(dest);
-        await download(item, dest);
+        if (epoch !== at) return false;
+        try {
+          await download(item, dest, { signal: fetching.signal });
+        } catch (e) {
+          if (epoch !== at) return false;
+          throw e;
+        }
+        ready = await matches(dest, item);
       }
-      if (epoch !== at || !verified(dest, item)) return false;
+      if (epoch !== at || !ready) return false;
       pending = { dest, item };
-      return true;
+      const { update } = guard.read(profile);
+      await rollback.clean(root, [version, item.v, update?.from]);
+      return epoch === at;
     } finally {
       busy = false;
+      fetching = null;
     }
   });
 
-  const { shell } = require("electron");
-  let asset,
-    busy = false;
-  const format = installerFormat();
   handle("installerFormat", () => format);
-  handle("version", () => app.getVersion());
+  handle("version", () => version);
   handle("metrics", async () => ({
     cpu: app.getAppMetrics().reduce((s, p) => s + p.cpu.percentCPUUsage, 0),
     ...(await gpu()),
   }));
-  handle("updates", async () => {
-    asset = undefined;
+  handle("updates", async (manual) => {
     if (!format) throw Error("Unknown installer format");
-    const r = await fetch(
-      "https://api.github.com/repos/" + repo + "/releases/latest",
-      { signal: AbortSignal.timeout(12000) },
-    );
-    if (!r.ok) throw Error("GitHub unavailable");
-    asset = choose(
-      await r.json(),
-      app.getVersion(),
+    // A failed check keeps the last answer, so a waiting update still works.
+    const found = choose(
+      await github("releases/latest"),
+      version,
       process.platform,
       format === "RPM",
     );
-    return asset?.v || "";
+    // A release that was withdrawn must not be installed on exit.
+    if (pending && (!found || newer("v" + pending.item.v, found.v)))
+      pending = null;
+    asset = found;
+    if (!found) return "";
+    // A version that failed here is only offered when someone asks.
+    if (manual !== true && guard.read(profile).bad.includes(found.v)) return "";
+    return found.v;
   });
-  handle("download", async (version) => {
-    if (busy || !asset || version !== asset.v) return;
+  handle("download", async (wanted) => {
+    if (busy || !asset || wanted !== asset.v) return;
     const item = asset;
     busy = true;
     try {
       const dest = path.join(app.getPath("downloads"), item.name);
       if (fs.existsSync(dest)) {
-        const stat = await fs.promises.lstat(dest);
-        if (!stat.isFile() || stat.size !== item.size)
-          throw Error("Existing file");
-        const existing = await fs.promises.readFile(dest);
-        if (
-          crypto.createHash("sha256").update(existing).digest("hex") !==
-          item.hash
-        )
-          throw Error("Move existing file");
+        if (!(await matches(dest, item))) throw Error("Move existing file");
       } else await download(item, dest);
       shell.showItemInFolder(dest);
       return true;
@@ -294,9 +442,12 @@ function install(
 module.exports = {
   installerFormat,
   verified,
+  matches,
   launchUpdate,
+  startSetup,
   install,
   choose,
+  release,
   download,
   newer,
 };

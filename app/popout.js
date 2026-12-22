@@ -15,6 +15,8 @@ const popouts = (() => {
       if (!root.hasAttribute(name)) to.removeAttribute(name);
     for (const { name, value } of root.attributes)
       if (to.getAttribute(name) !== value) to.setAttribute(name, value);
+    // Animations here go on while the main window is in the tray.
+    to.classList.remove("tucked");
     doc
       .getElementById("streams")
       ?.classList.toggle("noStats", $("streams").classList.contains("noStats"));

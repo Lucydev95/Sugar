@@ -387,9 +387,13 @@ function settings() {
   const sb = button(tabs, "Screen sharing", () => tab(true), "monitor-up");
   const net = group(c, "options"),
     readRelay = networkSettings(net, d);
+  connectionTools(net);
   const nb = button(tabs, "Network & updates", () => tab("net"), "server");
+  const boot = group(c, "options"),
+    saveStartup = startupFields(boot);
   const look = group(c, "options"),
     appearanceTab = button(tabs, "Appearance", () => tab("look"));
+  const bootTab = button(tabs, "Startup", () => tab("boot"), "monitor");
   appearanceFields(look, d);
   const alerts = group(c, "options"),
     alertsTab = button(tabs, "Notifications", () => tab("alerts"), "bell");
@@ -400,6 +404,8 @@ function settings() {
     alerts.hidden = share !== "alerts";
     alertsTab.classList.toggle("selected", !alerts.hidden);
     endTests();
+    boot.hidden = share !== "boot";
+    bootTab.classList.toggle("selected", !boot.hidden);
     net.hidden = share !== "net";
     nb.classList.toggle("selected", !net.hidden);
     voice.hidden = !!share;
@@ -860,6 +866,14 @@ function settings() {
       return;
     }
     save.disabled = true;
+    try {
+      await saveStartup();
+    } catch (e) {
+      save.disabled = false;
+      tab("boot");
+      info.textContent = e.message;
+      return;
+    }
     // Wait for a headset switch in progress, then hold off the next one.
     await takeTurn(() => applyAll(nextRelay)).catch(() => {});
   }

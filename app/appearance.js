@@ -12,19 +12,17 @@ applyLook(prefs);
 const appearanceFields = themeFields;
 const talkingUntil = new Map();
 let talkingTick = 0;
-setInterval(() => {
+function clearTalking() {
+  talkingUntil.clear();
+  voiceRings.show();
+}
+function showTalking() {
   if (
     ++talkingTick % 2 &&
     document.documentElement.classList.contains("saving")
   )
     return;
-  if (!me || !mic) {
-    talkingUntil.clear();
-    document
-      .querySelectorAll(".speaking")
-      .forEach((n) => n.classList.remove("speaking"));
-    return;
-  }
+  if (!me || !mic) return clearTalking();
   const now = performance.now();
   for (const user of users) {
     if (!sameZone(user)) continue;
@@ -43,5 +41,7 @@ setInterval(() => {
     if (level > 0.008) talkingUntil.set(user.id, now + 320);
   }
   for (const [id, end] of talkingUntil) if (end < now) talkingUntil.delete(id);
+  if (tucked) return;
   voiceRings.show();
-}, 120);
+}
+duringCall(120, showTalking, clearTalking);

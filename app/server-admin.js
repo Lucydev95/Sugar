@@ -1621,7 +1621,7 @@ const serverAdmin = (() => {
       return true;
     }
   }
-  setInterval(() => {
+  function watchAway() {
     const afk = meta?.afk;
     if (!me || !mic) awayText = "";
     if (
@@ -1649,7 +1649,11 @@ const serverAdmin = (() => {
       afk.zone +
       " and your mic is muted.";
     notice(awayText);
-  }, 250);
+  }
+  duringCall(250, watchAway, () => {
+    active = performance.now();
+    awayText = "";
+  });
 
   return {
     open,

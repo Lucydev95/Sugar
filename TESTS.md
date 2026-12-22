@@ -12,6 +12,17 @@
 
 ---
 
+# Reliability and performance checks (unreleased)
+
+- `lifecycle-test.js` kills the window, room server, graphics process and whole app, freezes the window, and checks the startup entry and hidden start. `ONLY=rooms,power,loops,hang,graphics,login` picks parts.
+- `rollback-test.js` checks the update and rollback logic with stand-ins for both systems, stalled downloads and old installer cleanup. `rollback-ui-test.js` self-tests a working copy and nine broken ones in real Electron.
+- `linux-rollback-test.sh` installs, fails and goes back with real `.deb` packages and apt. It changes system packages, so use a disposable machine and set `SUGAR_TEST_DISPOSABLE=1`. `setup-test.sh` runs the Windows setup under Wine with a stand-in program: upgrade, failed self-test, an exchange killed halfway, an open app, a custom folder and removal.
+- `diagnostics-test.js` covers the connection check, grading and report scrubbing. `quality-ui-test.js` runs three clients with real packet loss and searches the saved report for that session's private values. It needs root, `iptables` and its own network namespace.
+- `idle-test.js` checks that the home screen and a room without a call run no fast timers and that animations pause in the tray. `benchmark.js` measures startup, processor time and memory. Set `BASE` to another version's `app` folder to compare.
+- Not tested: any of this on real Windows, Fedora and Nobara rollback, a real system approval prompt, a real keyring or tray panel, real STUN, TURN and relay servers, and a real graphics card.
+
+---
+
 # Bug run checks (unreleased)
 
 - `recovery-test.js` drives two desktop clients through a failed join, a lost connection the host has not noticed, notices over dialogs, a muted party switch, the global talk key with a dialog open, a channel deleted behind a party, inbox updates and removing an offline friend.

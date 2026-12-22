@@ -14,6 +14,7 @@ const { internet, deepLink } = require("./internet");
 const mediaRoutes = require("./media-route").routes((m) => client?.send(m));
 const storage = require("./storage");
 const relayLink = internet();
+const lifecycle = require("./lifecycle").create(require("electron"));
 let pending = deepLink(process.argv || []),
   loaded = false;
 let restoreRequested =
@@ -35,20 +36,25 @@ if (app.requestSingleInstanceLock) {
     app.on("second-instance", (_, argv) => {
       if (argv.includes("--restore-window")) restoreRequested = true;
       pending = deepLink(argv) || pending;
+      // Signing in must not open a window that is already in the tray.
+      if (argv.includes("--hidden") && !pending) return;
       presentInvite();
     });
 }
 if (restoreRequested) app.disableHardwareAcceleration();
 const muteKey = "CommandOrControl+Shift+M";
-function stop() {
+// Keeping the room leaves its server and internet link running for guests.
+function stop(keep) {
   storage.clear();
   mediaRoutes.close();
-  relayLink.stop();
   gaming?.stop();
   if (app.isReady()) globalShortcut.unregister(muteKey);
   const old = client;
   client = null;
   old?.close();
+  if (keep !== true || !lifecycle.holding()) lifecycle.left();
+  else if (host) return;
+  relayLink.stop();
   host?.close();
   const ended = host?.exited;
   host = null;
@@ -73,7 +79,8 @@ if (process.platform === "linux")
     "AcceleratedVideoDecodeLinuxGL,AcceleratedVideoEncoder",
   );
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
-app.whenReady().then(() => {
+lifecycle.prepare();
+const started = app.whenReady().then(() => {
   const db = rooms(path.join(app.getPath("userData"), "rooms"));
   win = new BrowserWindow({
     width: 1210,
@@ -82,6 +89,7 @@ app.whenReady().then(() => {
     minHeight: 625,
     backgroundColor: "#0b192a",
     frame: false,
+    show: !lifecycle.startHidden && !app.commandLine.hasSwitch("self-test"),
     icon: path.join(__dirname, "sugar.png"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),
@@ -92,21 +100,14 @@ app.whenReady().then(() => {
   });
   require("./encoder").install(ipcMain, win, app);
   win.removeMenu();
-  for (const [event, shown] of [
-    ["hide", false],
-    ["minimize", false],
-    ["show", true],
-    ["restore", true],
-  ])
-    win.on(event, () => {
-      if (!win.isDestroyed() && !win.webContents?.isDestroyed())
-        win.webContents?.send("shown", shown);
-    });
   desktop = require("./desktop").install(win, require("electron"));
   // Only Sugar's own pop-out windows may open. Everything else is denied.
   const popouts = require("./popout-main").install(win, require("electron"));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
-  win.webContents.on("did-start-loading", stop);
+  win.webContents.on("did-start-loading", () => {
+    loaded = false;
+    stop(lifecycle.recovering());
+  });
   session.defaultSession.setPermissionRequestHandler((wc, p, cb) =>
     cb(
       (wc === win.webContents &&
@@ -125,6 +126,7 @@ app.whenReady().then(() => {
     cb(selected && req.frame === win.webContents.mainFrame ? selected : {});
   });
   const handle = (key, fn) => ipcMain.handle(key, (_, data) => fn(data));
+  lifecycle.install({ win, desktop, handle, halt: stop });
   handle("hotkey", (enabled) => {
     globalShortcut.unregister(muteKey);
     if (!enabled) return true;
@@ -272,14 +274,33 @@ app.whenReady().then(() => {
     if (!host) throw Error("Start hosting first");
     return host.direct(options);
   });
-  handle("stop", stop);
+  handle("stop", () => stop());
+  // Measures the host's answer time, unless nobody can see the result.
+  handle("pulse", (force) => {
+    if (force !== true && (!win.isVisible() || win.isMinimized())) return false;
+    if (!host) client?.ping();
+    return true;
+  });
+  require("./probe").install(handle, { port: () => host?.port });
+  require("./report").install(handle, {
+    app,
+    win,
+    room: () => host,
+    titles: () => db.list().map((r) => r.title),
+  });
   handle("start", async (options) => {
-    stop();
+    stop(lifecycle.returning(options));
+    if (!lifecycle.alive(host)) host = null;
+    options = lifecycle.secrets(options);
     if (archiving) throw Error("Finish the backup operation first");
     const invitation = () => host.invite(host.addresses[0] || "127.0.0.1");
-    if (!options.invite)
+    if (!options.invite && !host)
       await backups.hold(async () => {
-        const next = (host = await db.host(options));
+        const next = (host = await lifecycle.launch(
+          () => db.host(options),
+          lifecycle.returning(options),
+        ));
+        lifecycle.hosting(next, () => host === next);
         next.onLinks(() => {
           if (host === next && !win.isDestroyed())
             win.webContents.send("event", {
@@ -292,6 +313,7 @@ app.whenReady().then(() => {
     const emit = (m) => {
       if (["denied", "banned", "kicked"].includes(m.type)) denied = true;
       if (m.type === "closed" && denied) return;
+      if (client === c && m.type === "welcome") lifecycle.welcomed(m.title);
       if (client === c && m.type === "media") return mediaRoutes.receive(m);
       if (client === c && !win.isDestroyed()) win.webContents.send("event", m);
     };
@@ -299,17 +321,21 @@ app.whenReady().then(() => {
       ? host.invite("127.0.0.1")
       : await relayLink.route(options.invite);
     const identity = storage.identity(app.getPath("userData"), route);
+    const room = host;
     const c = connect(
       route,
       options.name,
       emit,
-      () => emit({ type: "closed" }),
+      async (reason) =>
+        client === c && emit({ ...(await lifecycle.closed(room)), reason }),
       host?.owner,
       identity,
       options.invite ? options.password : undefined,
       require("./presence-main").greeting(options.presence, identity),
+      (ms) => emit({ type: "latency", ms }),
     );
     client = c;
+    lifecycle.opened(options, room);
     return host
       ? {
           addresses: host.addresses,
@@ -324,6 +350,7 @@ app.whenReady().then(() => {
   });
   win.loadFile("index.html");
 });
+started.catch(lifecycle.failed);
 app.on("before-quit", stop);
 app.on("will-quit", () => backups?.close());
 app.on("window-all-closed", () => app.quit());

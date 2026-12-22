@@ -84,6 +84,7 @@ if (typeof window !== "undefined")
       ":is(button, input, select, textarea, a[href], summary, video, " +
       '[tabindex]:not([tabindex="-1"])):not(:disabled, #windowControls *, [role="separator"])';
     let listening = false,
+      settled = 0,
       greeted = false,
       frameId = 0,
       fresh = true,
@@ -484,7 +485,7 @@ if (typeof window !== "undefined")
         greeted = true;
         notice("Controller connected. Select shows the buttons.");
       }
-      if (fresh) {
+      if (fresh || performance.now() < settled) {
         // Buttons held from a game must be let go before they count here.
         fresh = false;
         blocked = new Set(down);
@@ -529,23 +530,45 @@ if (typeof window !== "undefined")
       stop();
       setMode(false);
     }
-    // Chromium looks for controllers only while a page listens for them.
-    function sync() {
-      if (prefs.controller === listening) return;
-      listening = prefs.controller;
+    // Chromium checks for controllers 250 times a second while a page listens
+    // for them, so listen only when a press would do something.
+    function listen(on) {
+      on &&= prefs.controller;
+      if (on === listening) return;
+      listening = on;
       const change = listening ? "addEventListener" : "removeEventListener";
       window[change]("gamepadconnected", connected);
       window[change]("gamepaddisconnected", disconnected);
-      if (listening)
-        for (const gamepad of navigator.getGamepads())
-          if (gamepad) connected({ gamepad });
-      if (listening) return;
+      if (!on) return;
+      // The first readings can still be from before the pause.
+      settled = performance.now() + 100;
+      for (const gamepad of navigator.getGamepads())
+        if (gamepad) connected({ gamepad });
+    }
+    // A controller can need a moment to answer after the pause, or be gone.
+    function recheck() {
+      if (!listening) return;
+      const now = navigator.getGamepads();
+      for (const index of [...pads])
+        if (!now[index]?.connected) disconnected({ gamepad: { index } });
+      start();
+    }
+    function sync() {
+      listen(document.hasFocus());
+      if (prefs.controller) return;
       pads.clear();
       stop();
       setMode(false);
     }
-    window.addEventListener("blur", stop);
-    window.addEventListener("focus", start);
+    window.addEventListener("blur", () => {
+      stop();
+      listen(false);
+    });
+    window.addEventListener("focus", () => {
+      listen(document.hasFocus());
+      start();
+      setTimeout(recheck, 500);
+    });
     document.addEventListener("visibilitychange", () =>
       document.visibilityState === "visible" ? start() : stop(),
     );

@@ -215,7 +215,8 @@ function reconnect() {
   };
   return true;
 }
-function leave() {
+// Keeping the room lets this window return to a server that is still wanted.
+function leave(keep) {
   clearTimeout(retryTimer);
   lastInvite = null;
   lastPassword = undefined;
@@ -224,7 +225,7 @@ function leave() {
   stopMedia();
   for (const p of peers.values()) p.close();
   peers.clear();
-  api.stop();
+  if (keep !== true) api.stop();
   $("modal").close();
   $("room").hidden = true;
   $("home").hidden = false;
@@ -386,6 +387,7 @@ function roster() {
   presenceRoster();
   liveBadges();
   voiceRings.refresh();
+  linkQuality.draw();
 }
 function tabs() {
   $("channels").replaceChildren();
@@ -617,10 +619,12 @@ api.listen((m) => {
     return;
   }
   if (m.type === "closed") {
+    if (recovery.closed(m)) return;
     const url = lastInvite;
     if (!reconnect()) {
       keepInvite(url);
-      notice("Disconnected. Check the invite, host and firewall.");
+      notice(closedText(m.reason));
+      if (url) $("hint").textContent = closedText(m.reason);
     }
     return;
   }
@@ -642,6 +646,7 @@ api.listen((m) => {
     return;
   }
   if (!me) return;
+  if (m.type === "latency") linkQuality.latency(m.ms);
   if (postsEvent(m)) return;
   if (m.type === "users") {
     const refresh =
