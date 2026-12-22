@@ -61,14 +61,28 @@ const audioInputs = (list, kind) =>
       !["default", "communications"].includes(d.deviceId),
   );
 function audioOptions(p) {
+  const deviceId = p.input ? { exact: p.input } : undefined;
+  if (musicRoom())
+    return {
+      deviceId,
+      channelCount: { ideal: 2 },
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    };
   return {
-    deviceId: p.input ? { exact: p.input } : undefined,
+    deviceId,
     echoCancellation: p.echo,
     noiseSuppression: p.noise && !cleansVoice(p),
     autoGainControl: p.auto && !cleansVoice(p),
   };
 }
-const openInput = (p) => devices.getUserMedia({ audio: audioOptions(p) });
+async function openInput(p) {
+  const music = musicRoom(),
+    stream = await devices.getUserMedia({ audio: audioOptions(p) });
+  stream.music = music;
+  return stream;
+}
 async function setOutput(node, id) {
   if (!node.setSinkId) {
     if (id) throw Error("Output switching unavailable");
@@ -91,17 +105,22 @@ function connectInput(stream) {
       notice("Microphone disconnected. Check Settings.");
     }
   };
+  const music = musicRoom();
+  stream.music ??= music;
   const chain = (voiceChain = micChain(context, stream, prefs, {
+    music,
     onLevel: (n) => (localLevel = n),
     onCut: (cut) => {
       if (voiceChain === chain) $("micCut").hidden = !cut;
     },
   }));
+  chain.music = music;
   $("micCut").hidden = true;
   micGain = chain.gain;
   chain.output.connect(mix);
   applyVoice();
   if (old !== stream) tracksOff(old);
+  syncInput();
 }
 function applyVoice() {
   if (mic) {
@@ -590,6 +609,7 @@ function settings() {
     }
     save.disabled = true;
     let next;
+    await syncInput();
     const current = mic,
       model = { ...d };
     try {

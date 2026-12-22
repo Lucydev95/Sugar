@@ -280,7 +280,7 @@ class Peer {
         }
         const codecs = await acceleration;
         preferVideo(pc, codecs, data.codecs);
-        await pc.setLocalDescription();
+        await describeLocal(pc);
         this.send({ codecs, description: pc.localDescription.toJSON() });
         this.update();
       })
@@ -310,6 +310,7 @@ class Peer {
                   : sameZone(users.find((u) => u.id === this.user.id))
                     ? voiceTrack()
                     : null;
+            if (!video) await limitAudio(sender, this.isGame(t));
             if (sender.track === next) return;
             await sender.replaceTrack(next);
             if (video && next && !this.isCamera(t)) await configure(sender);

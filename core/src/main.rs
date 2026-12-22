@@ -62,7 +62,7 @@ impl Room {
     fn dispatch(&mut self, uid: &str, m: V) {
         match field(&m, "type") {
             "profile" | "role" | "asset" | "theme" | "channel" | "delete" | "pin" | "edit"
-            | "react" => self.social(uid, &m),
+            | "react" | "music" => self.social(uid, &m),
             "media" => {
                 if let Some(p) = self.members.get(field(&m, "to")) {
                     // Reserve space for control messages under congestion.
