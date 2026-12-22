@@ -456,9 +456,10 @@ function create(electron, argv = process.argv) {
   async function closed(host) {
     if (!host) return { type: "closed" };
     const message = { type: "closed", id: host.id, server: "failed" };
-    if (!host.id || hostEnds()) return message;
+    const enough = hostEnds();
     // The connection can end a moment before the server's exit is noticed.
     await Promise.race([host.exited, new Promise((r) => setTimeout(r, 1000))]);
+    if (!host.id || enough) return message;
     tell(messages.host);
     return { ...message, server: "restart", told: messages.host };
   }
