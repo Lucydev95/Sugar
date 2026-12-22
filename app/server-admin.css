@@ -235,6 +235,10 @@ dialog.serverSettings {
 .inviteOptions label:last-child {
   grid-column: 1 / -1;
 }
+.reportFields {
+  grid-template-columns: 1fr;
+  margin: 12px 0;
+}
 .inviteOptions #lifetime {
   margin-bottom: 0;
 }

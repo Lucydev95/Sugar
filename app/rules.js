@@ -67,13 +67,14 @@ function reportForm(root, about = {}) {
   details.rows = 4;
   details.maxLength = 700;
   details.placeholder = "What happened?";
+  const fields = group(root, "inviteOptions reportFields");
   for (const [title, field] of [
     ["Reason", reason],
     ["Details", details],
   ]) {
     const line = el("label", title);
     line.append(field);
-    root.append(line);
+    fields.append(line);
   }
   if (about.message)
     toggle(root, "reportMessage", "Include the message", model);
