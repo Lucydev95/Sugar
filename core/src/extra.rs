@@ -80,7 +80,15 @@ pub(super) fn plain(text: &str, max: usize) -> bool {
 }
 impl Room {
     pub(super) fn features(&self) -> Vec<&str> {
-        let mut list = vec!["search", "presence", "emoji", "polls", "events"];
+        let mut list = vec![
+            "search",
+            "presence",
+            "emoji",
+            "polls",
+            "events",
+            // Moderators may delete channels. Before this, only the owner could.
+            "moderator-delete",
+        ];
         if self.extra.notes.ready() {
             list.push("voice-notes");
         }

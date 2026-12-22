@@ -332,7 +332,7 @@ async function open(i) {
       .locator("#admin-channels button")
       .filter({ hasText: "Delete" })
       .count(),
-    0,
+    await c.evaluate(() => channels.length + meta.voice.length),
   );
   assert.equal(await c.locator(".adminPerms").count(), 0);
   await c.click("#adminTab-members");
