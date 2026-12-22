@@ -92,19 +92,31 @@ app.whenReady().then(() => {
   });
   require("./encoder").install(ipcMain, win, app);
   win.removeMenu();
+  for (const [event, shown] of [
+    ["hide", false],
+    ["minimize", false],
+    ["show", true],
+    ["restore", true],
+  ])
+    win.on(event, () => {
+      if (!win.isDestroyed() && !win.webContents?.isDestroyed())
+        win.webContents?.send("shown", shown);
+    });
   desktop = require("./desktop").install(win, require("electron"));
-  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  // Only Sugar's own pop-out windows may open. Everything else is denied.
+  const popouts = require("./popout-main").install(win, require("electron"));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.webContents.on("did-start-loading", stop);
   session.defaultSession.setPermissionRequestHandler((wc, p, cb) =>
     cb(
-      wc === win.webContents &&
+      (wc === win.webContents &&
         [
           "media",
           "display-capture",
           "speaker-selection",
           "fullscreen",
-        ].includes(p),
+        ].includes(p)) ||
+        (p === "fullscreen" && popouts.has(wc)),
     ),
   );
   session.defaultSession.setDisplayMediaRequestHandler((req, cb) => {
@@ -121,7 +133,9 @@ app.whenReady().then(() => {
     });
   });
   require("./platform").install(handle, app, win);
+  require("./notify-main").install(handle, win, require("electron"), desktop);
   gaming = require("./gaming-main").install(handle, win, require("electron"));
+  require("./presence-main").install(handle, win, require("electron"));
   handle("list", () => {
     let unreadable = 0;
     const servers = db.list(() => unreadable++);
@@ -155,7 +169,7 @@ app.whenReady().then(() => {
       !process.env.WAYLAND_DISPLAY
     )
       screens = await enumerate({ width: 0, height: 0 });
-    choices = screens || [];
+    choices = (screens || []).filter((x) => !popouts.captures(x.id));
     return choices.map(({ id, name, thumbnail }) => {
       let thumb = "";
       try {
@@ -284,14 +298,16 @@ app.whenReady().then(() => {
     const route = host
       ? host.invite("127.0.0.1")
       : await relayLink.route(options.invite);
+    const identity = storage.identity(app.getPath("userData"), route);
     const c = connect(
       route,
       options.name,
       emit,
       () => emit({ type: "closed" }),
       host?.owner,
-      storage.identity(app.getPath("userData"), route),
+      identity,
       options.invite ? options.password : undefined,
+      require("./presence-main").greeting(options.presence, identity),
     );
     client = c;
     return host

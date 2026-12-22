@@ -1,0 +1,308 @@
+/* Status marks differ in shape as well as color. */
+.presenceMark {
+  --mark: #46e2a0;
+  display: block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+}
+.presenceMark::before {
+  content: "";
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--mark);
+}
+.presenceMark[data-state="idle"] {
+  --mark: #ffc65c;
+}
+.presenceMark[data-state="idle"]::before {
+  mask: radial-gradient(circle at 18% 22%, transparent 48%, #000 52%);
+}
+.presenceMark[data-state="dnd"] {
+  --mark: #ff6f82;
+}
+.presenceMark[data-state="dnd"]::before {
+  mask:
+    linear-gradient(#000 0 0) top / 100% 36% no-repeat,
+    linear-gradient(#000 0 0) bottom / 100% 36% no-repeat,
+    linear-gradient(#000 0 0) left / 18% 100% no-repeat,
+    linear-gradient(#000 0 0) right / 18% 100% no-repeat;
+}
+.presenceMark[data-state="invisible"],
+.presenceMark[data-state="offline"] {
+  --mark: #9db4c9;
+}
+.presenceMark[data-state="invisible"]::before,
+.presenceMark[data-state="offline"]::before {
+  mask: radial-gradient(circle, transparent 34%, #000 38%);
+}
+.avatar:has(> .presenceMark) {
+  position: relative;
+}
+.avatar > .presenceMark {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 15px;
+  height: 15px;
+  padding: 2.5px;
+  border-radius: 50%;
+  background: var(--deep);
+}
+.roomMember .avatar > .presenceMark {
+  width: 13px;
+  height: 13px;
+  padding: 2px;
+}
+#members .avatar:after {
+  content: none;
+}
+#members .presenceGroup {
+  margin-top: 18px;
+}
+
+/* you */
+#me {
+  cursor: pointer;
+  flex: 1;
+  border-radius: calc(12px * var(--round));
+  padding: 5px 6px;
+  margin-left: -6px;
+}
+#me:hover {
+  background: var(--wash);
+}
+#me:focus-visible {
+  outline: 2px solid var(--aqua);
+}
+.meText {
+  min-width: 0;
+}
+.meText > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.meText small {
+  font-size: 11px;
+  font-weight: 500;
+}
+
+/* what members are doing */
+.activity {
+  margin-top: 3px;
+  font-size: 11px;
+  color: var(--soft);
+}
+.activityMore {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 20px;
+}
+.activityText {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Leaves the full width to the game and song names. */
+#members .person:has(.activity) > small {
+  position: absolute;
+  top: 11px;
+  right: 7px;
+}
+#members .person:has(.activity):has(> small) .who b {
+  padding-right: 58px;
+}
+.activity.same {
+  color: var(--aqua);
+}
+.activity img {
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  vertical-align: -2px;
+  filter: var(--icon);
+}
+.activityNote {
+  flex: none;
+}
+.activityNote img {
+  margin: 0;
+}
+button.activityWatch {
+  flex: none;
+  margin-left: auto;
+  padding: 2px 7px;
+  border-radius: 7px;
+  font-size: 11px;
+  background: var(--tint);
+  color: var(--aqua);
+}
+.presenceState {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.activityCard {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  margin: 8px 0;
+  border-radius: calc(14px * var(--round));
+  background: var(--tint);
+}
+.activityCard > img {
+  width: 22px;
+  filter: var(--icon);
+}
+.activityCard > div {
+  flex: 1;
+  min-width: 0;
+}
+.activityCard b,
+.activityCard small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+#content .activityCard button {
+  width: auto;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 13px;
+  flex: none;
+}
+
+/* choosing a status */
+.presenceChoice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#content .presenceChoice button {
+  flex: 1;
+  justify-content: start;
+  text-align: left;
+  gap: 14px;
+  margin: 3px 0;
+  padding: 10px 14px;
+  background: transparent;
+  border: 1px solid transparent;
+}
+#content .presenceChoice button:hover:enabled {
+  background: var(--wash);
+}
+#content .presenceChoice button[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+.presenceChoice .presenceMark {
+  width: 14px;
+  height: 14px;
+}
+.presenceChoice b,
+.presenceChoice small {
+  display: block;
+  font-weight: 500;
+}
+.presenceChoice b {
+  font-weight: 700;
+}
+.presenceDialog select {
+  border: 1px solid var(--line);
+  border-radius: calc(9px * var(--round));
+  padding: 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text);
+  background: var(--field);
+  outline-color: var(--aqua);
+}
+.presenceChoice select {
+  max-width: 150px;
+}
+.presenceAbout {
+  display: block;
+  line-height: 1.55;
+  margin-top: 10px;
+}
+.presenceStatus {
+  display: flex;
+  gap: 8px;
+}
+.presenceStatus input {
+  margin: 0;
+}
+#content .presenceStatus button {
+  background: var(--tint);
+  width: auto;
+  margin: 0;
+}
+.presenceDialog h4 {
+  margin: 22px 0 10px;
+}
+.activityFields .switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  margin-top: 12px;
+}
+.activityFields small {
+  display: block;
+  line-height: 1.55;
+  margin-top: 4px;
+  padding-right: 48px;
+}
+.activityNow {
+  font-size: 13px;
+  color: var(--aqua);
+  margin: 8px 0;
+}
+.activityNow > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.activityNow span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#content .activityNow button {
+  width: auto;
+  margin: 3px 0;
+  padding: 5px 10px;
+  font-size: 12px;
+}
+.presenceNote {
+  padding: 10px 14px;
+  margin: 8px 0;
+  border-radius: calc(14px * var(--round));
+  background: var(--tint);
+}
+/* The status text is a sentence, not a label like OWNER. */
+#members .who > small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+/* Bright marks would fade on a light panel. */
+.lightTheme .presenceMark {
+  --mark: #12855a;
+}
+.lightTheme .presenceMark[data-state="idle"] {
+  --mark: #b26a00;
+}
+.lightTheme .presenceMark[data-state="dnd"] {
+  --mark: #cf2740;
+}
+.lightTheme .presenceMark:is([data-state="invisible"], [data-state="offline"]) {
+  --mark: #5b6f82;
+}

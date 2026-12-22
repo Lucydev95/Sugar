@@ -187,7 +187,7 @@ class Peer {
       try {
         const m = JSON.parse(data);
         if (privateChat.handle(this, m) || socialPacket(this, m)) return;
-        if (clipPacket(this, m)) return;
+        if (clipPacket(this, m) || streamInvite(this, m)) return;
         handleVideo(this, m);
         if (m.type === "webcam") {
           this.camLive = m.active === true;
@@ -236,6 +236,7 @@ class Peer {
           this.update();
         }
         if (m.type === "preview") receivePreview(this, m);
+        if (m.type === "voicestate") voiceRings.receive(this, m);
         if (
           m.type === "chat" &&
           typeof m.text === "string" &&
@@ -245,8 +246,13 @@ class Peer {
           roleOf(this.user.id) !== "Reader" &&
           channels.includes(m.channel)
         )
+          // Only plain text may skip the host. It checks everything else in a post.
           add({
-            ...m,
+            type: "chat",
+            id: m.id,
+            channel: m.channel,
+            text: m.text,
+            reply: m.reply,
             from: this.user.id,
             name: this.user.name,
             time: Date.now(),
@@ -271,6 +277,7 @@ class Peer {
       stream: display?.id,
       audio: !!display?.getAudioTracks().length,
     });
+    voiceRings.tell(this);
     if (this.previewStream !== display?.id) previewSoon();
   }
   scheduleRoute() {

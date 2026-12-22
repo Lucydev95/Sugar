@@ -1,9 +1,18 @@
 mod admin;
+mod emoji;
+mod events;
+mod extra;
 mod party;
+mod polls;
+mod presence;
 mod privacy;
+mod search;
 mod social;
+#[cfg(all(windows, not(feature = "headless")))]
+mod song;
 #[cfg(not(feature = "headless"))]
 mod talk;
+mod voice_notes;
 use anyhow::{ensure, Result};
 use serde_json::{json, Value as V};
 use sha2::{Digest, Sha256};
@@ -46,6 +55,10 @@ struct Peer {
     bye: watch::Sender<Option<String>>,
     // Understands updates that leave out unchanged artwork.
     slim: bool,
+    desk: Arc<search::Desk>,
+    presence: presence::Presence,
+    // Takes only the emojis that changed instead of the whole library.
+    delta: bool,
 }
 impl Peer {
     // A member who misses a room update must reconnect and reload, not stay out of date.
@@ -56,7 +69,8 @@ impl Peer {
     }
 }
 struct Room {
-    vault: privacy::Vault,
+    vault: Arc<privacy::Vault>,
+    finder: Arc<search::Finder>,
     id: String,
     config: V,
     admin: V,
@@ -72,6 +86,7 @@ struct Room {
     posts: VecDeque<V>,
     title: String,
     parties: party::Parties,
+    extra: extra::Extra,
 }
 impl Room {
     fn publish(&self, m: V) {
@@ -80,16 +95,20 @@ impl Room {
             p.deliver(line.clone());
         }
     }
-    fn roster(&self) {
-        self.publish(json!({"type":"users","users":self.members.values().map(|p|&p.user).collect::<Vec<_>>()}))
-    }
     fn dispatch(&mut self, uid: &str, m: V) {
         match field(&m, "type") {
             "profile" | "role" | "asset" | "theme" | "channel" | "delete" | "pin" | "edit"
-            | "react" | "music" => self.social(uid, &m),
+            | "react" | "music" | "assetDelete" | "assetRename" => self.social(uid, &m),
             "admin" | "kick" | "ban" | "unban" | "revokeInvite" | "resetLinks"
             | "renameChannel" | "deleteChannel" | "perms" | "afk" => self.manage(uid, &m),
             "party" => self.party(uid, &m),
+            "note" => self.note(uid, &m),
+            "poll" => self.poll(uid, &m),
+            "schedule" => self.schedule(uid, &m),
+            "presence" => self.presence(uid, &m),
+            "activity" => self.activity(uid, &m),
+            // Direct connections would reveal someone invisible.
+            "media" | "signal" if self.hidden(uid) || self.hidden(field(&m, "to")) => {}
             "media" => {
                 if let Some(p) = self.members.get(field(&m, "to")) {
                     // Reserve space for control messages under congestion.
@@ -135,6 +154,14 @@ impl Room {
                 if let Some(reply) = m["reply"].as_str().filter(|v| v.len() < 120) {
                     post["reply"] = json!(reply);
                 }
+                if let (Some(V::Object(more)), Some(p)) =
+                    (self.extra.attach.take(), post.as_object_mut())
+                {
+                    p.extend(more);
+                }
+                if self.rank_of(uid) >= 2 && search::calls_all(text) {
+                    post["all"] = json!(true);
+                }
                 if self.append(&post).is_err() {
                     self.publish(json!({"type":"error","message":"Host could not save a message"}));
                     return;
@@ -142,12 +169,7 @@ impl Room {
                 self.posts.push_back(post.clone());
                 if self.posts.len() > 500 {
                     if let Some(old) = self.posts.pop_front() {
-                        let key = format!("{}/{}", field(&old, "from"), field(&old, "id"));
-                        if let Some(obj) = self.meta["changes"].as_object_mut() {
-                            if !obj.get(&key).is_some_and(|c| c["pinned"] == true) {
-                                obj.remove(&key);
-                            }
-                        }
+                        self.retire(&old);
                     }
                 }
                 // Direct recipients already have the text. Send a receipt and retain a recovery path.
@@ -256,8 +278,9 @@ async fn serve(
                 let _ = old.bye.send(Some(json!({"type":"replaced"}).to_string()));
                 r.leave_party(&uid, true);
                 // Everyone must see the member leave, or they keep their dead direct connections.
-                r.roster();
+                r.show(&uid, old.hidden());
             }
+            let (presence, state) = presence::greeting(&hello);
             r.sessions += 1;
             let session = r.sessions;
             r.members.insert(
@@ -269,13 +292,17 @@ async fn serve(
                     traffic: traffic.clone(),
                     bye,
                     slim: hello["slim"] == true,
-                    user: json!({"id":uid,"name":name,"gaming":hello["gaming"]==true,"voice":false,"host":is_owner}),
+                    desk: search::Desk::new(),
+                    presence,
+                    delta: hello["slim"] == true && hello["delta"] == true,
+                    user: json!({"id":uid,"name":name,"gaming":hello["gaming"]==true,"voice":false,"host":is_owner,"presence":state}),
                 },
             );
             let rank = r.rank_of(&uid);
-            r.tell(&uid, json!({"type":"welcome","ping":true,"meta":r.view(rank),"id":uid,"title":r.title,"history":r.visible(rank)}));
+            r.tell(&uid, json!({"type":"welcome","ping":true,"features":r.features(),"now":admin::now(),"meta":r.view(rank),"id":uid,"title":r.title,"history":r.visible(rank)}));
             r.tell(&uid, r.parties.summary());
-            r.roster();
+            r.extra_welcome(&uid);
+            r.show(&uid, r.hidden(&uid));
             Ok((session, r.stats.total.clone()))
         }
     };
@@ -354,6 +381,10 @@ async fn serve(
                 ensure!(credit >= 0. || is_owner, "too much traffic");
                 credit = credit.max(0.);
             }
+            if matches!(field(&m, "type"), "search" | "context") {
+                search::request(&room, &uid, session, m);
+                continue;
+            }
             let mut r = admin::lock(&room);
             if r.members.get(&uid).is_some_and(|p| p.session == session) {
                 r.dispatch(&uid, m)
@@ -402,6 +433,11 @@ async fn run() -> Result<()> {
         talk::run();
         return Ok(());
     }
+    #[cfg(all(windows, not(feature = "headless")))]
+    if std::env::args().nth(1).as_deref() == Some("--song") {
+        song::run();
+        return Ok(());
+    }
     let mut stdin = BufReader::new(tokio::io::stdin()).split(b'\n');
     let opts: V = serde_json::from_slice(&stdin.next_segment().await?.unwrap_or_default())?;
     let fresh = opts["id"].is_null();
@@ -423,6 +459,7 @@ async fn run() -> Result<()> {
         serde_json::from_slice(&fs::read(&config)?)?
     };
     let vault = privacy::Vault::unlock(&mut r, opts["passphrase"].as_str().unwrap_or(""), fresh)?;
+    let vault = Arc::new(vault);
     if fresh {
         if let Some(pass) = opts["password"].as_str().filter(|v| !v.is_empty()) {
             ensure!(
@@ -486,7 +523,9 @@ async fn run() -> Result<()> {
     let title = field(&r, "title").into();
     let session_token = admin::token();
     let secret = field(&r, "secret").to_owned();
+    let extra = extra::Extra::load(vault.clone(), &uid, &meta, &posts);
     let room = Arc::new(Mutex::new(Room {
+        finder: search::Finder::new(&uid, vault.clone()),
         vault,
         id: uid,
         config: r,
@@ -502,7 +541,10 @@ async fn run() -> Result<()> {
         title,
         members: HashMap::new(),
         parties: party::Parties::new(),
+        extra,
     }));
+    let weak = Arc::downgrade(&room);
+    admin::lock(&room).extra.notes.start(weak);
     let owner = id();
     println!(
         "{}",

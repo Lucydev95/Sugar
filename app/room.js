@@ -204,7 +204,16 @@ function rooms(root) {
   }
   return { host, list };
 }
-function connect(invite, name, receive, closed, owner, identity, password) {
+function connect(
+  invite,
+  name,
+  receive,
+  closed,
+  owner,
+  identity,
+  password,
+  presence = "online",
+) {
   const match =
     /^(?:sugar|rally):\/\/([\w.-]+):(\d{1,5})\/([A-F0-9]{64})\/([a-f0-9]{64})$/.exec(
       invite.trim(),
@@ -223,6 +232,8 @@ function connect(invite, name, receive, closed, owner, identity, password) {
         password,
         gaming: true,
         slim: true,
+        presence,
+        delta: true,
       });
     },
   );

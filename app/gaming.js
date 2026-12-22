@@ -102,6 +102,7 @@ function cameraTile(p) {
   if (p.camFig) return;
   const fig = (p.camFig = el("figure")),
     v = el("video");
+  fig.dataset.speaker = p.user.id || me;
   v.autoplay = true;
   v.muted = true;
   v.playsInline = true;

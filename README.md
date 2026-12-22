@@ -19,6 +19,58 @@ A party closes when the last member leaves. If the last member loses their conne
 
 The host keeps party chat, votes, sounds and the highlight list in memory only. Clips go directly between members. They are never written to its disk.
 
+## Voice messages, polls and events · next release
+
+The host needs this version. Older apps show voice messages and polls as plain text.
+
+- **Voice messages**: click the microphone beside the message box, talk, click **Stop**, listen, then **Send**. Esc discards. They use your chosen microphone and voice settings, last up to 5 minutes, and never change your call or its mute button. If you are unmuted in a call, people there still hear you. Playback has seeking and 1×, 1.5× and 2× speed.
+- The host keeps the sound in a `.voice` file beside the chat history, encrypted if the room is, so people who were away can listen later. It holds about 200 MB per server. After that the oldest recordings are erased and show as no longer available. Deleting a post erases its sound from that file, but not from backups made earlier.
+- **Polls**: click **+** beside the message box. Two to ten answers, one or several choices, an optional time limit, and votes that can be changed or withdrawn. The author and moderators can close a poll early. Anonymous polls show nobody who voted, but the hosting computer stores the votes, so whoever controls that computer could look. Readers cannot vote. A server keeps the results of its latest 300 polls.
+- **Events**: open **Events** in the sidebar to plan one, once or repeating daily or weekly. Everyone sees it in their own time zone, and repeats keep the creator's local time when clocks change. Readers can answer too. People who answered Going or Maybe get a reminder 10 minutes before and at the start, while Sugar is open and connected, with a button to join the voice channel. For repeats, Going and Maybe carry over to the next date and Can't is cleared.
+- Creators change their own events, moderators any event. Voice channels that someone cannot join are left out of what they see.
+
+Backups include all of this. Backups made by this version need this version to restore, and older ones still work. Tests: `posts-test.js` and `posts-ui-test.js`.
+
+## Search, bookmarks and notifications · next release
+
+- **Search the full history** with **Inbox** or **Ctrl+K**. Use words in any order or "a phrase", and narrow by channel, person, dates or links. The host reads its history, so it must run this version. With an older host, Sugar searches the newest 500 messages and says so. Open an older result to read the messages around it. Hidden channels, deleted messages and replaced text are never shown. One limit: a message that was edited **before** the host updated, and is older than the newest 500, still shows its original text, because older hosts forgot the edit.
+- **Private messages** in the Inbox menu searches your private chats on this device only.
+- **Bookmarks**: point at a message and choose the bookmark icon. Find, annotate and open your bookmarks next to the pins or from the Inbox. They are readable copies on this device, up to 500 per server, and known deletions remove them.
+- **Mentions**: type @ to pick a person. **@everyone** and **@here** work only for the owner and moderators. @here skips people who are away.
+- **Notifications**: by default Sugar alerts you to mentions and private messages, and plays only a sound for other messages. Use the bell, **Settings → Notifications**, or right-click a channel, to choose all messages, only mentions or nothing, or to mute it for 1 hour, 8 hours or until you turn it back on. While you use Sugar, alerts appear inside it. In the background or the tray they are desktop notifications, and a click opens the message. Bursts are grouped. Muted channels and Do Not Disturb silence the sounds too. Turn off **Show message text in notifications** to keep the text off your screen.
+
+## Status and activity · next release
+
+Click your name at the bottom of the sidebar to choose a status. Sugar remembers it for each server. The host needs this version too. With an older host everyone stays online.
+
+- **Online** turns to **Idle** after 10 minutes without input anywhere on your computer, or when you lock it. It stays online during calls and while you share.
+- **Do Not Disturb** stops alerts and can end by itself after 30 minutes, 1 hour or 8 hours. Event reminders and stream invitations then show only inside Sugar.
+- **Invisible** makes you look as if you had left, from the first moment you connect. The host keeps you out of the member list and closes your direct connections, so voice, sharing, parties, private messages, files and friend requests need you to be visible. Sugar asks before anything makes you visible again. The owner and moderators still see you in **Server settings**, and your name stays on what you post, edit or react to.
+- **Show the game I'm playing** shares only the name of a game Sugar recognizes and how long it has been open. Other window titles never leave your computer, and you can hide single games. It does not work on Wayland.
+- **Show the song I'm listening to** reads the artist and title from the Spotify app on your computer, without an account. Click a member to open their song in your own Spotify.
+
+Both activity switches are off until you turn them on. The host keeps status and activity in memory only.
+
+Tests: `presence-test.js` and `presence-ui-test.js`. The desktop test also needs `dbus-daemon`, `busctl` and Python with the dbus and gi modules. Reading Spotify on Windows has not been tested.
+
+## Animated emojis and stream invitations · next release
+
+- **One picker** holds recent emojis, this server's emojis, the Unicode set, stickers and GIFs, with search, arrow keys and skin tones. In a message, type `:` and two letters for suggestions. Messages with one to six emojis show them larger.
+- **Manage** in the picker adds animated GIF, WebP and APNG files or still pictures. Sugar scales them down on your computer, drops frames when needed, and shows the result and its size first. Members can rename and delete their own, moderators all of them. Deleting frees the 6 MB of shared storage. Older messages then show the `:name:` as text.
+- **Reactions** take any Unicode emoji or server emoji, up to 20 different ones per message. Point at one to see who reacted.
+- Emojis stand still in gaming mode, with reduced motion and while the window is hidden. Point at one to play it.
+- **Invite to watch** is in the source picker, the panel of your running stream and member profiles. **Ask to share their screen** is in member profiles. The other person gets a card, and nothing is shared until they choose a source. Invitations go directly between the two members, end after two minutes or with the stream, and can be muted per person until you quit.
+
+Hosts need this version for new reactions and for renaming and deleting. Members on older versions see new pictures, but no invitations. Tests: `emoji-test.js` and `emoji-ui-test.js`. `social-all-ui-test.js` covers how all of these features work together.
+
+## A new look · next release
+
+- **Panels:** drag the line beside a panel to resize it, or the dots at its top to move it to the other side. Buttons above the chat hide and show panels, and streams can sit above or beside the chat.
+- **Windows of their own:** open the chat or any stream in a separate window, for example on a second screen. Closing it brings it back. Reactions, polls, voice messages, bookmarks, emojis and the @ and : suggestions work there too. To record a voice message or start a poll, use the main window.
+- **Themes and OLED black:** make, save and share themes under **Settings → Appearance**. See [Appearance](#appearance-in-061).
+- **Notification sounds:** pick a sound for messages, mentions, direct messages, voice, parties, invitations and events under **Settings → Notifications**, or add your own file of up to 5 seconds.
+- **Accessibility:** reduced motion, high contrast, larger text, less transparency, clear focus outlines and state marks that do not rely on color.
+
 ## Go Live and streaming · next release
 
 - **Go Live** appears in the sidebar. When Sugar recognizes an open game it names it, and one click starts the stream with your saved quality. With no game found, or on Wayland, it opens the source picker. The game's own sound is included where Sugar can match it, never other apps. Turn that off under **Settings → Screen sharing**.
@@ -52,9 +104,9 @@ Drag the welcome artwork or an empty part of the room header to move Sugar. The 
 
 ## Server inbox in 0.9.0
 
-Open **Inbox** in the sidebar or press **Ctrl+K**. Search messages, names and #channels in the text history already loaded on this device. Choose **Unread**, **Mentions** or **Pinned**, then click a result to jump to the message. Private chats are excluded. Search works locally without uploading queries.
+Open **Inbox** in the sidebar or press **Ctrl+K**. Choose **Unread**, **Mentions** or **Pinned**, then click a result to jump to the message. See above for searching.
 
-- **Mentions** use display names. Right-click a member and choose **Mention in #channel** or type @ followed by their name. People sharing a display name can see the same mention. This highlights messages inside Sugar without sending OS notifications.
+- **Mentions** use display names. Right-click a member and choose **Mention in #channel** or type @ followed by their name. People sharing a display name can see the same mention.
 - **Unread** tracks new posts in other text channels during this connection. An @ badge indicates a mention. Opening a channel takes you to the first unread post and marks the channel read. Choosing an inbox result jumps directly to that post. **Mark all read** clears all channel counts.
 - **Drafts** keep unsent text while switching channels. Reply targets clear when switching. Disconnecting or reconnecting clears drafts and unread state. No drafts are written to chat history.
 
@@ -150,7 +202,13 @@ Sugar saves a random per-server identity in the app data directory. It sends thi
 
 ## Appearance in 0.6.1
 
-Open **Settings → Appearance** to preview four palettes, choose custom accent and panel colors, adjust panel transparency or use the compact layout. Save to keep your choices locally. Closing without saving restores the previous appearance. Speech activity highlights the active voice participants. The initials animate on hover and while speaking. System reduced motion is respected.
+Open **Settings → Appearance** to change how Sugar looks. A small preview and the app behind it follow every change. Save keeps it, closing without saving restores the previous look.
+
+- **Theme:** five built-in themes, or your own accent, panel, background, message and text colors, corner roundness and text size. Sugar warns you when text would be hard to read. Save up to 24 themes, and swap them with friends as text or a small file.
+- **OLED black:** pure black surfaces with any accent.
+- **Glass:** the transparency slider changes panels, menus and dialogs.
+- **Server wallpaper:** the owner's background can fill the whole room or only the message area. Dim, blur or hide it, or pick your own for each server. Your picture stays on this device.
+- **Accessibility:** reduced motion, high contrast, larger text, reduced transparency, focus outlines, and marks that do not rely on color.
 
 **Gaming → Enter gaming mode** expands the stream area, hides the member sidebar and reduces effects. Use the same menu to exit.
 

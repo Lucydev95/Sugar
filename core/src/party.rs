@@ -227,6 +227,12 @@ impl Room {
         let admin = matches!(role, "Owner" | "Moderator");
         let can_write = role != "Reader";
         let action = field(m, "action");
+        if self.hidden(uid) {
+            if matches!(action, "start" | "join") {
+                self.refuse(uid, "Choose another status before joining a party");
+            }
+            return;
+        }
         match action {
             "start" if can_write => {
                 let Some(title) = label(m, "title", 40) else {

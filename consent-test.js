@@ -77,12 +77,18 @@ function gamingFor(platform) {
                   ? { rooms: () => ({}) }
                   : x === "./gaming-main"
                     ? gamingFor(platform)
-                    : x === "./platform"
+                    : ["./platform", "./presence-main", "./notify-main"].includes(
+                          x,
+                        )
                       ? { install() {} }
                       : x === "./encoder"
                         ? require("./app/encoder")
                         : x === "./media-route"
                           ? require("./app/media-route")
+                          : x === "./popout-main"
+                            ? {
+                                install: () => ({ captures: () => false }),
+                              }
                           : x === "./storage"
                             ? require("./app/storage")
                             : require(x),

@@ -82,7 +82,7 @@ if (typeof window !== "undefined")
     // Hiding the window would leave a couch user without a way back.
     const reachable =
       ":is(button, input, select, textarea, a[href], summary, video, " +
-      '[tabindex]:not([tabindex="-1"])):not(:disabled, #windowControls *)';
+      '[tabindex]:not([tabindex="-1"])):not(:disabled, #windowControls *, [role="separator"])';
     let listening = false,
       greeted = false,
       frameId = 0,
@@ -351,7 +351,7 @@ if (typeof window !== "undefined")
     function emoji() {
       if (!me || scope() !== document.body) return;
       $("smile").click();
-      focusTo($("content").querySelector("button"));
+      focusTo($("content").querySelector(".cell, button"));
     }
     function help() {
       const c = modal("Controller"),
