@@ -71,7 +71,7 @@ const fast = (p) =>
     await p.waitForSelector("#room");
     await wait(1500);
     assert.deepEqual(await fast(p), [], "no fast timers in a room");
-    await p.evaluate(() => $("voice").click());
+    await p.evaluate(() => joinVoice());
     await p.waitForFunction(() => !!mic);
     await p.waitForFunction(() => calling);
     assert.ok((await fast(p)).length > 0, "speaking checks run in a call");
