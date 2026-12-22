@@ -15,8 +15,8 @@ const artBudget = 6e6,
 
 /* ---- Shared artwork ---- */
 // Size and movement from the file header. Null for anything we do not show.
-function readHeader(src) {
-  if (!safeImg(src)) return null;
+const readHeader = (src) => (safeImg(src) ? imageHeader(src) : null);
+function imageHeader(src) {
   let b;
   try {
     b = Uint8Array.from(
@@ -62,6 +62,31 @@ function changedArt(assets, changes) {
     else all.delete(name);
   return Object.fromEntries(all);
 }
+// A JPEG has its size after a chain of parts of any length.
+function jpegSize(src) {
+  let b;
+  try {
+    b = Uint8Array.from(atob(src.slice(src.indexOf(",") + 1)), (c) =>
+      c.charCodeAt(0),
+    );
+  } catch {
+    return null;
+  }
+  const word = (at) => b[at] * 256 + b[at + 1];
+  for (let at = 2; at + 9 < b.length && b[at] === 0xff; ) {
+    const kind = b[at + 1];
+    if (kind === 0xff) at++;
+    else if (kind >= 0xd8 && kind <= 0xda) return null;
+    else if ((kind & 0xf0) === 0xc0 && ![0xc4, 0xc8, 0xcc].includes(kind))
+      return { w: word(at + 7), h: word(at + 5) };
+    else at += 2 + Math.max(2, word(at + 2));
+  }
+  return null;
+}
+const imageSize = (src) =>
+  atob(src.slice(src.indexOf(",") + 1).slice(0, 4)).startsWith("\xff\xd8")
+    ? jpegSize(src)
+    : imageHeader(src);
 const artCache = new WeakMap();
 function artOf(name) {
   const own = Object.hasOwn(meta?.assets || {}, name) && meta.assets[name];

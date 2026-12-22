@@ -1,4 +1,4 @@
-# Sugar 0.9.1 server for Linux x64
+# Sugar 1.0.0 server for Linux x64
 
 The standalone archive includes a Rust room server, the Rust Iroh helper, a Node.js service wrapper, Dockerfile and Compose configuration. No desktop, phone number, account or telemetry service is required. This is a preview for trusted groups. Keep room files and invitations private.
 
@@ -7,9 +7,9 @@ The standalone archive includes a Rust room server, the Rust Iroh helper, a Node
 Install Docker Engine and Compose, download the **server-linux-x64.tar.gz** release asset and SHA256SUMS.txt, and verify the download. Run the following in a dedicated directory.
 
 ```sh
-grep 'Sugar-0.9.1-server-linux-x64.tar.gz$' SHA256SUMS.txt | sha256sum -c
+grep 'Sugar-1.0.0-server-linux-x64.tar.gz$' SHA256SUMS.txt | sha256sum -c
 mkdir sugar-host
-tar -xzf Sugar-0.9.1-server-linux-x64.tar.gz -C sugar-host
+tar -xzf Sugar-1.0.0-server-linux-x64.tar.gz -C sugar-host
 cd sugar-host
 docker compose up --build -d
 docker compose logs sugar
@@ -47,7 +47,7 @@ Stop the host before exporting. Use `node server.js backup /safe/location/room.s
 
 For automatic backups set SUGAR_BACKUP_DIR, SUGAR_BACKUP_HOURS and SUGAR_BACKUP_FILE. They run while the server is online, without interrupting it. The first one is made shortly after starting when none exists or the newest is older than the interval. Files are named `Sugar-<first 8 characters of the room ID>-YYYYMMDD-HHMMSS.sugarbackup` in UTC. After each successful backup the oldest files of the same room beyond SUGAR_BACKUP_KEEP are deleted. Other files in the folder stay untouched. Failures are written to the service log and retried after 5 minutes, then at growing intervals up to 6 hours. For Compose, mount a host folder writable by UID 1000, for example `/srv/sugar-backups:/backups`, and set `SUGAR_BACKUP_DIR: /backups`. Keep a copy on another machine too.
 
-Desktop backups use the same format. Sugar 0.9.2 and newer also store known members, bans, invites and the audit log, and still restore older backups. Older versions cannot open the new files. The restored room keeps its TLS key, identity, port, guest password verifier, history, roles and artwork. Its main invite secret rotates. Separate direct invites that were still valid at the time of the backup work again until they are revoked or reset. Copy fresh links after migration. Never run both hosts at once. The archive excludes client contacts, private messages, device keys and personal preferences. Possession of an unlocked backup gives control of the room. Keep the original history passphrase too. There is no password recovery.
+Desktop backups use the same format. Sugar 1.0 and newer also store known members, bans, invites and the audit log, and still restore older backups. Older versions cannot open the new files. The restored room keeps its TLS key, identity, port, guest password verifier, history, roles and artwork. Its main invite secret rotates. Separate direct invites that were still valid at the time of the backup work again until they are revoked or reset. Copy fresh links after migration. Never run both hosts at once. The archive excludes client contacts, private messages, device keys and personal preferences. Possession of an unlocked backup gives control of the room. Keep the original history passphrase too. There is no password recovery.
 
 ## Updating
 

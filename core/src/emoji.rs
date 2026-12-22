@@ -39,6 +39,36 @@ fn dimensions(b: &[u8]) -> Option<(u32, u32)> {
         _ => None,
     }
 }
+// A JPEG has its size after a chain of parts of any length.
+fn jpeg(b: &[u8]) -> Option<(u32, u32)> {
+    let word = |at: usize| Some(u32::from(*b.get(at)?) << 8 | u32::from(*b.get(at + 1)?));
+    let mut at = 2;
+    loop {
+        if *b.get(at)? != 0xff {
+            return None;
+        }
+        match *b.get(at + 1)? {
+            0xff => at += 1,
+            0xc4 | 0xc8 | 0xcc => at += 2 + word(at + 2)?.max(2) as usize,
+            0xc0..=0xcf => return Some((word(at + 7)?, word(at + 5)?)),
+            0xd8..=0xda => return None,
+            _ => at += 2 + word(at + 2)?.max(2) as usize,
+        }
+    }
+}
+// Whether a picture address holds a picture of at most this many pixels on each side.
+pub(super) fn fits(src: &str, side: u32) -> bool {
+    let data = src.split_once(";base64,").map_or("", |(_, d)| d);
+    let data = data.trim_end_matches('=');
+    let size = match start(data) {
+        Some(b) if b.starts_with(b"\xff\xd8") => {
+            STANDARD_NO_PAD.decode(data).ok().and_then(|b| jpeg(&b))
+        }
+        Some(b) => dimensions(&b),
+        None => None,
+    };
+    size.is_some_and(|(w, h)| (1..=side).contains(&w) && (1..=side).contains(&h))
+}
 fn start(data: &str) -> Option<Vec<u8>> {
     STANDARD_NO_PAD
         .decode(data.get(..data.len().min(64) / 4 * 4)?)

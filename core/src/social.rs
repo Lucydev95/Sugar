@@ -2,6 +2,7 @@ use super::*;
 pub(super) fn initial() -> V {
     json!({"text":["general","gaming","off-topic"],"voice":["Lounge"],"roles":{},"assets":{},"icon":"","background":"","changes":{}})
 }
+const MAX_SIDE: u32 = 2048;
 pub(super) fn image(s: &str) -> bool {
     s.is_empty()
         || (s.len() < 87000
@@ -12,7 +13,8 @@ pub(super) fn image(s: &str) -> bool {
                 "data:image/png;base64,",
             ]
             .iter()
-            .any(|p| s.starts_with(p)))
+            .any(|p| s.starts_with(p))
+            && emoji::fits(s, MAX_SIDE))
 }
 impl Room {
     pub(super) fn role(&self, uid: &str) -> &str {
@@ -111,6 +113,7 @@ impl Room {
                     .find(|p| p["id"] == m["id"] && p["from"] == m["from"])
                     .or_else(|| self.meta["changes"][&requested].get("snapshot"))
                 else {
+                    self.refuse(uid, "That message is too old to change");
                     return;
                 };
                 let rank = self.rank_of(uid);

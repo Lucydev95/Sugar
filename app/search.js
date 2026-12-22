@@ -5,7 +5,7 @@
 // Words in any order. Quotes keep a phrase together.
 const searchTerms = (text) =>
   [...text.toLowerCase().matchAll(/"([^"]+)"|([^\s"]+)/g)]
-    .map((m) => (m[1] || m[2]).trim().slice(0, 100))
+    .map((m) => [...(m[1] || m[2]).trim()].slice(0, 100).join(""))
     .filter(Boolean)
     .slice(0, 8);
 const hasLink = (text) => /https?:\/\//.test(text);
@@ -406,7 +406,14 @@ const pastPosts = (() => {
       el("p", m.text),
     );
     const face = portrait(member(m.from) || { name: m.name });
-    decorate(a, d, m);
+    // A quote opens behind this dialog, or in its own history.
+    decorate(a, d, m, {
+      ...mainView,
+      jump(key) {
+        const quoted = posts.find((x) => keyOf(x) === key);
+        if (quoted) show(quoted);
+      },
+    });
     if (p.edited === true && !meta.changes[keyOf(p)]?.edited)
       d.querySelector("time").append(" · edited");
     d.firstElementChild.style.color =

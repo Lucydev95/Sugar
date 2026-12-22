@@ -1,5 +1,5 @@
 Unicode true
-!define VERSION "0.9.1"
+!define VERSION "1.0.0"
 SetCompressor /SOLID zlib
 Name "-Sugar-"
 OutFile "../../output/Sugar-${VERSION}-Setup-x64.exe"

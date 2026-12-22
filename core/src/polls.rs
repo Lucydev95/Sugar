@@ -1,6 +1,7 @@
 // Polls in text channels. The post holds the question, this file holds the votes.
 use super::*;
 const LIMIT: usize = 300;
+const MINE: usize = 30;
 
 // The text of these posts only describes their content, so it cannot be edited.
 pub(super) fn fixed(post: &V) -> bool {
@@ -72,13 +73,20 @@ impl Room {
         let ends = (seconds > 0).then_some(created + seconds * 1000);
         let mut next = self.extra.data.clone();
         if let Some(polls) = next["polls"].as_object_mut() {
+            let own = format!("{uid}/");
+            let running = |k: &str, p: &V| k.starts_with(&own) && !closed(p);
+            ensure!(
+                polls.iter().filter(|(k, p)| running(k, p)).count() < MINE,
+                "Close one of your running polls first"
+            );
             while polls.len() >= LIMIT {
-                // Finished polls go first, so that nobody can push out one that is running.
+                // Only finished polls make room, so nobody can push out one that is running.
                 let oldest = polls
                     .iter()
-                    .min_by_key(|(_, p)| (!closed(p), p["created"].as_u64()));
+                    .filter(|(_, p)| closed(p))
+                    .min_by_key(|(_, p)| p["created"].as_u64());
                 let Some(oldest) = oldest.map(|(k, _)| k.clone()) else {
-                    break;
+                    anyhow::bail!("This server has the maximum number of running polls");
                 };
                 polls.remove(&oldest);
             }

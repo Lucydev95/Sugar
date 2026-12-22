@@ -388,11 +388,10 @@ function openPresence() {
   list.setAttribute("role", "group");
   list.setAttribute("aria-label", "Status");
   root.append(list);
-  let minutes = 0;
   for (const [state, [title, hint]] of Object.entries(presenceStates)) {
     const row = el("div", null, "presenceChoice"),
       b = button(row, "", () =>
-        choosePresence(state, state === "dnd" ? minutes : 0),
+        choosePresence(state, state === "dnd" ? Number($("dndTime").value) : 0),
       ),
       text = el("span");
     b.dataset.presence = state;
@@ -416,8 +415,7 @@ function openPresence() {
     ])
       time.add(new Option(name, n));
     time.onchange = () => {
-      minutes = Number(time.value);
-      choosePresence("dnd", minutes);
+      choosePresence("dnd", Number(time.value));
     };
     row.append(time);
   }

@@ -355,7 +355,7 @@ const iptables = (...args) => {
         kind: "render-process-gone",
         reason: "oom",
         code: 9,
-        version: "0.9.1",
+        version: "1.0.0",
       },
       { time: 5, kind: "Novastar", reason: "at " + os.homedir() + "/x.js" },
     ]),

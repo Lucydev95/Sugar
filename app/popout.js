@@ -142,10 +142,14 @@ const popouts = (() => {
     });
     // Being active here counts as being active in Sugar.
     for (const type of ["pointerdown", "pointermove", "keydown", "wheel"])
-      child.addEventListener(type, (e) => e.isTrusted && serverAdmin.present(), {
-        capture: true,
-        passive: true,
-      });
+      child.addEventListener(
+        type,
+        (e) => e.isTrusted && serverAdmin.present(),
+        {
+          capture: true,
+          passive: true,
+        },
+      );
     // Push to talk works from these windows too.
     for (const type of ["keydown", "keyup"])
       child.addEventListener(type, (e) => {
@@ -317,10 +321,7 @@ const popouts = (() => {
       button(form, "", () => emojiPicker(view), "smile"),
       "Emoji",
     );
-    const go = named(
-      button(form, "", null, "send"),
-      "Send",
-    );
+    const go = named(button(form, "", null, "send"), "Send");
     go.type = "submit";
     go.className = "primary";
     main.prepend(feed);
@@ -352,7 +353,9 @@ const popouts = (() => {
         target.scrollIntoView({ block: "center" });
         target.animate(
           [
-            { background: "color-mix(in srgb, var(--accent) 38%, transparent)" },
+            {
+              background: "color-mix(in srgb, var(--accent) 38%, transparent)",
+            },
             { background: "transparent" },
           ],
           1000,
@@ -368,8 +371,7 @@ const popouts = (() => {
       // Profiles open in the main window, which may be hidden.
       person() {},
     };
-    const rowOf = (id) =>
-      [...list.children].find((a) => a.dataset.post === id);
+    const rowOf = (id) => [...list.children].find((a) => a.dataset.post === id);
     watchReactions(list, feed);
     const people = mentionBox(box, () => key);
     dialog.addEventListener("close", endSuggest);
@@ -436,7 +438,7 @@ const popouts = (() => {
         back = focusedPart(list);
       fill();
       back?.();
-      if (reply && !seen.has(reply)) clear();
+      if (reply && (!seen.has(reply) || meta.changes[reply]?.deleted)) clear();
       if (stay) feed.scrollTop = at;
       else feed.scrollTop = feed.scrollHeight;
       moved();
@@ -510,6 +512,10 @@ const popouts = (() => {
             ? "You can read here, but not post"
             : "No channel is open to you";
     }
+    // Kept with the drafts of the main window, in case Sugar crashes.
+    const keep = () => document.dispatchEvent(new Event("input"));
+    box.addEventListener("input", keep);
+    form.addEventListener("submit", keep);
     form.onsubmit = (e) => {
       e.preventDefault();
       const text = box.value.trim();
@@ -539,9 +545,7 @@ const popouts = (() => {
         // Old messages leave the history as new ones arrive.
         while (
           list.firstElementChild &&
-          !posts.some(
-            (p) => keyOf(p) === list.firstElementChild.dataset.post,
-          )
+          !posts.some((p) => keyOf(p) === list.firstElementChild.dataset.post)
         )
           list.firstElementChild.remove();
         empty.hidden = true;
@@ -564,6 +568,11 @@ const popouts = (() => {
         dialog.close();
         composer();
         pick.disabled = true;
+      },
+      unsent() {
+        const all = new Map(unsent);
+        if (key && box.value.trim()) all.set(key, box.value);
+        return [...all];
       },
       // Unsent text moves to the main window instead of getting lost.
       handBack() {
@@ -623,6 +632,8 @@ const popouts = (() => {
   $("modal").addEventListener("close", left);
   return {
     tile,
+    unsent: () => chat?.unsent() || [],
+    any: () => open.size > 0,
     renamed: (from, to) => chat?.renamed(from, to),
   };
 })();

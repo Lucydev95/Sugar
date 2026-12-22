@@ -5,6 +5,9 @@ use super::*;
 const INVISIBLE: &str = "invisible";
 // Appearing sends the whole member list to everyone, so it cannot be repeated quickly.
 const PAUSE: Duration = Duration::from_secs(3);
+// The list holds everyone's pictures. Past this many in a row it goes out once a second, so
+// that one member with quick changes cannot fill everybody's connection.
+pub(super) const ROSTERS: f64 = 8.;
 const DAYS: u64 = 30 * 86_400;
 
 #[derive(Default)]
@@ -79,6 +82,13 @@ impl Room {
             .map(|p| &p.user)
     }
     pub(super) fn roster(&self) {
+        let (left, at) = self.rosters.get();
+        let left = (left + at.elapsed().as_secs_f64()).min(ROSTERS);
+        self.roster_due.set(left < 1.);
+        if left < 1. {
+            return;
+        }
+        self.rosters.set((left - 1., Instant::now()));
         let shown: Vec<_> = self.visible_members().collect();
         let line = Arc::new(json!({"type":"users","users":shown}).to_string());
         for (uid, p) in &self.members {
@@ -155,6 +165,9 @@ impl Room {
     }
     // Once a second, so nobody can make the host repeat their changes faster than that.
     pub(super) fn presence_tick(&mut self) {
+        if self.roster_due.get() {
+            self.roster();
+        }
         let mut lines = Vec::new();
         let mut back = Vec::new();
         for (uid, p) in &mut self.members {

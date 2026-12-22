@@ -41,7 +41,7 @@ function showTalking() {
     if (level > 0.008) talkingUntil.set(user.id, now + 320);
   }
   for (const [id, end] of talkingUntil) if (end < now) talkingUntil.delete(id);
-  if (tucked) return;
+  if (tucked && !popouts.any()) return;
   voiceRings.show();
 }
 duringCall(120, showTalking, clearTalking);

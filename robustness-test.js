@@ -145,7 +145,9 @@ async function fullArtwork() {
   a.send(post);
   // The malformed id was refused, so this is the first post.
   assert.equal((await a.take("post")).id, post.id);
-  const value = "data:image/png;base64," + "A".repeat(86000);
+  const value =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABA" +
+    "A".repeat(86000);
   let full = false;
   for (let i = 0; i < 80 && !full; i++) {
     a.send({ type: "asset", key: "a" + i, kind: "emoji", value });

@@ -9,14 +9,16 @@ const recovery = (() => {
   const textOf = (list) => list.filter(([, text]) => text);
   function unsent() {
     const box = $("message").value;
-    return {
-      me,
-      channel,
-      list: textOf([
+    const all = new Map(
+      textOf([
         ...[...drafts].filter(([key]) => key !== channel || !box),
         [channel, box],
       ]),
-    };
+    );
+    // The chat window closes, so its text moves to this one.
+    for (const [key, text] of popouts.unsent())
+      all.set(key, (all.has(key) ? all.get(key) + "\n" : "") + text);
+    return { me, channel, list: [...all] };
   }
   // The main process keeps this in memory only, in case this page crashes.
   function keep() {
@@ -83,7 +85,7 @@ const recovery = (() => {
     retryCount = 1;
     start({ invite, password }, true);
   }
-  async function ask({ id, title, invite, password }) {
+  async function ask({ id, title, invite, password, relay: withRelay }) {
     const room =
       id && (await api.list()).servers.find((server) => server.id === id);
     if ((id && !room) || me || $("start").disabled || $("modal").open) return;
@@ -110,6 +112,13 @@ const recovery = (() => {
           : "This joins the room again. Your microphone and camera start off.",
       ),
     );
+    if (withRelay)
+      c.append(
+        el(
+          "small",
+          "“Require relay” was on, but Sugar forgets your relay when it closes. Others can see your IP address until you set it up again in Settings, under Network & updates.",
+        ),
+      );
     button(c, "Not now", () => $("modal").close());
     const open = button(c, "Reopen", () => {
       $("modal").close();
@@ -123,20 +132,20 @@ const recovery = (() => {
     open.className = "primary";
   }
   async function begin() {
-    const { resume, offer, gpuOff } = await api.recovery();
+    const { resume, offer, gpuOff, relay: own } = await api.recovery();
+    relay = own ?? null;
     if (resume) {
       $("nickname").value = resume.name;
       if (resume.id) rehost(resume.id, resume.told, resume.drafts);
       else rejoin(resume);
     } else if (offer) await ask(offer);
     if (gpuOff)
-      notice(
+      noticeSeen(
         "Graphics acceleration is off because the graphics driver kept failing. You can turn it on again in Settings, under Startup.",
       );
   }
-  document.addEventListener("DOMContentLoaded", () => begin().catch(() => {}), {
-    once: true,
-  });
+  // Joining is only possible from here on. See "start" in client.js.
+  addEventListener("load", () => begin().catch(() => {}), { once: true });
   return { closed };
 })();
 

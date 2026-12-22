@@ -480,6 +480,13 @@ const noteRecorder = (() => {
         if (job === mine) finish(mine, new Blob(parts, { type: "audio/webm" }));
       };
       stream.getAudioTracks()[0].onended = () => stop();
+      // A sleeping audio output can take a second before anything runs.
+      const from = ac.currentTime,
+        late = performance.now() + 3000;
+      while (ac.currentTime - from < 0.05 && performance.now() < late) {
+        await new Promise((r) => setTimeout(r, 20));
+        if (job !== mine) return;
+      }
       recorder.start(1000);
       mine.began = performance.now();
       drawRecording(mine);
@@ -672,7 +679,14 @@ const noteRecorder = (() => {
     e.preventDefault();
     cancel();
   });
-  return { start, stop, cancel, answer, close, state: () => job };
+  // The recording belongs to the channel, whatever it is called now.
+  function renamed(from, to) {
+    if (job?.channel !== from) return;
+    job.channel = to;
+    if (job.began && !job.sending)
+      status((job.blob ? "Ready to send to #" : "Recording for #") + to);
+  }
+  return { start, stop, cancel, answer, close, renamed, state: () => job };
 })();
 function noteEvent(m) {
   if (m.op === "data") noteAudio.receive(m);

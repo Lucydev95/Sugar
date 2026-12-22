@@ -1503,6 +1503,8 @@ const serverAdmin = (() => {
         drafts.delete(from);
       }
       popouts.renamed(from, to);
+      noteRecorder.renamed(from, to);
+      pollRenamed(from, to);
     }
     if (channel === from) {
       if (gone) {

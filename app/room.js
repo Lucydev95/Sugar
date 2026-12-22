@@ -6,6 +6,8 @@ const { X509Certificate } = require("node:crypto");
 const clean = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
 const pin = (cert) =>
   new X509Certificate(cert).fingerprint256.replaceAll(":", "");
+// Half an emoji, left by cutting a text, would end the connection.
+const whole = (_, v) => (typeof v === "string" ? v.toWellFormed() : v);
 function wire(s, receive, max = 100000) {
   let buffer = "";
   s.setEncoding("utf8");
@@ -32,7 +34,7 @@ function wire(s, receive, max = 100000) {
   return (m) => {
     if (m.type === "media" && s.writableLength > 131072) return;
     if (s.writableLength > 24000000) s.destroy();
-    else s.write(JSON.stringify(m) + "\n");
+    else s.write(JSON.stringify(m, m.type === "media" ? null : whole) + "\n");
   };
 }
 function rooms(root) {

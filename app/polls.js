@@ -1,7 +1,9 @@
 "use strict";
 // Polls in text channels, and the + menu beside the message box.
 const pollStates = new Map(),
-  pollsAsked = new Set();
+  pollsAsked = new Set(),
+  // What was sent since the host last described a poll.
+  votesSent = new WeakMap();
 // The host's clock decides when polls close and events start.
 let clockSkew = 0;
 const hostNow = () => Date.now() + clockSkew;
@@ -109,13 +111,17 @@ function drawPoll(text, m, view) {
     const b = button(box, "", () => {
       const s = state();
       if (!s) return;
-      const on = s.mine.includes(i),
-        rest = poll.many ? s.mine.filter((n) => n !== i) : [];
+      // A second quick click builds on the first one, not on the last answer.
+      const mine = votesSent.get(s) || s.mine,
+        on = mine.includes(i),
+        rest = poll.many ? mine.filter((n) => n !== i) : [],
+        choices = on ? rest : [...rest, i];
+      votesSent.set(s, choices);
       api.send({
         type: "poll",
         op: "vote",
         ...ref,
-        choices: on ? rest : [...rest, i],
+        choices,
       });
     });
     b.className = "pollOption";
@@ -215,14 +221,22 @@ function showVoters(poll, s, view) {
     );
   });
 }
+// The poll that is being written. Its channel can get another name meanwhile.
+let pollDraft = null;
+function pollRenamed(from, to) {
+  if (pollDraft?.channel !== from) return;
+  pollDraft.channel = to;
+  if (pollDraft.open()) $("heading").textContent = "New poll in #" + to;
+}
 function createPoll() {
   if (!serverAdmin.canPost(channel))
     return notice("Your role can't post in this channel.");
-  const target = channel,
+  const target = (pollDraft = { channel }),
     reply = replyKey,
-    root = modal("New poll in #" + target),
+    root = modal("New poll in #" + channel),
     form = el("form", null, "postForm");
   root.append(form);
+  target.open = () => form.isConnected && $("modal").open;
   const label = (title, field, parent = form) => {
     const l = el("label", title);
     l.append(field);
@@ -328,7 +342,7 @@ function createPoll() {
       type: "poll",
       op: "create",
       id,
-      channel: target,
+      channel: target.channel,
       question: question.value.trim(),
       options,
       ...model,

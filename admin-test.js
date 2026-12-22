@@ -857,7 +857,9 @@ async function artwork() {
     link = h.link();
   const owner = await join(link, "Host", { owner: h.owner, key: identity() }),
     guest = await join(link, "Guest", { key });
-  const icon = "data:image/png;base64," + "A".repeat(80000);
+  const icon =
+    "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABA" +
+    "A".repeat(80000);
   owner.send({ type: "theme", key: "icon", value: icon });
   assert.equal(
     (await guest.take("social", (m) => m.meta.icon)).meta.icon,

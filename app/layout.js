@@ -600,7 +600,8 @@ const voiceRings = (() => {
     if (on) node.style.setProperty("--loud", size);
     else node.style.removeProperty("--loud");
   }
-  const rows = () => document.querySelectorAll("[data-speaker]");
+  // Streams can be in windows of their own.
+  const rows = () => everywhere("[data-speaker]");
   function show() {
     rows().forEach(mark);
   }

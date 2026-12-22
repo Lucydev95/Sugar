@@ -85,6 +85,9 @@ struct Room {
     torn: std::cell::Cell<bool>,
     posts: VecDeque<V>,
     title: String,
+    // When the member list may be sent again, and whether it waits for that.
+    rosters: std::cell::Cell<(f64, Instant)>,
+    roster_due: std::cell::Cell<bool>,
     parties: party::Parties,
     extra: extra::Extra,
 }
@@ -540,6 +543,8 @@ async fn run() -> Result<()> {
         posts,
         title,
         members: HashMap::new(),
+        rosters: std::cell::Cell::new((presence::ROSTERS, Instant::now())),
+        roster_due: Default::default(),
         parties: party::Parties::new(),
         extra,
     }));

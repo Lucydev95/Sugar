@@ -325,7 +325,8 @@ const started = app.whenReady().then(() => {
     const c = connect(
       route,
       options.name,
-      emit,
+      // These come from Sugar itself, never from the host.
+      (m) => ["closed", "latency", "links"].includes(m.type) || emit(m),
       async (reason) =>
         client === c && emit({ ...(await lifecycle.closed(room)), reason }),
       host?.owner,

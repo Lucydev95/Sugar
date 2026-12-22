@@ -283,7 +283,9 @@ function silent(c, id, what) {
 
   // Activity: checked, trimmed, sent at most once a second and without artwork
   const old = await open(h, "Old", { presence: null }),
-    art = "data:image/png;base64," + "A".repeat(40000);
+    art =
+      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABA" +
+      "A".repeat(40000);
   ann.send({ type: "profile", status: "", avatar: art, banner: "" });
   for (const c of [owner, old])
     await c.take("users", (m) => m.users.some((u) => u.avatar === art));

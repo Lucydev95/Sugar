@@ -14,7 +14,7 @@ build() {
   mkdir -p "$1/stage/windows/resources/app/gifs" output
   cp "$here"/{setup.nsi,swap.nsh,list-files.py,wizard.bmp,sugar.ico} "$1/stage/"
   sed -i "1i Target amd64-unicode" "$1/stage/setup.nsi"
-  sed -i "s/VERSION \"0.9.1\"/VERSION \"$1\"/" "$1/stage/setup.nsi"
+  sed -i "s/VERSION \"1.0.0\"/VERSION \"$1\"/" "$1/stage/setup.nsi"
   [ -z "${4:-}" ] || sed -i "s|^  !insertmacro SugarFiles SwapFile|&\n  $4|" "$1/stage/setup.nsi"
   cat > app.nsi <<N
 Target amd64-unicode

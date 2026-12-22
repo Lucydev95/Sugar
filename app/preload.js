@@ -66,6 +66,7 @@ contextBridge.exposeInMainWorld("bridge", {
       "copy",
       "recovery",
       "keepDrafts",
+      "keepRelay",
       "startup",
       "setStartup",
       "graphicsOn",

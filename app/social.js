@@ -13,9 +13,21 @@ const roleOf = (id) =>
 const manager = () => ["Moderator", "Owner"].includes(roleOf(me));
 const sameZone = (u) => !!u?.voice && (u.zone || "Lounge") === $("zone").value;
 const visibleText = (m) => meta?.changes?.[keyOf(m)]?.edited || m.text;
-const safeImg = (v) =>
-  typeof v === "string" &&
-  /^data:image\/(png|webp|jpeg|gif);base64,[a-zA-Z0-9+/=]+$/.test(v);
+// Pictures come from other people. A tiny file can unpack into a huge picture, so
+// its size counts too. Every row with a face asks, so answers are kept.
+const imageChecks = new Map();
+function safeImg(v) {
+  if (typeof v !== "string" || !v) return false;
+  let ok = imageChecks.get(v);
+  if (ok !== undefined) return ok;
+  ok = /^data:image\/(png|webp|jpeg|gif);base64,[a-zA-Z0-9+/=]+$/.test(v);
+  const size = ok && imageSize(v);
+  ok =
+    !!size && Math.min(size.w, size.h) > 0 && Math.max(size.w, size.h) <= 2048;
+  if (imageChecks.size > 300) imageChecks.clear();
+  imageChecks.set(v, ok);
+  return ok;
+}
 function portrait(u) {
   const a = avatar(u.name);
   if (safeImg(u.avatar)) {
@@ -46,8 +58,14 @@ function initSocial(data) {
 }
 function applyMeta(data) {
   // The host leaves out artwork that did not change.
-  const { assets, icon, background } = meta;
+  const { assets, icon, background, changes } = meta;
   meta = { assets, icon, background, ...data };
+  // The host forgets changes to messages that left its list. Those that are still
+  // on screen here keep their edited text and reactions.
+  for (const m of posts) {
+    const key = keyOf(m);
+    if (changes[key] && !meta.changes[key]) meta.changes[key] = changes[key];
+  }
   if (data.assetChanges) meta.assets = changedArt(assets, data.assetChanges);
   channels.splice(0, channels.length, ...meta.text);
   const current = $("zone").value,

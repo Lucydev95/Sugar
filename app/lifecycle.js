@@ -91,6 +91,8 @@ function create(electron, argv = process.argv) {
     // The open room, with what is needed to come back to it.
     session = null,
     drafts = null,
+    // The person's own TURN relay. It only ever lives in memory.
+    relay = null,
     resume = false,
     offer = null,
     asking = null,
@@ -139,6 +141,7 @@ function create(electron, argv = process.argv) {
         ? { id, title }
         : { title, secret: encrypt({ invite, password }) };
     }
+    if (room && relay?.only === true) room.relay = true;
     writeJson(marker(), { version: app.getVersion(), room });
   }
   function unmark() {
@@ -156,6 +159,7 @@ function create(electron, argv = process.argv) {
     const { id, title, secret } = old.room || {};
     if (typeof title !== "string" || !title) return null;
     const room = { title: title.slice(0, 100) };
+    if (old.room.relay === true) room.relay = true;
     if (typeof id === "string" && /^[a-f0-9-]{36}$/.test(id))
       return { ...room, id };
     try {
@@ -242,6 +246,10 @@ function create(electron, argv = process.argv) {
     });
     handle("recovery", recovered);
     handle("keepDrafts", keepDrafts);
+    handle("keepRelay", (input) => {
+      relay = input ?? null;
+      mark();
+    });
     handle("startup", () => {
       let state = null;
       try {
@@ -352,7 +360,7 @@ function create(electron, argv = process.argv) {
 
   // Asked once by each new page: what to return to, or what to offer.
   function recovered() {
-    const out = {};
+    const out = { relay };
     if (gpuOff) {
       const state = readJson(file(app, "graphics.json"));
       if (state?.told === false) {

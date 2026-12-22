@@ -908,6 +908,7 @@ function settings() {
       );
       if (dead || current !== mic) throw Error();
       relay = nextRelay;
+      api.keepRelay(relay).catch(() => {});
       const changedUpdate = ["autoCheck", "autoDownload", "autoInstall"].some(
         (k) => model[k] !== prefs[k],
       );

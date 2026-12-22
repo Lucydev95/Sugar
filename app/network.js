@@ -234,7 +234,7 @@ const noSpace = (e) => /disk space/.test(e?.message);
 // One sentence about an update that was undone, shown once.
 async function updateNotice() {
   const text = await api.updateNotice().catch(() => "");
-  if (text) notice(text);
+  if (text) noticeSeen(text);
 }
 function resumeLinuxUpdate() {
   if (

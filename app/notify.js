@@ -77,9 +77,13 @@ let namePattern, nameSource, nameCount;
 function mentionPattern() {
   if (nameSource === users && nameCount === seen.size) return namePattern;
   const names = new Set(["everyone", "here"]);
-  for (const u of users) names.add(u.name.toLowerCase());
-  for (const m of posts) if (m.name) names.add(m.name.toLowerCase());
-  names.add(($("nickname").value.trim() || "everyone").toLowerCase());
+  // Both ways, because "İ" in lower case is no longer the same letter.
+  for (const name of [
+    ...users.map((u) => u.name),
+    ...posts.map((m) => m.name),
+    $("nickname").value.trim(),
+  ])
+    if (name) names.add(name).add(name.toLowerCase());
   nameSource = users;
   nameCount = seen.size;
   const list = [...names]
@@ -203,6 +207,7 @@ function alertUser({
   if (card && (windowFocused || quiet)) return true;
   if (!s.preview && ["message", "mention", "dm"].includes(kind))
     body = kind === "mention" ? "You were mentioned" : "";
+  const unread = !!message && pendingPosts.has(keyOf(message));
   const item = {
     kind,
     title: String(title),
@@ -212,6 +217,14 @@ function alertUser({
     // Reminders stay inside Sugar during Do Not Disturb.
     inside: quiet,
     card,
+    // Whether it is still news when the alerts of a burst are shown together.
+    fresh: () =>
+      kind === "dm"
+        ? !!book[from]?.unread && shouldNotify(kind, { from }, true)
+        : !["message", "mention"].includes(kind) ||
+          !message ||
+          ((!unread || pendingPosts.has(keyOf(message))) &&
+            shouldNotify(kind, { channel: name, from, message }, true)),
   };
   const group = [kind, name || from || title].join(" ");
   item.group = group;
@@ -245,7 +258,7 @@ function holdBurst(group, latest, count, delay = 6000) {
   bursts.set(group, b);
   b.timer = setTimeout(() => {
     bursts.delete(group);
-    if (!b.count) return;
+    if (!b.count || !me || !b.latest.fresh()) return;
     const { kind, place, title, body } = b.latest;
     const what =
       kind === "many"
@@ -474,6 +487,7 @@ function notificationRules(parent, name = channel) {
       pick.id = "channelLevel";
       pick.onchange = () => {
         own.level = pick.value;
+        s.channels[name] = own;
         again("channelLevel");
       };
       const row = group(root, "muteRow");
@@ -496,6 +510,8 @@ function notificationRules(parent, name = channel) {
         ])
           button(row, title, () => {
             own.mute = time ? Date.now() + time : -1;
+            // Saving another choice drops a channel without rules of its own.
+            s.channels[name] = own;
             again("unmute");
           }).id = id;
       }

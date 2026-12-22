@@ -208,11 +208,9 @@ impl Room {
         let mine = e["from"] == uid;
         if fresh || (mine && !m["shifts"].is_null()) {
             let zone = field(m, "zone");
-            ensure!(
-                shifts(&m["shifts"]).is_some() && zone.len() <= 64 && zone.is_ascii(),
-                "The time zone could not be read"
-            );
-            e["shifts"] = m["shifts"].clone();
+            let clock = shifts(&m["shifts"]).filter(|_| zone.len() <= 64 && zone.is_ascii());
+            let clock = clock.context("The time zone could not be read")?;
+            e["shifts"] = json!(clock);
             e["zone"] = json!(zone);
         }
         if fresh || m["start"].is_i64() {
