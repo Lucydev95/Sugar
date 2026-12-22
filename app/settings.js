@@ -145,6 +145,7 @@ function applyVoice() {
       !testingMic && !muted && !deaf && (prefs.mode === "Open" || holding);
   }
   for (const p of peers.values()) p.levels();
+  voiceRings.changed();
   label(
     "deafen",
     deaf ? "Undeafen" : "Deafen",

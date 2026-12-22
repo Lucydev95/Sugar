@@ -152,7 +152,8 @@ let app;
       ].filter(
         (e) =>
           !e.disabled &&
-          !e.closest("#windowControls") &&
+          // Dividers need a mouse or keyboard. Panels can still be hidden or moved.
+          !e.closest("#windowControls, [role=separator]") &&
           e.getBoundingClientRect().width,
       );
       const seen = new Set([first]),
@@ -324,7 +325,6 @@ let app;
   assert.deepEqual(
     await p.evaluate(() => pad.lost($("message"))),
     [],
-    "room reachable",
   );
 
   // Dialogs keep focus inside. B closes and focus returns.

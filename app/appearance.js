@@ -75,6 +75,7 @@ function appearanceFields(c, d) {
   toggle(pad, "controller", "Navigate with a controller", d);
   toggle(pad, "controllerSwap", "Swap A and B · Nintendo layout", d);
   c.addEventListener("change", () => applyLook(d));
+  layoutFields(c);
   c.append(
     el(
       "small",
@@ -100,24 +101,20 @@ setInterval(() => {
   const now = performance.now();
   for (const user of users) {
     if (!sameZone(user)) continue;
-    let talking = false;
+    let level = 0;
     if (user.id === me)
-      talking = mic.getAudioTracks()[0]?.enabled && localLevel > 0.008;
+      level = mic.getAudioTracks()[0]?.enabled ? localLevel : 0;
     else {
       const receiver = peers
         .get(user.id)
         ?.pc.getReceivers()
         .find((r) => r.track.kind === "audio");
-      talking = receiver
-        ?.getSynchronizationSources()
-        .some((s) => s.audioLevel > 0.008 && now - s.timestamp < 400);
+      for (const s of receiver?.getSynchronizationSources() || [])
+        if (now - s.timestamp < 400) level = Math.max(level, s.audioLevel || 0);
     }
-    if (talking) talkingUntil.set(user.id, now + 320);
+    voiceRings.hear(user.id, level);
+    if (level > 0.008) talkingUntil.set(user.id, now + 320);
   }
   for (const [id, end] of talkingUntil) if (end < now) talkingUntil.delete(id);
-  document
-    .querySelectorAll("[data-speaker]")
-    .forEach((n) =>
-      n.classList.toggle("speaking", talkingUntil.has(n.dataset.speaker)),
-    );
+  voiceRings.show();
 }, 120);

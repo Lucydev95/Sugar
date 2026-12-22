@@ -371,6 +371,7 @@ function roster() {
     if (u.id === me) $("me").replaceChildren(portrait(u), el("span", u.name));
   }
   liveBadges();
+  voiceRings.refresh();
 }
 function tabs() {
   $("channels").replaceChildren();
@@ -394,7 +395,8 @@ function tabs() {
 // A forced switch happens when a channel disappears. It must not pull someone
 // who is typing in a party into a public channel.
 function select(key, forced = false) {
-  const covered = forced && partyMode.cover();
+  const covered = forced && partyMode.cover(),
+    old = channelMotion.from();
   if (!covered) partyMode.hide();
   clearReply();
   if ($("message").value) drafts.set(channel, $("message").value);
@@ -414,6 +416,7 @@ function select(key, forced = false) {
   if (covered) return;
   $("message").focus();
   if (fresh.length) jump(keyOf(fresh[0]));
+  channelMotion.play(old);
 }
 const topics = new Map([
   ["general", "The gathering spot for everyone."],
@@ -501,7 +504,11 @@ function add(m) {
     scroll =
       f.scrollHeight - f.scrollTop - f.clientHeight < 100 || m.from === me;
   if ($("inboxResults") && $("modal").open) listInbox();
+  const last = $("posts").lastElementChild;
   draw(m);
+  // Only a new message rises. Drawing the list again does not repeat it.
+  if ($("posts").lastElementChild !== last)
+    $("posts").lastElementChild.classList.add("fresh");
   if (scroll) bottom();
 }
 $("compose").onsubmit = (e) => {

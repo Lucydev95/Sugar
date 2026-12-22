@@ -236,6 +236,7 @@ class Peer {
           this.update();
         }
         if (m.type === "preview") receivePreview(this, m);
+        if (m.type === "voicestate") voiceRings.receive(this, m);
         if (
           m.type === "chat" &&
           typeof m.text === "string" &&
@@ -271,6 +272,7 @@ class Peer {
       stream: display?.id,
       audio: !!display?.getAudioTracks().length,
     });
+    voiceRings.tell(this);
     if (this.previewStream !== display?.id) previewSoon();
   }
   scheduleRoute() {

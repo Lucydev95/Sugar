@@ -131,27 +131,11 @@ article:hover .avatar {
     transform: translateY(5px);
   }
 }
-@keyframes speak {
-  to {
-    box-shadow:
-      0 0 0 3px #54efd4,
-      0 0 16px #32edce80;
-    transform: scale(1.05);
-  }
-}
 dialog[open],
 #room:not([hidden]),
-#posts article:last-child,
+#posts article.fresh,
 .options:not([hidden]) {
   animation: rise 0.17s ease-out;
-}
-.person.speaking {
-  color: #74fbe4;
-  background: #0e544a66;
-}
-.speaking .avatar {
-  box-shadow: 0 0 0 2px #54efd4;
-  animation: speak 0.62s ease-in-out infinite alternate;
 }
 .compact article {
   margin: 9px 0;
@@ -215,6 +199,5 @@ dialog[open],
 }
 .person{border-radius:11px}
 #members .person{padding-inline:7px}
-.person.speaking{background:linear-gradient(100deg,#13c7b734,transparent);box-shadow:inset 2px 0 #54efd4}
 #people .person:not(.speaking):after{opacity:.3}
 @media(max-width:1020px){main header{padding-inline:10px}#health,#gaming{font-size:12px;padding-inline:5px;margin:0}#search{width:100px}}

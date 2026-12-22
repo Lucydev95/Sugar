@@ -90,6 +90,7 @@ function playback(peer) {
     v = el("video"),
     caption = el("figcaption", peer.user.name);
   peer.player = v;
+  fig.dataset.speaker = peer.user.id;
   v.autoplay = true;
   v.muted = true;
   v.playsInline = true;
