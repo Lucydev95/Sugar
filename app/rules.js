@@ -82,6 +82,12 @@ async function tellOwner(owner, text) {
 }
 function reportForm(root, about = {}) {
   const owner = reportOwner(about.member);
+  const local = el(
+    "p",
+    "Sugar runs on people's own computers. The maker of Sugar cannot see, change or delete anything in a server, or find out who someone is. If you think something is illegal, report it to the police.",
+  );
+  local.id = "reportLocal";
+  root.append(local);
   if (about.name) root.append(el("p", "About: " + about.name));
   const reason = el("select"),
     details = el("textarea"),
@@ -133,7 +139,8 @@ function reportForm(root, about = {}) {
       details: details.value,
     });
   const email = () =>
-    text() + "\n\nPlease do not attach files or screenshots to this email.";
+    "Text only: please do not attach files or screenshots. Sugar runs on people's own computers, so its maker cannot see or delete anything there. Report anything illegal to the police.\n\n" +
+    text();
   function copy() {
     api.copy("To: " + reportAddress + "\n\n" + email());
     notice("Report copied. Send it to " + reportAddress);
@@ -174,9 +181,9 @@ function reportForm(root, about = {}) {
     ),
     el(
       "small",
-      "The maker of Sugar cannot see, change or delete anything in a server, because it runs on its owner's computer. Email us about dangerous or illegal content, or problems with an owner, and we will help with what you can do. Your mail app opens first, so nothing is sent without you.",
+      "An email to Sugar is text only, so please do not attach anything. We can only answer with what you can do yourself. Your mail app opens first, so nothing is sent without you.",
     ),
-    el("small", "If someone is in danger, call your local emergency number."),
+    el("small", "If someone is in danger, call your emergency number."),
   );
   reason.onchange = () => {
     urgent.hidden = !child();

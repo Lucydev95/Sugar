@@ -63,6 +63,10 @@ async function open(i, store) {
   // This one is about the owner, so it cannot go to the owner.
   await flag();
   assert.equal(await b.locator("#reportOwner").count(), 0);
+  assert.match(
+    await b.textContent("#reportLocal"),
+    /own computers.*cannot see.*illegal, report it to the police/,
+  );
   await b.selectOption("#reportReason", "Spam, scam or malware");
   await b.fill("#reportDetails", "Posts this every day");
   const email = async () => {
