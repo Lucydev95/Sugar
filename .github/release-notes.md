@@ -12,6 +12,7 @@ Older versions offer this update by themselves. **Update the host first**, then 
 ## New in 1.1
 
 - **Automatic host handover**: pick up to three people you trust under **Server settings → Handover**. When the host leaves or loses connection, one of them takes over and everyone follows. It is off until you choose someone.
+- **Reports**: the flag on a message or **Report** in a profile sends a report to the server's owner, or by email to Sugar. The rules and privacy page are in Settings.
 - **Right-click menu for channels**: mark as read, mute, join, rename or delete.
 - **Moderators can delete channels** they can see.
 - **Window buttons** work while a dialog is open.
