@@ -6,7 +6,7 @@ const groups = {
   ui2: "party-ui music clips clips-ui previews performance golive",
   ui3: "emoji-ui find-ui posts-ui social-all-ui media-route desktop",
   ui4: "theme layout popout notify-sounds ui-together idle upgrade",
-  again: "find-ui lifecycle",
+  again: "lifecycle",
   slow: "listen lifecycle",
 };
 // This machine has no microphone: give the music test Chromium's fake ones to choose from.

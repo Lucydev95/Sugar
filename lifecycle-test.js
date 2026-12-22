@@ -78,7 +78,8 @@ async function open(name, { extra = [], env = {} } = {}) {
     js,
     until,
     profile,
-    pid: app.process().pid,
+    // Windows starts Sugar through a shell, so ask Sugar itself.
+    pid: await app.evaluate(() => process.pid),
     asked: () => app.evaluate(() => asked),
     log: () => read(path.join(profile, "crash-log.json")) || [],
     marker: () => read(path.join(profile, "session.json")),
