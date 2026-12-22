@@ -81,6 +81,7 @@ jobs:
         run: |
           npm install --ignore-scripts --no-audit --no-save playwright@1.66.1
           Copy-Item "$(Split-Path $env:EXE)\resources\app\*.exe" .\app\ -Force
+          if ('${{ matrix.part }}' -eq 'ui2') { choco install ffmpeg -y --no-progress | Out-Null }
           node ci/win-store.js ${{ matrix.part }}
           exit $LASTEXITCODE
       - if: matrix.part == 'certify'
