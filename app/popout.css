@@ -1,0 +1,194 @@
+/* Buttons in the main window */
+#popChat {
+  width: auto;
+  padding: 7px;
+}
+#popChat[aria-pressed="true"] {
+  color: var(--aqua);
+  background: var(--tint);
+}
+#streams .tilePop {
+  right: 76px;
+}
+#streams > :only-child .tilePop {
+  right: 42px;
+}
+#streams.focused > figure:not(.large) .tilePop,
+figure:fullscreen .tilePop {
+  display: none;
+}
+#live .popRow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 4px 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--deep);
+  font-size: 13px;
+}
+#live .popRow span {
+  margin-right: 6px;
+}
+#live .popRow button {
+  padding: 6px 10px;
+  background: var(--tint);
+  color: var(--aqua);
+}
+
+/* Shared frame of the separate windows */
+.popout {
+  overflow: hidden;
+}
+.popout #room {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+}
+.popout #room > .popBar {
+  flex: none;
+  min-width: 0;
+  min-height: 42px;
+  padding: 0 116px 0 14px;
+  gap: 8px;
+  background: var(--glass);
+  app-region: drag;
+}
+.popBar b,
+.popBar small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.popBar b {
+  font-size: 14px;
+}
+.popBar small {
+  flex: 0 5 auto;
+}
+.popTools {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  margin-left: auto;
+}
+.popout #room .popTools button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 7px;
+}
+.popTools img {
+  width: 16px;
+}
+.popout #room .popPin[aria-pressed="true"] {
+  background: var(--tint);
+  box-shadow: inset 0 0 0 1px var(--aqua);
+}
+/* Above the main window's rules, which centre these in its taller header. */
+.popout #windowControls#windowControls#windowControls {
+  top: 5px;
+}
+
+/* Stream window */
+.popout #streams {
+  flex: 1;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  background: #000;
+}
+.popout #streams > figure > button {
+  display: none;
+}
+.popout figure video {
+  cursor: default;
+}
+.popout figure:fullscreen:not(:hover) .tileVolume {
+  opacity: 0;
+}
+
+/* Chat window */
+.popout main {
+  position: relative;
+  flex: 1;
+}
+#popChannel {
+  min-width: 0;
+  max-width: 100%;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  app-region: no-drag;
+}
+#popChannel:hover,
+#popChannel:focus-visible {
+  border-color: var(--aqua);
+}
+#popChannel:disabled {
+  opacity: 0.6;
+}
+#popChannel option {
+  background: var(--panel);
+  color: #eff8ff;
+}
+.popBar i img {
+  width: 17px;
+}
+.popout #feed {
+  min-height: 0;
+  padding: 14px 16px;
+}
+.popout .messageTools {
+  top: -14px;
+}
+.popEmpty {
+  margin: 24px 0;
+  text-align: center;
+  color: var(--muted);
+}
+.popout #replying {
+  margin: 0 12px;
+}
+.popout #compose {
+  flex: none;
+  margin: 8px 10px 10px;
+}
+.popout #compose button {
+  padding: 8px;
+}
+.popout #modal {
+  max-width: calc(100vw - 24px);
+}
+.popout #modal > header {
+  min-height: 52px;
+  padding: 0 10px 0 18px;
+}
+.popout #content {
+  padding: 14px 18px 18px;
+}
+#popLatest {
+  position: absolute;
+  z-index: 2;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 14px;
+  border-radius: 20px;
+  background: var(--aqua);
+  color: #05273a;
+  font-size: 12px;
+  box-shadow: 0 6px 20px #0006;
+}
+#popLatest:hover {
+  color: #05273a;
+  background: color-mix(in srgb, var(--aqua) 80%, white);
+}

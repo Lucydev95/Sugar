@@ -583,7 +583,16 @@ function jump(key) {
     1000,
   );
 }
-function decorate(a, d, m) {
+function startReply(m) {
+  replyKey = keyOf(m);
+  $("replying").hidden = false;
+  $("replying").replaceChildren(
+    el("span", "Replying to " + m.name + " · " + m.text.slice(0, 55)),
+  );
+  button($("replying"), "", clearReply, "x");
+  $("message").focus();
+}
+function decorate(a, d, m, view = mainView) {
   const key = keyOf(m),
     change = meta.changes[key] || {},
     text = d.querySelector("p");
@@ -598,7 +607,7 @@ function decorate(a, d, m) {
     const b = button(
       d,
       "↳ " + original.name + " · " + visibleText(original).slice(0, 65),
-      () => jump(m.reply),
+      () => view.jump(m.reply),
     );
     b.className = "quote";
     text.before(b);
@@ -626,29 +635,21 @@ function decorate(a, d, m) {
     b.setAttribute("aria-label", title);
   }
   if (serverAdmin.canPost(m.channel))
-    tool("Reply", "reply", () => {
-      replyKey = key;
-      $("replying").hidden = false;
-      $("replying").replaceChildren(
-        el("span", "Replying to " + m.name + " · " + m.text.slice(0, 55)),
-      );
-      button($("replying"), "", clearReply, "x");
-      $("message").focus();
-    });
+    tool("Reply", "reply", () => view.reply(m));
   if (roleOf(me) !== "Reader") {
     tool("React", "smile", () => {
-      const root = modal("React");
+      const root = view.modal("React");
       const grid = el("div", null, "grid emoji");
       root.append(grid);
       for (const v of ["👍", "❤️", "😂", "🔥", "🎉", "👀"])
         button(grid, v, () => {
           send("react", v);
-          $("modal").close();
+          view.close();
         });
     });
     if (m.from === me && serverAdmin.canPost(m.channel))
       tool("Edit", "pencil", () => {
-        const root = modal("Edit message"),
+        const root = view.modal("Edit message"),
           field = el("textarea");
         field.value = m.text;
         field.rows = 5;
@@ -657,7 +658,7 @@ function decorate(a, d, m) {
         button(root, "Save edit", () => {
           if (field.value.trim()) {
             send("edit", field.value.trim());
-            $("modal").close();
+            view.close();
           }
         });
         field.focus();
@@ -665,7 +666,7 @@ function decorate(a, d, m) {
   }
   if (roleOf(me) === "Owner")
     tool("Delete message", "x", () => {
-      const root = modal("Delete this message?");
+      const root = view.modal("Delete this message?");
       root.append(
         el(
           "p",
@@ -677,11 +678,11 @@ function decorate(a, d, m) {
         "Delete message",
         () => {
           send("delete");
-          $("modal").close();
+          view.close();
         },
         "x",
       ).className = "danger";
-      button(root, "Cancel", () => $("modal").close());
+      button(root, "Cancel", () => view.close());
     });
   if (manager())
     tool(change.pinned ? "Unpin" : "Pin", "pin", () => send("pin"));
@@ -732,8 +733,9 @@ function artwork() {
     all[key] = { kind: "gif", builtin: true, src: "gifs/" + key + ".gif" };
   return all;
 }
-$("library").onclick = () => {
-  const root = modal("GIFs, stickers & emoji"),
+$("library").onclick = () => artPicker();
+function artPicker(view = mainView) {
+  const root = view.modal("GIFs, stickers & emoji"),
     query = el("input"),
     grid = el("div", null, "grid artGrid");
   query.placeholder = "Search GIFs, stickers or emoji";
@@ -747,14 +749,14 @@ $("library").onclick = () => {
       )
         continue;
       const b = button(grid, key, () => {
-        const t = $("message");
+        const t = view.box;
         t.setRangeText(
           ":" + key + ":",
           t.selectionStart,
           t.selectionEnd,
           "end",
         );
-        $("modal").close();
+        view.close();
         t.focus();
       });
       const pic = el("img");
@@ -794,6 +796,6 @@ $("library").onclick = () => {
       value = await picture(f, size, size);
     }
     api.send({ type: "asset", key: name, kind: type, value });
-    $("modal").close();
+    view.close();
   });
-};
+}
