@@ -194,7 +194,7 @@ const sounds = [
     })),
   );
   assert.equal(new Set(tabRow.map((t) => t.top)).size, 1);
-  assert(tabRow.length === 5 && tabRow.every((t) => !t.cut));
+  assert(tabRow.length === 6 && tabRow.every((t) => !t.cut));
   await a.focus("#soundMessage");
   await a.keyboard.type("Arc");
   assert.equal(await a.inputValue("#soundMessage"), "arcade");

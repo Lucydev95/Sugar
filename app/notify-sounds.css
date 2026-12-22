@@ -1,6 +1,13 @@
-/* Five tabs share one row, which leaves no room for icons. */
+/* Six tabs share one row, which leaves no room for icons. */
+.wide:not(.serverSettings) #content .tabs:has(> :nth-child(5)) {
+  gap: 3px;
+}
 .wide:not(.serverSettings) #content .tabs:has(> :nth-child(5)) button {
-  padding-inline: 6px;
+  flex: 1 1 auto;
+  width: auto;
+  padding: 9px 5px;
+  font-size: 12px;
+  white-space: nowrap;
 }
 .wide:not(.serverSettings) #content .tabs:has(> :nth-child(5)) button img {
   display: none;

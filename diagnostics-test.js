@@ -559,7 +559,7 @@ const never = new AbortController().signal;
   if (fs.existsSync("link/Cargo.lock"))
     assert.match(
       fs.readFileSync("link/Cargo.lock", "utf8"),
-      /name = "iroh"\nversion = "0\.95\.1"/,
+      /name = "iroh"\r?\nversion = "0\.95\.1"/,
       "Check the relay names in app/probe.js after updating iroh",
     );
   console.log("Probes passed");

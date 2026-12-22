@@ -371,7 +371,8 @@ async function cleanup() {
   const foreign = [
     "notes.txt",
     "Sugar-0.9.0-amd64.deb.bak",
-    "sugar-0.9.0-amd64.deb",
+    // Windows would take this for the package itself.
+    ...(process.platform === "win32" ? [] : ["sugar-0.9.0-amd64.deb"]),
     "photo.partial",
     "Sugar-0.9.0-Setup.exe",
   ].sort();

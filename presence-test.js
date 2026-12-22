@@ -355,6 +355,7 @@ function silent(c, id, what) {
   })
   .finally(() => {
     child?.kill();
-    fs.rmSync(root, { recursive: true, force: true });
+    // Windows frees the files a moment after the process has ended.
+    fs.rmSync(root, { recursive: true, force: true, maxRetries: 10 });
     setTimeout(() => process.exit(), 200);
   });

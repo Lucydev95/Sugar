@@ -41,8 +41,16 @@ const say = async (p, text) => {
 };
 // Records desktop notifications instead of showing them.
 const record = (p) =>
-  p.main.evaluate(({ Notification }) => {
+  p.main.evaluate(({ Notification, Tray }) => {
     globalThis.sent = [];
+    // Windows shows them at the tray icon instead.
+    Tray.prototype.displayBalloon = function (o) {
+      globalThis.sent.push({
+        title: o.title,
+        body: o.content,
+        emit: () => this.emit("balloon-click"),
+      });
+    };
     Notification.isSupported = () => true;
     Notification.prototype.show = function () {
       globalThis.sent.push(this);

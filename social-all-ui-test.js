@@ -28,8 +28,10 @@ async function open(i) {
   });
   await p.fill("#nickname", ["", "Mira", "Nova"][i]);
   // Counts desktop notifications instead of showing them.
-  await app.evaluate(({ Notification }) => {
+  await app.evaluate(({ Notification, Tray }) => {
     globalThis.sent = [];
+    // Windows shows them at the tray icon instead.
+    Tray.prototype.displayBalloon = (o) => globalThis.sent.push(o.title);
     Notification.isSupported = () => true;
     Notification.prototype.show = function () {
       globalThis.sent.push(this.title);

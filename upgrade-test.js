@@ -4,6 +4,8 @@ const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const { rooms, connect } = require("./app/room");
 (async () => {
+  // Windows does not let a test move the folder with the old profile.
+  if (process.platform === "win32") return console.log("Skipped on Windows");
   const cfg = fs.mkdtempSync(path.resolve("migration-"));
   const db = rooms(path.join(cfg, "Rally", "rooms"));
   const h = await db.host({ title: "Saved host", port: 47839 });

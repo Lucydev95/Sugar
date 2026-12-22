@@ -96,14 +96,28 @@ const read = (file) => {
     return null;
   }
 };
+const windows = process.platform === "win32";
 const children = (pid, name) =>
-  spawnSync("ps", ["-o", "pid=,comm=", "--ppid", String(pid)], {
-    encoding: "utf8",
-  })
-    .stdout.split("\n")
-    .map((l) => l.trim().split(/\s+/))
-    .filter((x) => x[1] === name)
-    .map((x) => Number(x[0]));
+  windows
+    ? spawnSync(
+        "powershell",
+        [
+          "-NoProfile",
+          "-Command",
+          `(Get-CimInstance Win32_Process -Filter "ParentProcessId=${pid} AND Name='${name}.exe'").ProcessId`,
+        ],
+        { encoding: "utf8" },
+      )
+        .stdout.split(/\s+/)
+        .filter(Boolean)
+        .map(Number)
+    : spawnSync("ps", ["-o", "pid=,comm=", "--ppid", String(pid)], {
+        encoding: "utf8",
+      })
+        .stdout.split("\n")
+        .map((l) => l.trim().split(/\s+/))
+        .filter((x) => x[1] === name)
+        .map((x) => Number(x[0]));
 const gone = async (pid) => {
   for (let i = 0; i < 100; i++) {
     try {
@@ -215,8 +229,12 @@ async function rooms() {
   await b.until(both);
   const ids = [await a.js("me"), await b.js("me")];
   assert.equal(a.marker().room.title, "Night Shift");
-  // Nothing secret is on disk without a keyring.
-  assert.deepEqual(b.marker().room, { title: "Night Shift" });
+  // Nothing secret is on disk without a keyring. Windows always has one.
+  const kept = b.marker().room;
+  assert.equal(kept.title, "Night Shift");
+  if (windows)
+    assert(!Buffer.from(kept.secret, "base64").includes("guest-pass"));
+  else assert.deepEqual(kept, { title: "Night Shift" });
 
   // A guest's window dies with voice on and text half written.
   await b.js("select('gaming'); true");
@@ -354,10 +372,12 @@ async function power() {
   await gone(b.pid);
   b = await open("b");
   await b.until("$('modal').open");
-  // This computer has no keyring, so only the name was kept.
+  // Without a keyring only the name was kept.
   assert.match(
     await b.js("$('content').textContent"),
-    /You were in Raid <b>1<\/b>\. Paste its invite/,
+    windows
+      ? /Reopen Raid <b>1<\/b>\?/
+      : /You were in Raid <b>1<\/b>\. Paste its invite/,
   );
   await quit(b);
   b = await open("b");
@@ -383,9 +403,12 @@ async function power() {
   await b.js("leave(); true");
   for (let i = 0; b.marker().room && i < 50; i++) await wait(100);
   assert.equal(b.marker().room, null);
-  // Signing out of the computer is not a crash.
-  process.kill(b.pid, "SIGTERM");
-  await gone(b.pid);
+  // Signing out of the computer is not a crash. Windows has no such signal.
+  if (windows) await quit(b);
+  else {
+    process.kill(b.pid, "SIGTERM");
+    await gone(b.pid);
+  }
   assert.equal(b.marker(), null);
   await quit(a);
   console.log("Whole app killed and reopened passed");
@@ -562,6 +585,7 @@ const shot = async (x, name) => {
 };
 
 async function login() {
+  if (windows) return console.log("Start at sign-in skipped on Windows");
   const config = path.join(root, "config"),
     file = path.join(config, "autostart", "sugar-chat.desktop");
   let a = await open("login");

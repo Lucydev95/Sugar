@@ -454,16 +454,17 @@ async function large(encrypted, count = 150000) {
     }),
   );
   assert.equal(dated.length, 10);
-  const memory = Number(
-    /VmHWM:\s+(\d+)/.exec(
-      fs.readFileSync("/proc/" + server.child.pid + "/status", "utf8"),
-    )?.[1],
-  );
+  const status = "/proc/" + server.child.pid + "/status";
+  const memory = fs.existsSync(status)
+    ? Math.round(
+        /VmHWM:\s+(\d+)/.exec(fs.readFileSync(status, "utf8"))?.[1] / 1024,
+      ) + " MB"
+    : "not measured";
   assert(slowest < 1500, "chat waited " + slowest + " ms");
   // Generous limits, because test machines are busy. The real times are printed.
   assert(full < 20000 && page < 3000 && direct < 3000);
   console.log(
-    `${count} ${encrypted ? "encrypted" : "plain"} messages: first page ${page} ms, full scan ${full} ms (${old.slices} slices), repeat ${again} ms, find by ID ${seek} ms, open result ${direct} ms, date range ${range} ms, slowest chat meanwhile ${slowest} ms, peak memory ${Math.round(memory / 1024)} MB`,
+    `${count} ${encrypted ? "encrypted" : "plain"} messages: first page ${page} ms, full scan ${full} ms (${old.slices} slices), repeat ${again} ms, find by ID ${seek} ms, open result ${direct} ms, date range ${range} ms, slowest chat meanwhile ${slowest} ms, peak memory ${memory}`,
   );
   await server.stop();
 }
