@@ -74,6 +74,8 @@ jobs:
           $p = Get-AppxPackage BaldFatandUgly.SugarChat
           $p | Format-List Name,Version,PackageFamilyName,InstallLocation,SignatureKind
           if ($p.PackageFamilyName -ne 'BaldFatandUgly.SugarChat_cnsqfvrk75z1a') { throw 'Wrong family name' }
+          $v = (Get-Item "$($p.InstallLocation)\-Sugar-.exe").VersionInfo; $v | Format-List FileDescription,ProductName,FileVersion
+          if ($v.FileDescription -ne 'SugarChat') { throw 'Wrong program name' }
           "EXE=$($p.InstallLocation)\-Sugar-.exe" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
           [Environment]::OSVersion.VersionString; query session; exit 0
       - if: matrix.part != 'certify'

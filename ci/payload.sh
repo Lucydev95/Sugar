@@ -12,3 +12,6 @@ mv out/win/sugar-update/new out/new && rm -rf out/win && mv out/new out/win && r
 wait %1
 cp -r app/. out/win/resources/app/
 cp core/target/x86_64-pc-windows-gnu/release/rally-core.exe out/win/resources/app/
+
+npm ci --prefix branding --ignore-scripts
+node branding/brand.js out/win/-Sugar-.exe "$(node -p 'require("./app/package.json").version')"
