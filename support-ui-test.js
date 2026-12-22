@@ -1,13 +1,17 @@
 "use strict";
-// Settings with and without a donation link, in copies of the app.
+// Settings with and without a donation link, in copies of the app. With EXE it
+// checks the installed app instead, with whatever link that version ships.
 const { _electron } = require("playwright"),
   assert = require("node:assert/strict"),
   fs = require("node:fs"),
   os = require("node:os"),
   path = require("node:path");
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "sugar-support-"));
-const page = "https://ko-fi.com/example";
-async function open(name, link) {
+const support = require("./app/support"),
+  exe = process.env.EXE,
+  page = exe ? support.link : "https://ko-fi.com/example",
+  site = support.site(page);
+function copyApp(name, link) {
   const copy = path.join(root, name);
   fs.cpSync("app", copy, { recursive: true });
   const file = path.join(copy, "support.js"),
@@ -18,9 +22,16 @@ async function open(name, link) {
     );
   assert(changed.includes("const link = " + JSON.stringify(link)));
   fs.writeFileSync(file, changed);
+  return copy;
+}
+async function open(name, link) {
   const app = await _electron.launch({
-    executablePath: process.cwd() + "/linux/electron",
-    args: [copy, "--no-sandbox", "--user-data-dir=" + copy + "-data"],
+    executablePath: exe || process.cwd() + "/linux/electron",
+    args: [
+      ...(exe ? [] : [copyApp(name, link)]),
+      "--no-sandbox",
+      "--user-data-dir=" + path.join(root, name + "-data"),
+    ],
     timeout: 30000,
   });
   try {
@@ -46,7 +57,7 @@ async function open(name, link) {
     throw e;
   }
 }
-(async () => {
+async function without() {
   const none = await open("without", "");
   try {
     assert.equal(await none.p.locator("#support").count(), 0);
@@ -57,6 +68,8 @@ async function open(name, link) {
   } finally {
     await none.app.close();
   }
+}
+async function withLink() {
   const { app, p } = await open("with", page);
   try {
     // One row, inside the window, at the smallest size.
@@ -79,7 +92,7 @@ async function open(name, link) {
     // The page cannot choose another address.
     await p.evaluate(() => api.donate("https://example.com/"));
     await p.click("#support");
-    await p.getByText("Opened ko-fi.com in your browser.").waitFor();
+    await p.getByText("Opened " + site + " in your browser.").waitFor();
     assert.deepEqual(await app.evaluate(() => global.opened), [page, page]);
     assert(await p.isVisible("#save"));
     if (process.env.SHOT)
@@ -90,7 +103,14 @@ async function open(name, link) {
   } finally {
     await app.close();
   }
-  console.log("Support button, fixed page, no browser and no link passed");
+}
+(async () => {
+  if (!exe || !page) await without();
+  if (page) await withLink();
+  console.log(
+    "Support button passed" +
+      (exe ? " in the installed app: " + (page || "no link, so hidden") : ""),
+  );
 })()
   .catch((e) => {
     console.error(e);
