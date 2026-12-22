@@ -1,3 +1,12 @@
+# Sugar 1.1.0 release checks
+
+- The installers were tested on Windows Server, Ubuntu 24.04 and a Fedora 44 container with Nobara packages: a real update from 1.0.0 inside the app that keeps rooms, chat and name, and on Windows a new version that does not start and an update interrupted halfway. The server archive was started with Docker.
+- The desktop tests ran against the installed app on all three systems, including host handover, reports, the channel menu and the donation button.
+- `rules-ui-test.js` checks the Store version's settings only from the source, because an installed app cannot pretend to be the Store version.
+- Not tested: handover between separate home networks and with sleeping PCs, real microphones, graphics cards and controllers, and a real Nobara or Wayland desktop.
+
+---
+
 # Donation button checks (next release)
 
 - `support-test.js` checks the link in `app/support.js` and that the README and the GitHub Sponsor button use the same one. `support-ui-test.js` opens Settings with and without a link on Linux and checks that the button only appears with one, always opens that page, and says so when no browser opens.
