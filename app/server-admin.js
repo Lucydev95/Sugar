@@ -72,7 +72,9 @@ const serverAdmin = (() => {
       drafts.delete(channel);
     }
     box.disabled = !open;
-    for (const b of $("compose").querySelectorAll("#library, #smile, .primary"))
+    for (const b of $("compose").querySelectorAll(
+      "#library, #smile, #more, #record, .primary",
+    ))
       b.disabled = !open;
     $("pins").disabled = !channel;
     box.placeholder = open
@@ -989,6 +991,25 @@ const serverAdmin = (() => {
           " deleted a message from " +
           name +
           (more ? " in #" + more : "") +
+          "."
+        );
+      case "poll.close":
+        return (
+          who +
+          " closed a poll from " +
+          name +
+          (more ? " in #" + more : "") +
+          "."
+        );
+      case "event.edit":
+      case "event.cancel":
+        return (
+          who +
+          (e.action === "event.edit" ? " changed" : " cancelled") +
+          " the event “" +
+          more +
+          "” from " +
+          name +
           "."
         );
       case "theme":

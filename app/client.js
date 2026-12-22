@@ -80,6 +80,9 @@ let joining = false,
   posts = [],
   seen = new Set(),
   channel = "general";
+// What this host supports beyond the basics.
+let features = [];
+const hostHas = (n) => features.includes(n);
 const peers = new Map(),
   channels = ["general", "gaming", "off-topic"];
 $("nickname").value = localStorage.rallyName || "";
@@ -577,6 +580,7 @@ api.listen((m) => {
   if (m.type === "welcome") {
     retryCount = 0;
     me = m.id;
+    features = Array.isArray(m.features) ? m.features : [];
     resetSocial();
     initSocial(m.meta);
     posts = m.history;
@@ -591,6 +595,7 @@ api.listen((m) => {
     return;
   }
   if (!me) return;
+  if (postsEvent(m)) return;
   if (m.type === "users") {
     const refresh =
       users.length === 0 ||

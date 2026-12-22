@@ -146,6 +146,7 @@ impl Room {
                         if can_write
                             && admin::can_send(&self.meta, rank, channel)
                             && post["from"] == uid
+                            && !polls::fixed(post)
                             && !val.is_empty()
                             && val.chars().count() <= 4000 =>
                     {
@@ -177,6 +178,7 @@ impl Room {
         if kind == "delete" {
             self.posts
                 .retain(|p| p["from"] != m["from"] || p["id"] != m["id"]);
+            self.extra_deleted(&format!("{}/{}", field(m, "from"), field(m, "id")));
         }
         if audited {
             self.send_admin(uid);

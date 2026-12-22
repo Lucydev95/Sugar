@@ -1,9 +1,13 @@
 mod admin;
+mod events;
+mod extra;
 mod party;
+mod polls;
 mod privacy;
 mod social;
 #[cfg(not(feature = "headless"))]
 mod talk;
+mod voice_notes;
 use anyhow::{ensure, Result};
 use serde_json::{json, Value as V};
 use sha2::{Digest, Sha256};
@@ -56,7 +60,7 @@ impl Peer {
     }
 }
 struct Room {
-    vault: privacy::Vault,
+    vault: Arc<privacy::Vault>,
     id: String,
     config: V,
     admin: V,
@@ -72,6 +76,7 @@ struct Room {
     posts: VecDeque<V>,
     title: String,
     parties: party::Parties,
+    extra: extra::Extra,
 }
 impl Room {
     fn publish(&self, m: V) {
@@ -90,6 +95,9 @@ impl Room {
             "admin" | "kick" | "ban" | "unban" | "revokeInvite" | "resetLinks"
             | "renameChannel" | "deleteChannel" | "perms" | "afk" => self.manage(uid, &m),
             "party" => self.party(uid, &m),
+            "note" => self.note(uid, &m),
+            "poll" => self.poll(uid, &m),
+            "schedule" => self.schedule(uid, &m),
             "media" => {
                 if let Some(p) = self.members.get(field(&m, "to")) {
                     // Reserve space for control messages under congestion.
@@ -134,6 +142,11 @@ impl Room {
                 let mut post = json!({"type":"post","from":uid,"name":self.members[uid].user["name"],"channel":channel,"text":text,"id":m["id"],"time":SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis()});
                 if let Some(reply) = m["reply"].as_str().filter(|v| v.len() < 120) {
                     post["reply"] = json!(reply);
+                }
+                if let (Some(V::Object(more)), Some(p)) =
+                    (self.extra.attach.take(), post.as_object_mut())
+                {
+                    p.extend(more);
                 }
                 if self.append(&post).is_err() {
                     self.publish(json!({"type":"error","message":"Host could not save a message"}));
@@ -273,8 +286,9 @@ async fn serve(
                 },
             );
             let rank = r.rank_of(&uid);
-            r.tell(&uid, json!({"type":"welcome","ping":true,"meta":r.view(rank),"id":uid,"title":r.title,"history":r.visible(rank)}));
+            r.tell(&uid, json!({"type":"welcome","ping":true,"features":r.features(),"meta":r.view(rank),"id":uid,"title":r.title,"history":r.visible(rank)}));
             r.tell(&uid, r.parties.summary());
+            r.extra_welcome(&uid);
             r.roster();
             Ok((session, r.stats.total.clone()))
         }
@@ -486,6 +500,8 @@ async fn run() -> Result<()> {
     let title = field(&r, "title").into();
     let session_token = admin::token();
     let secret = field(&r, "secret").to_owned();
+    let vault = Arc::new(vault);
+    let extra = extra::Extra::load(vault.clone(), &uid, &meta, &posts);
     let room = Arc::new(Mutex::new(Room {
         vault,
         id: uid,
@@ -502,7 +518,10 @@ async fn run() -> Result<()> {
         title,
         members: HashMap::new(),
         parties: party::Parties::new(),
+        extra,
     }));
+    let weak = Arc::downgrade(&room);
+    admin::lock(&room).extra.notes.start(weak);
     let owner = id();
     println!(
         "{}",
