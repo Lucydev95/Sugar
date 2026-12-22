@@ -10,6 +10,7 @@
 
 # UI overhaul checks (1.0.0)
 
+- `window-buttons-test.js` presses minimize, maximize and close with the real X11 pointer, on the start screen, in a room, with a dialog open and with a header reaching under them. Playwright's own clicks skip the window's drag areas and would miss a covered button.
 - `theme-test.js` covers the theme editor, sharing, damaged settings, measured text contrast, OLED black, glass, wallpaper and accessibility options. `layout-test.js` drags, moves and hides panels with real mouse input and checks channel transitions and voice rings. `notify-sounds-test.js` records what the speakers play for each event and tries unusable sound files. `ui-together-test.js` checks that these parts and the separate windows work with each other.
 - Not tested: Windows, Wayland, several real monitors and real speakers.
 
