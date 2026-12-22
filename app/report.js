@@ -117,7 +117,7 @@ const settings = {
   performanceMode: flag,
   gamingMode: flag,
   hdrMode: oneOf(["auto", "on", "off"]),
-  motion: flag,
+  reduceMotion: oneOf(["system", "on", "off"]),
   controller: flag,
   autoCheck: flag,
   autoDownload: flag,
