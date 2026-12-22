@@ -63,6 +63,7 @@ contextBridge.exposeInMainWorld("bridge", {
       "idleWatch",
       "songWatch",
       "openSong",
+      "donate",
       "copy",
       "recovery",
       "keepDrafts",

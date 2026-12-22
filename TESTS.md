@@ -1,3 +1,10 @@
+# Donation button checks (next release)
+
+- `support-test.js` checks the link in `app/support.js` and that the README and the GitHub Sponsor button use the same one. `support-ui-test.js` opens Settings with and without a link on Linux and checks that the button only appears with one, always opens that page, and says so when no browser opens.
+- Not tested: Windows, and opening a real browser.
+
+---
+
 # Sugar 1.0.0 release checks
 
 - Three separate reviews of the combined version found 21 bugs, all fixed before the release. `final-test.js` floods the room server with status changes and polls, sends oversized pictures, padded events and broken text. `final-ui-test.js` crashes the window six times and checks the room, relay and unsent text each time, then alerts, votes, renamed channels and edits.

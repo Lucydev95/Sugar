@@ -1,0 +1,99 @@
+"use strict";
+// Settings with and without a donation link, in copies of the app.
+const { _electron } = require("playwright"),
+  assert = require("node:assert/strict"),
+  fs = require("node:fs"),
+  os = require("node:os"),
+  path = require("node:path");
+const root = fs.mkdtempSync(path.join(os.tmpdir(), "sugar-support-"));
+const page = "https://ko-fi.com/example";
+async function open(name, link) {
+  const copy = path.join(root, name);
+  fs.cpSync("app", copy, { recursive: true });
+  const file = path.join(copy, "support.js"),
+    source = fs.readFileSync(file, "utf8"),
+    changed = source.replace(
+      /const link = ".*";/,
+      () => "const link = " + JSON.stringify(link) + ";",
+    );
+  assert(changed.includes("const link = " + JSON.stringify(link)));
+  fs.writeFileSync(file, changed);
+  const app = await _electron.launch({
+    executablePath: process.cwd() + "/linux/electron",
+    args: [copy, "--no-sandbox", "--user-data-dir=" + copy + "-data"],
+    timeout: 30000,
+  });
+  try {
+    const p = await app.firstWindow();
+    p.setDefaultTimeout(15000);
+    p.on("pageerror", (e) => {
+      console.error(e);
+      process.exitCode = 1;
+    });
+    await app.evaluate(({ BrowserWindow, shell }) => {
+      BrowserWindow.getAllWindows()[0].setContentSize(900, 625);
+      global.opened = [];
+      shell.openExternal = async (url) => {
+        if (global.broken) throw Error("No browser");
+        global.opened.push(url);
+      };
+    });
+    await p.click("#setupOptions");
+    await p.waitForSelector("#save");
+    return { app, p };
+  } catch (e) {
+    await app.close();
+    throw e;
+  }
+}
+(async () => {
+  const none = await open("without", "");
+  try {
+    assert.equal(await none.p.locator("#support").count(), 0);
+    assert.equal(await none.p.getByText("Support Sugar").count(), 0);
+    // Even a direct request opens nothing.
+    assert(await none.p.evaluate(() => api.donate().then(() => false, () => true)));
+    assert.deepEqual(await none.app.evaluate(() => global.opened), []);
+  } finally {
+    await none.app.close();
+  }
+  const { app, p } = await open("with", page);
+  try {
+    // One row, inside the window, at the smallest size.
+    const boxes = await p
+      .locator(".savebar .actions button")
+      .evaluateAll((all) =>
+        all.map((b) => {
+          const { top, left, right } = b.getBoundingClientRect();
+          return { top, left, right, cut: b.scrollWidth > b.clientWidth };
+        }),
+      );
+    assert.equal(boxes.length, 3);
+    for (const [i, b] of boxes.entries()) {
+      assert(!b.cut);
+      assert(Math.abs(b.top - boxes[0].top) < 2);
+      if (i) assert(b.left >= boxes[i - 1].right);
+    }
+    if (process.env.SHOT)
+      await p.screenshot({ path: path.join(process.env.SHOT, "support.png") });
+    // The page cannot choose another address.
+    await p.evaluate(() => api.donate("https://example.com/"));
+    await p.click("#support");
+    await p.getByText("Opened ko-fi.com in your browser.").waitFor();
+    assert.deepEqual(await app.evaluate(() => global.opened), [page, page]);
+    assert(await p.isVisible("#save"));
+    if (process.env.SHOT)
+      await p.screenshot({ path: path.join(process.env.SHOT, "opened.png") });
+    await app.evaluate(() => (global.broken = true));
+    await p.click("#support");
+    await p.getByText("Could not open your browser. The page is " + page).waitFor();
+  } finally {
+    await app.close();
+  }
+  console.log("Support button, fixed page, no browser and no link passed");
+})()
+  .catch((e) => {
+    console.error(e);
+    process.exitCode = 1;
+  })
+  .finally(() => fs.rmSync(root, { recursive: true, force: true }));
