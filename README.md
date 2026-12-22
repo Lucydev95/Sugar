@@ -4,6 +4,19 @@ A self-hosted desktop chat app for small groups. The server is written in Rust u
 
 [Download Sugar 0.9.1](https://github.com/Lucydev95/Sugar/releases/tag/v0.9.1) · [Test results](TESTS.md)
 
+## Voice quality (next release)
+
+Open **Settings → Voice & audio**. All voice processing runs on your computer.
+
+- **AI noise removal** uses RNNoise to strip fans, hum and background noise. It is on by default, adds about 30 ms of delay and uses some CPU while your mic is on. It rests while you are muted. Turn it off to use the browser's lighter **Noise suppression** instead. If you had switched noise suppression off before, it stays off.
+- **Remove keyboard and mouse clicks** mutes leftover key and mouse sounds between words. **Automatic mic volume** evens out quiet and loud speech.
+- **Test mic** plays your mic back the way friends hear it, including cleanup and effects. Nothing goes to the room, and your call mic is silent during the test. Wear headphones to avoid feedback, or switch **Hear yourself** off.
+- **Switch when a headset connects** moves your call to a newly connected headset and goes back when it disconnects. If your mic disappears during a call, Sugar moves to another one instead of leaving voice.
+- **Voice changer**: Deep, High, Chipmunk, Giant, Robot, Radio, Cave or Alien. Most add about 25 ms of delay.
+- **Equalizer**: right-click a member to adjust Bass, Mids and Treble for their voice, or pick a preset. Sugar remembers it for that person on this device. Only you hear the change.
+- **Spatial voice** spreads people from left to right. Best with headphones.
+- **Music channels**: turn on **Music quality (stereo)** when creating a voice channel, or later in Server settings. Mics are sent in stereo at up to 256 kbps per listener, without echo cancellation, noise removal, gate or effects. If loud passages cut out, lower your mic gain or raise the loud voice cutoff. The host and everyone in the channel need an updated Sugar for stereo.
+
 ## Window and tray controls in 0.9.1
 
 Drag the welcome artwork or an empty part of the room header to move Sugar. The top-right buttons minimize to tray, maximize or restore, and close to tray. X and minimize keep your room, microphone, camera and screen share running. Stop sharing or mute first if you want privacy.
