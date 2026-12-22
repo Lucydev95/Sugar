@@ -489,6 +489,7 @@ function add(m) {
   if (m.type === "chat" && !serverAdmin.canPost(m.channel, m.from)) return;
   seen.add(keyOf(m));
   posts.push(m);
+  messageSound(m);
   // The server keeps 500 posts and forgets edits to older ones.
   if (posts.length > 500) {
     const old = keyOf(posts.shift());
@@ -602,6 +603,7 @@ api.listen((m) => {
     const refresh =
       users.length === 0 ||
       m.users.some((u) => u.avatar !== member(u.id)?.avatar);
+    voiceRoomSounds(users, m.users);
     users = m.users;
     if (refresh) render(true);
     checkRoster();
