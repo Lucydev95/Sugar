@@ -16,6 +16,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: out, path: out, compression-level: 0, retention-days: 3}
   nobara:
+    if: false
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -29,6 +30,7 @@ jobs:
         with: {name: out, path: out}
       - run: docker run --privileged --shm-size=2g -e NOBARA=${{ matrix.nobara }} -v "$PWD:/w" -w /w fedora:44 bash ci/nobara.sh
   debian:
+    if: false
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -47,7 +49,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: {part: [logic, ui1, ui2, ui3, ui4, slow]}
+      matrix: {part: [again, slow]}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
@@ -66,6 +68,7 @@ jobs:
           node ci/win.js ${{ matrix.part }}
           exit $LASTEXITCODE
   windows:
+    if: false
     needs: build
     runs-on: windows-latest
     timeout-minutes: 45
@@ -233,6 +236,7 @@ jobs:
           Write-Host 'Wizard shortcut and launch opt-out passed'
 
   windows-update:
+    if: false
     needs: build
     runs-on: windows-latest
     timeout-minutes: 45

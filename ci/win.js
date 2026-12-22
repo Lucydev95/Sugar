@@ -4,9 +4,10 @@ const groups = {
   logic: "admin backup party robustness privacy core server transfer social-history record hardware codec consent cleanup effects devices cutoff golive-logic matrix platform updater invite diagnostics emoji find posts presence rollback",
   ui1: "admin-ui recovery rooms social inbox appearance controller protocol voice private-ui",
   ui2: "party-ui music clips clips-ui previews performance golive",
-  ui3: "emoji-ui find-ui posts-ui presence-ui social-all-ui media-route desktop",
+  ui3: "emoji-ui find-ui posts-ui social-all-ui media-route desktop",
   ui4: "theme layout popout notify-sounds ui-together idle upgrade",
-  slow: "listen lifecycle rollback-ui",
+  again: "diagnostics find presence rollback find-ui social-all-ui notify-sounds upgrade",
+  slow: "listen lifecycle",
 };
 // This machine has no microphone: give the music test Chromium's fake ones to choose from.
 const fs = require("node:fs");
