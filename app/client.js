@@ -371,7 +371,7 @@ function roster() {
     if (u.id === me) $("me").replaceChildren(portrait(u), el("span", u.name));
   }
   liveBadges();
-  quality.draw();
+  linkQuality.draw();
 }
 function tabs() {
   $("channels").replaceChildren();
@@ -593,7 +593,7 @@ api.listen((m) => {
     return;
   }
   if (!me) return;
-  if (m.type === "latency") quality.latency(m.ms);
+  if (m.type === "latency") linkQuality.latency(m.ms);
   if (m.type === "users") {
     const refresh =
       users.length === 0 ||

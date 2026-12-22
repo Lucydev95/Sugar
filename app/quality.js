@@ -1,7 +1,7 @@
 "use strict";
 // One measurement of each connection, shared by the signal icons, the Stats
 // dialog and the connection check.
-const quality = (() => {
+const linkQuality = (() => {
   const EVERY = 5000,
     WINDOW = 5000,
     order = ["poor", "fair", "good"];
@@ -136,7 +136,7 @@ const quality = (() => {
     };
   }
   const delay = (ms) =>
-    ms >= 4000 ? "over 4 seconds" : Math.round(ms) + " ms";
+    ms >= 4000 ? "over 4 seconds" : Math.max(1, Math.round(ms)) + " ms";
   // What the icon says for a person, or for you and the host.
   function describe(s, own, time = performance.now()) {
     if (own)
@@ -294,4 +294,4 @@ const quality = (() => {
     hostLatency,
   };
 })();
-if (typeof module !== "undefined") module.exports = quality;
+if (typeof module !== "undefined") module.exports = linkQuality;

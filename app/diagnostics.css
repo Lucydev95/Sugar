@@ -46,6 +46,10 @@
   gap: 8px;
   margin: 10px 0;
 }
+/* Clears the dialog's fixed heading. */
+.checkResult {
+  scroll-margin-top: 70px;
+}
 .checkSummary {
   font-size: 16px;
   font-weight: 700;
@@ -70,8 +74,8 @@
   flex: none;
   width: 22px;
   height: 22px;
-  line-height: 22px;
-  text-align: center;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
   font-style: normal;
   font-weight: 800;

@@ -324,10 +324,14 @@ function judgeConnection(f) {
         level === "good" ? "good" : "note",
         level,
         level === "good"
-          ? "Good, " + Math.round(ms) + " ms."
+          ? "Good, " + Math.max(1, Math.round(ms)) + " ms."
           : level === "fair"
-            ? "Fair, " + Math.round(ms) + " ms. Chat may lag a little."
-            : "Slow, " + Math.round(ms) + " ms. Chat and joining may lag.",
+            ? "Fair, " +
+              Math.max(1, Math.round(ms)) +
+              " ms. Chat may lag a little."
+            : "Slow, " +
+              Math.max(1, Math.round(ms)) +
+              " ms. Chat and joining may lag.",
         level === "good"
           ? undefined
           : "Use a cable instead of Wi-Fi if you can, and pause large downloads.",
@@ -437,8 +441,8 @@ async function checkPeople() {
   if (!me) return null;
   return Promise.all(
     [...peers.values()].map(async (p) => {
-      const s = await quality.sample(p).catch(() => null),
-        { look, text } = quality.describe(s);
+      const s = await linkQuality.sample(p).catch(() => null),
+        { look, text } = linkQuality.describe(s);
       return {
         name: p.user.name,
         look,
@@ -503,6 +507,7 @@ async function runCheck(root) {
     return rows;
   }
   paint();
+  root.scrollIntoView();
   const step = async (key, job, fallback) => {
     try {
       facts[key] = await job();
@@ -524,8 +529,8 @@ async function runCheck(root) {
         "host",
         async () => {
           if (!me || host) return null;
-          const ms = await quality.hostLatency();
-          return { ms, level: quality.rate({ rtt: ms }) };
+          const ms = await linkQuality.hostLatency();
+          return { ms, level: linkQuality.rate({ rtt: ms }) };
         },
         null,
       ),
@@ -646,6 +651,7 @@ async function showReport(root) {
     "copy",
   ).id = "copyReport";
   root.append(said);
+  root.scrollIntoView();
 }
 // The two buttons, with their results in place so open settings stay as they are.
 function connectionTools(root) {

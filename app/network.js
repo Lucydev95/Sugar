@@ -348,7 +348,7 @@ $("health").onclick = () => {
           ),
         );
       for (const p of peers.values()) {
-        const now = await quality.sample(p),
+        const now = await linkQuality.sample(p),
           { vals } = now;
         const card = el("section");
         cards.push(card);
