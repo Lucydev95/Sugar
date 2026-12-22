@@ -117,12 +117,27 @@ const digest = (p, id) =>
   await a.locator("#clipOptions").scrollIntoViewIfNeeded();
   await shot(a, "gaming");
   await a.click("#close");
+  await a.evaluate(() => {
+    const ac = new AudioContext(),
+      out = ac.createMediaStreamDestination(),
+      tone = ac.createOscillator();
+    tone.connect(out);
+    tone.start();
+    display.addTrack(out.stream.getAudioTracks()[0]);
+  });
   await replay();
   await shot(b, "consent");
   await b.click("#allowRecording");
   await a.waitForSelector("#saveReplay");
   await a.waitForFunction(() => request.buffers[0].ring.seconds >= 4);
+  // The game's sound ends mid-replay. The replay has to survive that.
+  await a.evaluate(() => {
+    const track = display.getAudioTracks()[0];
+    display.removeTrack(track);
+    track.stop();
+  });
   await a.waitForTimeout(4000);
+  assert(await a.evaluate(() => request?.live), "Replay ended with the sound");
   await a.click("#saveReplay");
   await a.waitForSelector("#clipPost");
   await a.waitForFunction(
