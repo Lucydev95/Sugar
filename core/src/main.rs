@@ -1,4 +1,5 @@
 mod admin;
+mod emoji;
 mod events;
 mod extra;
 mod party;
@@ -56,6 +57,8 @@ struct Peer {
     slim: bool,
     desk: Arc<search::Desk>,
     presence: presence::Presence,
+    // Takes only the emojis that changed instead of the whole library.
+    delta: bool,
 }
 impl Peer {
     // A member who misses a room update must reconnect and reload, not stay out of date.
@@ -95,7 +98,7 @@ impl Room {
     fn dispatch(&mut self, uid: &str, m: V) {
         match field(&m, "type") {
             "profile" | "role" | "asset" | "theme" | "channel" | "delete" | "pin" | "edit"
-            | "react" | "music" => self.social(uid, &m),
+            | "react" | "music" | "assetDelete" | "assetRename" => self.social(uid, &m),
             "admin" | "kick" | "ban" | "unban" | "revokeInvite" | "resetLinks"
             | "renameChannel" | "deleteChannel" | "perms" | "afk" => self.manage(uid, &m),
             "party" => self.party(uid, &m),
@@ -291,6 +294,7 @@ async fn serve(
                     slim: hello["slim"] == true,
                     desk: search::Desk::new(),
                     presence,
+                    delta: hello["slim"] == true && hello["delta"] == true,
                     user: json!({"id":uid,"name":name,"gaming":hello["gaming"]==true,"voice":false,"host":is_owner,"presence":state}),
                 },
             );

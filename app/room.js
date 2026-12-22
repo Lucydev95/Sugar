@@ -233,6 +233,7 @@ function connect(
         gaming: true,
         slim: true,
         presence,
+        delta: true,
       });
     },
   );

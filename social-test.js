@@ -145,10 +145,13 @@ const fs = require("node:fs"),
   await close(b);
   for (const kind of ["emoji", "sticker", "gif"]) {
     await a.click("#library");
+    await click(a, "Manage");
     await a.fill('[placeholder="Short name"]', "custom" + kind);
     await a.selectOption("#content select", kind);
     await a.setInputFiles("#newArt", kind === "gif" ? "app/gifs/gg.gif" : pic);
+    await click(a, "Add to server");
     await b.waitForFunction((k) => !!meta.assets["custom" + k], kind);
+    await close(a);
   }
   await b.click("#library");
   await b.fill("#content input:first-child", "hype");
