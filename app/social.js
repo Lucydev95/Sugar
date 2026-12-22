@@ -210,6 +210,8 @@ function socialPacket(p, m, authenticated = false) {
     m.text.length <= 4000
   ) {
     c.messages.push({ text: m.text, time: Date.now() });
+    if (!isReadingPrivate(id))
+      notifySound("dm", { from: id, message: { text: m.text } });
     if (chatWith === id && $("modal").open && $("dmList")) drawDM(id);
     else {
       c.unread = (c.unread || 0) + 1;

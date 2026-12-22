@@ -49,6 +49,15 @@ const defaults = {
   performanceMode: false,
   hdrMode: "auto",
   hdrStrength: 50,
+  notifySounds: true,
+  quietDeaf: true,
+  notifyVolume: 60,
+  soundMessage: "drop",
+  soundMention: "bell",
+  soundDm: "glass",
+  soundJoin: "rise",
+  soundLeave: "fall",
+  soundCall: "pulse",
 };
 let prefs = { ...defaults };
 try {
@@ -365,9 +374,13 @@ function settings() {
   const look = group(c, "options"),
     appearanceTab = button(tabs, "Appearance", () => tab("look"));
   appearanceFields(look, d);
+  const alerts = group(c, "options"),
+    alertsTab = button(tabs, "Notifications", () => tab("alerts"), "bell");
   function tab(share) {
     look.hidden = share !== "look";
     appearanceTab.classList.toggle("selected", !look.hidden);
+    alerts.hidden = share !== "alerts";
+    alertsTab.classList.toggle("selected", !alerts.hidden);
     endTests();
     net.hidden = share !== "net";
     nb.classList.toggle("selected", !net.hidden);
@@ -522,6 +535,7 @@ function settings() {
   );
   const info = el("small", "", "info");
   info.setAttribute("role", "status");
+  const notifications = notificationFields(alerts, d, info);
   const bar = group(c, "savebar");
   bar.append(info);
   const actions = group(bar, "actions");
@@ -541,6 +555,7 @@ function settings() {
     endTests();
     $("encoder").dispatchEvent(new Event("change"));
     dependents();
+    notifications.refresh();
     describeDevices();
     info.textContent = "Defaults restored. Save to apply.";
   }).id = "reset";
@@ -859,6 +874,7 @@ function settings() {
       if (next) connectInput(next);
       applyVoice();
       remember();
+      notifications.save();
       previewSoon();
       $("streams").classList.toggle("noStats", !prefs.stats);
       $("modal").close();
@@ -901,6 +917,7 @@ function settings() {
     dead = true;
     devicesMoved = () => {};
     applyLook(prefs);
+    notifications.stop();
     clearInterval(poll);
     endTests();
     devices.removeEventListener("devicechange", changed);
