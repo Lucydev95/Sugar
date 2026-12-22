@@ -2,6 +2,7 @@ mod admin;
 mod emoji;
 mod events;
 mod extra;
+mod handover;
 mod party;
 mod polls;
 mod presence;
@@ -59,6 +60,8 @@ struct Peer {
     presence: presence::Presence,
     // Takes only the emojis that changed instead of the whole library.
     delta: bool,
+    // Can follow the server to another computer.
+    handover: bool,
 }
 impl Peer {
     // A member who misses a room update must reconnect and reload, not stay out of date.
@@ -90,6 +93,7 @@ struct Room {
     roster_due: std::cell::Cell<bool>,
     parties: party::Parties,
     extra: extra::Extra,
+    handover: handover::Handover,
 }
 impl Room {
     fn publish(&self, m: V) {
@@ -99,7 +103,18 @@ impl Room {
         }
     }
     fn dispatch(&mut self, uid: &str, m: V) {
+        if self.handover.gone {
+            return;
+        }
+        if self.hand_blocks(field(&m, "type")) {
+            self.refuse(
+                uid,
+                "The server is moving to another computer. Try again in a moment",
+            );
+            return;
+        }
         match field(&m, "type") {
+            "handover" => self.hand(uid, &m),
             "profile" | "role" | "asset" | "theme" | "channel" | "delete" | "pin" | "edit"
             | "react" | "music" | "assetDelete" | "assetRename" => self.social(uid, &m),
             "admin" | "kick" | "ban" | "unban" | "revokeInvite" | "resetLinks"
@@ -233,8 +248,12 @@ async fn serve(
     )
     .await??;
     let hello: V = serde_json::from_str(&line)?;
+    if hello["peer"].is_string() {
+        let answer = admin::lock(&room).hand_peer(&hello);
+        return refuse(&mut reader, &mut write, &answer.unwrap_or_default()).await;
+    }
     let name = field(&hello, "name");
-    let is_owner = local && hello["owner"] == owner;
+    let is_host = local && hello["owner"] == owner;
     let identity = field(&hello, "identity");
     let uid = if identity.len() == 64 {
         format!("{:x}", Sha256::digest(identity.as_bytes()))[..32].to_owned()
@@ -242,19 +261,26 @@ async fn serve(
         id()
     };
     let persistent = identity.len() == 64 && identity.bytes().all(|c| c.is_ascii_hexdigit());
-    let (valid, auth, attempts) = {
+    let (valid, auth, attempts, is_owner) = {
         let r = admin::lock(&room);
+        // Someone who stands in keeps their own role. The owner is known by their identity.
+        let is_owner = if r.handover.acting {
+            persistent && r.owns(&uid)
+        } else {
+            is_host
+        };
         (
             r.credential(&hello, local, persistent.then_some(uid.as_str())),
             r.config["auth"].clone(),
             r.attempts.clone(),
+            is_owner,
         )
     };
     ensure!(
         valid && !name.is_empty() && name.chars().count() <= 32,
         "invalid invite"
     );
-    if !auth.is_null() && !is_owner {
+    if !auth.is_null() && !is_owner && !is_host {
         let pass = hello["password"].as_str().unwrap_or("").to_string();
         // Wait for a turn, but answer before the client's 12 second limit.
         let permit = timeout(Duration::from_secs(8), attempts.acquire_owned()).await??;
@@ -272,7 +298,11 @@ async fn serve(
     let traffic = Arc::new(admin::Traffic::default());
     let admitted = {
         let mut r = admin::lock(&room);
-        let banned = r.admit(&hello, &uid, persistent, local, is_owner)?;
+        let banned = if r.handover.gone {
+            anyhow::bail!("moved")
+        } else {
+            r.admit(&hello, &uid, persistent, local, is_owner)?
+        };
         if let Some(banned) = banned {
             Err(banned)
         } else {
@@ -298,13 +328,19 @@ async fn serve(
                     desk: search::Desk::new(),
                     presence,
                     delta: hello["slim"] == true && hello["delta"] == true,
+                    handover: hello["handover"] == true && persistent,
                     user: json!({"id":uid,"name":name,"gaming":hello["gaming"]==true,"voice":false,"host":is_owner,"presence":state}),
                 },
             );
+            if is_host {
+                r.hand_host(&uid, name);
+            }
             let rank = r.rank_of(&uid);
             r.tell(&uid, json!({"type":"welcome","ping":true,"features":r.features(),"now":admin::now(),"meta":r.view(rank),"id":uid,"title":r.title,"history":r.visible(rank)}));
             r.tell(&uid, r.parties.summary());
             r.extra_welcome(&uid);
+            r.hand_welcome(&uid);
+            r.hand_status();
             r.show(&uid, r.hidden(&uid));
             Ok((session, r.stats.total.clone()))
         }
@@ -381,11 +417,15 @@ async fn serve(
             } else {
                 credit -= 1.;
                 // Closing the host's own connection would stop the server for everyone.
-                ensure!(credit >= 0. || is_owner, "too much traffic");
+                ensure!(credit >= 0. || is_host, "too much traffic");
                 credit = credit.max(0.);
             }
             if matches!(field(&m, "type"), "search" | "context") {
                 search::request(&room, &uid, session, m);
+                continue;
+            }
+            if field(&m, "type") == "standby" {
+                handover::request(&room, &uid, session, m);
                 continue;
             }
             let mut r = admin::lock(&room);
@@ -483,7 +523,9 @@ async fn run() -> Result<()> {
                 PrivatePkcs8KeyDer::from(key).into(),
             )?,
     ));
-    let port = u16::try_from(r["port"].as_u64().unwrap_or(47820))?;
+    // A stand-in can use another port than the owner. It is not saved.
+    let port = opts["listen"].as_u64().or(r["port"].as_u64());
+    let port = u16::try_from(port.unwrap_or(47820))?;
     let listener = TcpListener::bind(("0.0.0.0", port)).await?;
     let path = format!("{uid}.social");
     if fresh {
@@ -522,7 +564,8 @@ async fn run() -> Result<()> {
     let mut meta = meta;
     admin::grant_owner(&mut meta, &opts)?;
     let posts = admin::history(&mut log, &format!("{uid}.jsonl"), &vault, &meta)?;
-    let admin = admin::load(&vault, &uid)?;
+    let mut admin = admin::load(&vault, &uid)?;
+    let handover = handover::Handover::begin(&mut admin, &opts, vault.overhead() == 0, &uid)?;
     let title = field(&r, "title").into();
     let session_token = admin::token();
     let secret = field(&r, "secret").to_owned();
@@ -547,6 +590,7 @@ async fn run() -> Result<()> {
         roster_due: Default::default(),
         parties: party::Parties::new(),
         extra,
+        handover,
     }));
     let weak = Arc::downgrade(&room);
     admin::lock(&room).extra.notes.start(weak);

@@ -11,7 +11,7 @@ use std::{
     },
 };
 
-const FULL: &str = "Room storage full or unavailable";
+pub(super) const FULL: &str = "Room storage full or unavailable";
 // The first four are small and copied at once for a backup.
 const FILES: [&str; 6] = ["json", "social", "admin", "extra", "jsonl", "voice"];
 
@@ -75,6 +75,7 @@ pub(super) async fn sampler(room: Arc<Mutex<Room>>) {
         room.party_tick();
         room.extra_tick();
         room.presence_tick();
+        room.hand_tick();
     }
 }
 pub(super) fn now() -> u64 {
@@ -253,7 +254,7 @@ pub(super) fn load(vault: &privacy::Vault, id: &str) -> Result<V> {
     }
     // The relay address inside an internet invite does not survive a restart.
     if let Some(list) = admin["invites"].as_array_mut() {
-        list.retain(|i| i["kind"] != "internet");
+        list.retain(|i| i["kind"] != "internet" || i["lasting"] == true);
     }
     Ok(admin)
 }
@@ -364,6 +365,7 @@ pub(super) fn history(
             posts.push_front(post);
         }
     }
+    handover::sort(&mut posts);
     Ok(posts)
 }
 pub(super) fn post_key(p: &V) -> String {
@@ -926,7 +928,8 @@ impl Room {
         let hidden = self.hidden(uid);
         self.members.remove(uid);
         self.leave_party(uid, true);
-        if self.admin["known"].get(uid).is_some() {
+        self.hand_left(uid);
+        if self.admin["known"].get(uid).is_some() && !self.handover.gone {
             let mut next = self.admin.clone();
             next["known"][uid]["last"] = json!(now());
             let mut change = Next::new(None, Some(next));
@@ -983,9 +986,14 @@ impl Room {
                 ensure!(self.is_member(key), "That member no longer exists");
                 ensure!(key != uid, "You cannot remove yourself");
                 ensure!(
+                    !self.is_hosting(key),
+                    "Their computer is hosting this server right now"
+                );
+                ensure!(
                     self.rank_of(key) < mine,
                     "You cannot remove a member with that role"
                 );
+                let helped = handover::drop_helper(&mut admin, key);
                 let name = self.name_of(key);
                 let mut bye = json!({"type":"kicked","reason":reason});
                 let mut detail = reason.to_owned();
@@ -1028,6 +1036,10 @@ impl Room {
                     let _ = p.bye.send(Some(bye.to_string()));
                     self.leave_party(key, false);
                     self.show(key, p.hidden());
+                }
+                self.hand_left(key);
+                if helped {
+                    self.hand_publish();
                 }
                 return Ok(());
             }
@@ -1297,6 +1309,12 @@ impl Room {
             json!({"id":key,"hash":digest(&token),"label":label,"kind":kind,"created":time,
             "expires":(seconds > 0).then_some(time + seconds * 1000),"max":max,"uses":0}),
         );
+        // The address in this link stays the same when the server moves or restarts.
+        if cmd["lasting"] == true && handover::in_use(&admin) {
+            if let Some(i) = admin["invites"].as_array_mut().and_then(|l| l.last_mut()) {
+                i["lasting"] = json!(true);
+            }
+        }
         let host = Actor {
             id: "host".into(),
             name: "Host".into(),
@@ -1346,6 +1364,14 @@ pub(super) async fn command(room: &Arc<Mutex<Room>>, line: &[u8]) {
         Err(_) => Err(anyhow::anyhow!("Invalid command")),
         Ok(cmd) => match field(&cmd, "type") {
             "ticket" => lock(room).ticket(&cmd),
+            "handover" if field(&cmd, "op") == "merge" => {
+                let room = room.clone();
+                tokio::task::spawn_blocking(move || handover::merge(&room, &cmd["posts"]))
+                    .await
+                    .unwrap_or_else(|_| Err(anyhow::anyhow!(FULL)))
+                    .map(|n| json!({"added":n}))
+            }
+            "handover" => lock(room).hand_command(&cmd),
             "snapshot" => {
                 let room = room.clone();
                 tokio::task::spawn_blocking(move || snapshot(&room))

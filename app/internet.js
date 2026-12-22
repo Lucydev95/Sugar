@@ -1,6 +1,7 @@
 "use strict";
 const path = require("node:path"),
-  { spawn } = require("node:child_process");
+  { spawn } = require("node:child_process"),
+  { createPrivateKey, createPublicKey } = require("node:crypto");
 const prefix = "sugar://join/";
 const page = "https://lucydev95.github.io/Sugar/#";
 function unpack(raw) {
@@ -37,12 +38,23 @@ function pack(peer, local) {
   ]).toString("base64url");
   return (page || prefix) + token;
 }
+function publicKey(secret) {
+  const key = createPrivateKey({
+    key: Buffer.from("302e020100300506032b657004220420" + secret, "hex"),
+    format: "der",
+    type: "pkcs8",
+  });
+  return createPublicKey(key)
+    .export({ format: "der", type: "spki" })
+    .subarray(-32)
+    .toString("hex");
+}
 function deepLink(argv) {
   return argv.find(
     (v) => typeof v === "string" && v.startsWith(prefix) && unpack(v),
   );
 }
-function bridge(args, onExit) {
+function bridge(args, onExit, key) {
   const child = spawn(
     path.join(
       __dirname,
@@ -52,6 +64,7 @@ function bridge(args, onExit) {
     { windowsHide: true, stdio: ["pipe", "pipe", "ignore"] },
   );
   child.stdin.on("error", () => {});
+  if (key) child.stdin.write(key + "\n");
   const stop = () => {
     child.stdin.end();
     const watchdog = setTimeout(() => child.kill(), 2500);
@@ -106,21 +119,81 @@ function internet() {
   return {
     stop,
     // A number of seconds, or {seconds, uses, label} for a tracked invite.
-    async share(host, options = 0) {
+    // "fixed" is an address that outlives this host, see handover-main.js.
+    async share(host, options = 0, fixed = null) {
       if (!host) throw Error("Start hosting first");
       const { seconds, uses, label } =
         typeof options === "object" && options ? options : { seconds: options };
       const local = host.invite("127.0.0.1");
-      const job = active || launch(["host", new URL(local).port]);
-      const peer = await job.ready;
-      if (active !== job) throw Error("Host closed");
+      let peer = await fixed;
+      const lasting = !!peer;
+      if (!peer) {
+        const job = active || launch(["host", new URL(local).port]);
+        peer = await job.ready;
+        if (active !== job) throw Error("Host closed");
+      }
       return pack(
         peer,
         local.slice(0, local.lastIndexOf("/") + 1) +
           (seconds || typeof options === "object"
-            ? await host.ticket({ seconds, uses, label, kind: "internet" })
+            ? await host.ticket({ seconds, uses, label, kind: "internet", lasting })
             : host.sessionToken),
       );
+    },
+    publicKey,
+    // Keeps a fixed address online until stop(). Null in "online" means it gave up.
+    keep(port, key, relay) {
+      let over = false,
+        job,
+        timer,
+        pause = 5000,
+        settle;
+      const online = new Promise((ok) => (settle = ok));
+      const open = () => {
+        const args = ["host", String(port), "fixed"];
+        if (Number.isInteger(relay)) args.push(String(relay));
+        job = bridge(
+          args,
+          () => {
+            if (over) return;
+            timer = setTimeout(open, pause);
+            pause = Math.min(pause * 2, 120000);
+          },
+          key,
+        );
+        job.ready.then(
+          (peer) => {
+            pause = 5000;
+            relay = peer.relay;
+            settle(peer);
+          },
+          () => {},
+        );
+      };
+      open();
+      return {
+        online,
+        stop() {
+          over = true;
+          clearTimeout(timer);
+          settle(null);
+          job.stop();
+        },
+      };
+    },
+    // One connection to a host, if it is online. Null after the wait.
+    async reach({ key, relay }, wait) {
+      const job = bridge(["join", key, String(relay)], () => {});
+      let timer;
+      const found = await Promise.race([
+        job.ready.catch(() => null),
+        new Promise((ok) => (timer = setTimeout(ok, wait, null))),
+      ]);
+      clearTimeout(timer);
+      if (Number.isInteger(found?.port))
+        return { port: found.port, stop: job.stop };
+      job.stop();
+      return null;
     },
     async route(raw) {
       const peer = unpack(raw);
@@ -137,4 +210,4 @@ function internet() {
     },
   };
 }
-module.exports = { deepLink, internet, pack, unpack };
+module.exports = { deepLink, internet, pack, unpack, publicKey };
