@@ -122,6 +122,7 @@ app.whenReady().then(() => {
   });
   require("./platform").install(handle, app, win);
   gaming = require("./gaming-main").install(handle, win, require("electron"));
+  require("./presence-main").install(handle, win, require("electron"));
   handle("list", () => {
     let unreadable = 0;
     const servers = db.list(() => unreadable++);
@@ -284,14 +285,16 @@ app.whenReady().then(() => {
     const route = host
       ? host.invite("127.0.0.1")
       : await relayLink.route(options.invite);
+    const identity = storage.identity(app.getPath("userData"), route);
     const c = connect(
       route,
       options.name,
       emit,
       () => emit({ type: "closed" }),
       host?.owner,
-      storage.identity(app.getPath("userData"), route),
+      identity,
       options.invite ? options.password : undefined,
+      require("./presence-main").greeting(options.presence, identity),
     );
     client = c;
     return host

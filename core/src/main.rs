@@ -1,7 +1,10 @@
 mod admin;
 mod party;
+mod presence;
 mod privacy;
 mod social;
+#[cfg(all(windows, not(feature = "headless")))]
+mod song;
 #[cfg(not(feature = "headless"))]
 mod talk;
 use anyhow::{ensure, Result};
@@ -46,6 +49,7 @@ struct Peer {
     bye: watch::Sender<Option<String>>,
     // Understands updates that leave out unchanged artwork.
     slim: bool,
+    presence: presence::Presence,
 }
 impl Peer {
     // A member who misses a room update must reconnect and reload, not stay out of date.
@@ -80,9 +84,6 @@ impl Room {
             p.deliver(line.clone());
         }
     }
-    fn roster(&self) {
-        self.publish(json!({"type":"users","users":self.members.values().map(|p|&p.user).collect::<Vec<_>>()}))
-    }
     fn dispatch(&mut self, uid: &str, m: V) {
         match field(&m, "type") {
             "profile" | "role" | "asset" | "theme" | "channel" | "delete" | "pin" | "edit"
@@ -90,6 +91,10 @@ impl Room {
             "admin" | "kick" | "ban" | "unban" | "revokeInvite" | "resetLinks"
             | "renameChannel" | "deleteChannel" | "perms" | "afk" => self.manage(uid, &m),
             "party" => self.party(uid, &m),
+            "presence" => self.presence(uid, &m),
+            "activity" => self.activity(uid, &m),
+            // Direct connections would reveal someone invisible.
+            "media" | "signal" if self.hidden(uid) || self.hidden(field(&m, "to")) => {}
             "media" => {
                 if let Some(p) = self.members.get(field(&m, "to")) {
                     // Reserve space for control messages under congestion.
@@ -256,8 +261,9 @@ async fn serve(
                 let _ = old.bye.send(Some(json!({"type":"replaced"}).to_string()));
                 r.leave_party(&uid, true);
                 // Everyone must see the member leave, or they keep their dead direct connections.
-                r.roster();
+                r.show(&uid, old.hidden());
             }
+            let (presence, state) = presence::greeting(&hello);
             r.sessions += 1;
             let session = r.sessions;
             r.members.insert(
@@ -269,13 +275,14 @@ async fn serve(
                     traffic: traffic.clone(),
                     bye,
                     slim: hello["slim"] == true,
-                    user: json!({"id":uid,"name":name,"gaming":hello["gaming"]==true,"voice":false,"host":is_owner}),
+                    presence,
+                    user: json!({"id":uid,"name":name,"gaming":hello["gaming"]==true,"voice":false,"host":is_owner,"presence":state}),
                 },
             );
             let rank = r.rank_of(&uid);
-            r.tell(&uid, json!({"type":"welcome","ping":true,"meta":r.view(rank),"id":uid,"title":r.title,"history":r.visible(rank)}));
+            r.tell(&uid, json!({"type":"welcome","ping":true,"features":["presence"],"now":admin::now(),"meta":r.view(rank),"id":uid,"title":r.title,"history":r.visible(rank)}));
             r.tell(&uid, r.parties.summary());
-            r.roster();
+            r.show(&uid, r.hidden(&uid));
             Ok((session, r.stats.total.clone()))
         }
     };
@@ -400,6 +407,11 @@ async fn run() -> Result<()> {
     #[cfg(not(feature = "headless"))]
     if std::env::args().nth(1).as_deref() == Some("--talk") {
         talk::run();
+        return Ok(());
+    }
+    #[cfg(all(windows, not(feature = "headless")))]
+    if std::env::args().nth(1).as_deref() == Some("--song") {
+        song::run();
         return Ok(());
     }
     let mut stdin = BufReader::new(tokio::io::stdin()).split(b'\n');
