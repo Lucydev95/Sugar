@@ -376,6 +376,30 @@ function tidy() {
 $("modal").addEventListener("close", () => {
   if (!$("modal").open) tidy();
 });
+// Giving is optional and unlocks nothing, so this is the only place that asks.
+function supportButton(parent, info) {
+  const site = support.site();
+  if (!site) return;
+  const b = button(
+    parent,
+    "Support Sugar",
+    async () => {
+      try {
+        await api.donate();
+        info.textContent =
+          "Opened " +
+          site +
+          " in your browser. Donations are optional and unlock nothing.";
+      } catch {
+        info.textContent =
+          "Could not open your browser. The page is " + support.link;
+      }
+    },
+    "heart",
+  );
+  b.id = "support";
+  b.title = "Optional donation. Opens " + site + " in your browser.";
+}
 function settings() {
   const c = modal("Settings"),
     d = { ...prefs };
@@ -571,6 +595,7 @@ function settings() {
   const bar = group(c, "savebar");
   bar.append(info);
   const actions = group(bar, "actions");
+  supportButton(actions, info);
   button(actions, "Reset defaults", () => {
     Object.assign(d, defaults);
     picked.add("input").add("output");

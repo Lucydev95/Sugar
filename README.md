@@ -4,6 +4,8 @@ A self-hosted desktop chat app for small groups. The server is written in Rust u
 
 [Download Sugar 1.0.0](https://github.com/Lucydev95/Sugar/releases/tag/v1.0.0) · [What changed](CHANGELOG.md) · [Test results](TESTS.md)
 
+Sugar is free. If you like it, you can [support it on Ko-fi](https://ko-fi.com/sugarchat). Donations are optional and unlock nothing.
+
 ## Sugar Party Mode
 
 Click **Start party** in the sidebar to open a temporary space for a gaming session. Everyone on the server sees it and can join with one click. Hosts and guests both need a version with Party Mode.

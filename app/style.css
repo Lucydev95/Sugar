@@ -878,6 +878,17 @@ dialog.wide:has(.savebar) {
   margin-top: 0;
   border: 0;
 }
+/* Four buttons share this row in Settings. Larger text moves some below. */
+.wide #content .savebar .actions:has(> :nth-child(4)) {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wide #content .savebar .actions:has(> :nth-child(4)) button {
+  gap: 7px;
+  padding-inline: 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
 .wide .savebar .info:not(:empty) {
   margin: 12px 0 0;
 }

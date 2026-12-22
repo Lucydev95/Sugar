@@ -1,3 +1,10 @@
+# Donation button checks (next release)
+
+- `support-test.js` checks the link in `app/support.js` and that the README and the GitHub Sponsor button use the same one. `support-ui-test.js` opens Settings with and without a link on Linux and checks that the button only appears with one, always opens that page, and says so when no browser opens.
+- Not tested: Windows, and opening a real browser.
+
+---
+
 # Microsoft Store and report checks (next release)
 
 - `store-test.js` checks the Store version's own parts without Windows: its data folder, the sign-in entry, the pages it may open, the report text, and that the app and the website show the same rules and address. `rules-ui-test.js` drives two desktop clients through reports to the owner and by email, reports about harm to children, the rules, and the Store version's update settings.
