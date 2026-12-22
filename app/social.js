@@ -57,9 +57,7 @@ function applyMeta(data) {
     $("zone").value = current;
   $("crest").hidden = !safeImg(meta.icon);
   if (safeImg(meta.icon)) $("crest").src = meta.icon;
-  $("feed").style.backgroundImage = safeImg(meta.background)
-    ? 'linear-gradient(#041526bf,#041526e8),url("' + meta.background + '")'
-    : "";
+  wallpaper.refresh();
   tabs();
   roomTypeChanged();
 }

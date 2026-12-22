@@ -138,7 +138,7 @@ figure:fullscreen .tilePop {
 }
 #popChannel option {
   background: var(--panel);
-  color: #eff8ff;
+  color: var(--text);
 }
 .popBar i img {
   width: 17px;
@@ -184,11 +184,11 @@ figure:fullscreen .tilePop {
   padding: 7px 14px;
   border-radius: 20px;
   background: var(--aqua);
-  color: #05273a;
+  color: var(--on-accent);
   font-size: 12px;
   box-shadow: 0 6px 20px #0006;
 }
 #popLatest:hover {
-  color: #05273a;
+  color: var(--on-accent);
   background: color-mix(in srgb, var(--aqua) 80%, white);
 }

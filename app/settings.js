@@ -4,7 +4,23 @@ const defaults = {
   baseColor: "#0b2038",
   density: "spacious",
   glass: 29,
-  motion: true,
+  backColor: "",
+  panelColor: "",
+  chatColor: "",
+  textColor: "",
+  mutedColor: "",
+  radius: 100,
+  fontSize: 14,
+  oled: false,
+  reduceMotion: "system",
+  highContrast: false,
+  largerText: false,
+  reduceTransparency: false,
+  focusAlways: false,
+  stateCues: false,
+  wallpaperArea: "room",
+  wallpaperDim: 76,
+  wallpaperBlur: 0,
   gamingMode: false,
   controller: true,
   controllerSwap: false,
@@ -553,6 +569,7 @@ function settings() {
         if (input.type === "range") input.oninput();
       }
     }
+    look.dispatchEvent(new Event("lookreset"));
     endTests();
     $("encoder").dispatchEvent(new Event("change"));
     dependents();
@@ -826,6 +843,13 @@ function settings() {
       info.textContent = e.message;
       return;
     }
+    try {
+      wallpaper.commit();
+    } catch (e) {
+      tab("look");
+      info.textContent = e.message;
+      return;
+    }
     save.disabled = true;
     // Wait for a headset switch in progress, then hold off the next one.
     await takeTurn(() => applyAll(nextRelay)).catch(() => {});
@@ -917,6 +941,7 @@ function settings() {
   cleanup = () => {
     dead = true;
     devicesMoved = () => {};
+    wallpaper.revert();
     applyLook(prefs);
     notifications.stop();
     clearInterval(poll);

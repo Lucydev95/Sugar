@@ -181,21 +181,14 @@ dialog[open],
   backdrop-filter: none;
   background: var(--deep);
 }
-.quiet * {
+.quiet *,
+.quiet *::before,
+.quiet *::after {
   animation: none !important;
   transition: none !important;
 }
 .quiet .avatar {
   transform: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation: none !important;
-    transition: none !important;
-  }
-  .avatar {
-    transform: none !important;
-  }
 }
 .person{border-radius:11px}
 #members .person{padding-inline:7px}

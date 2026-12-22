@@ -19,8 +19,19 @@ const popouts = (() => {
       .getElementById("streams")
       ?.classList.toggle("noStats", $("streams").classList.contains("noStats"));
   }
-  const looks = new MutationObserver(() => {
-    for (const { doc } of open.values()) dress(doc);
+  // The chat window gets the wallpaper of the room.
+  function paper(doc) {
+    const copy = doc.importNode($("wallpaper"), true),
+      old = doc.getElementById("wallpaper");
+    if (old) old.replaceWith(copy);
+    else doc.body.prepend(copy);
+  }
+  const looks = new MutationObserver((changes) => {
+    const drawn = changes.some((c) => $("wallpaper").contains(c.target));
+    for (const { doc, name } of open.values()) {
+      dress(doc);
+      if (drawn && name === "sugar-chat") paper(doc);
+    }
   });
 
   /* ---- Windows ---- */
@@ -66,6 +77,7 @@ const popouts = (() => {
     doc.title = title + " · -Sugar-";
     doc.body.className = "popout";
     dress(doc);
+    if (name === "sugar-chat") paper(doc);
 
     const room = make("div", "room"),
       bar = make("header", null, "popBar"),
@@ -156,6 +168,7 @@ const popouts = (() => {
     if (!open.size) {
       looks.observe(root, { attributes: true });
       looks.observe($("streams"), { attributeFilter: ["class"] });
+      looks.observe($("wallpaper"), { attributes: true, subtree: true });
     }
     open.set(name, page);
     send(name, "state");
@@ -405,7 +418,6 @@ const popouts = (() => {
         ...posts.filter((m) => m.channel === key).map((m) => postRow(m, view)),
       );
       empty.hidden = !!list.childElementCount;
-      feed.style.backgroundImage = $("feed").style.backgroundImage;
     }
     function render() {
       const at = feed.scrollTop,
@@ -496,6 +508,8 @@ const popouts = (() => {
       }
     };
     return {
+      reading: (name) =>
+        name === key && end && page.visible && !dialog.open && doc.hasFocus(),
       name: page.name,
       child,
       box,
@@ -570,6 +584,9 @@ const popouts = (() => {
     for (const page of open.values())
       if (page.doc.hasFocus()) page.notice(text);
   });
+  // No sound for messages being read over there.
+  const inMain = isReading;
+  window.isReading = (key) => inMain(key) || !!chat?.reading(key);
   api.listen((m) => {
     if (m.type === "welcome" && me && chat) chat.render();
   });

@@ -1,0 +1,1041 @@
+/* Themes, glass, wallpaper and accessibility. Loads last, so these rules
+   replace fixed colors in the older style sheets. theme.js sets the values. */
+:root {
+  --text: #eff8ff;
+  --muted: color-mix(
+    in srgb,
+    var(--text) 58%,
+    color-mix(in srgb, var(--base) 70%, var(--accent))
+  );
+  --sink: black;
+  --solid: 71%;
+  --dim: 76%;
+  --round: 1;
+  --text-zoom: 1;
+  --side-zoom: var(--text-zoom);
+  --on-accent: #05273a;
+  --on-accent-icon: none;
+  --icon: invert(0.85);
+  --picked-icon: invert(84%) sepia(46%) saturate(538%) hue-rotate(117deg);
+  --warn: #ffb9a8;
+  --back: var(--deep);
+  --chat: var(--panel);
+  /* Raised and sunken surfaces follow the text and accent, so they stay
+     visible on light and dark themes alike. */
+  --lift: color-mix(in srgb, var(--text) 55%, var(--accent));
+  --raised: color-mix(in srgb, var(--panel) 89%, var(--lift));
+  --raised-more: color-mix(in srgb, var(--panel) 80%, var(--lift));
+  --field: color-mix(in srgb, var(--deep) 78%, var(--sink));
+  --line: color-mix(in srgb, var(--panel) 85%, var(--lift));
+  --edge: color-mix(in srgb, var(--panel) 72%, var(--lift));
+  --soft: color-mix(in srgb, var(--text) 82%, var(--panel));
+  --bar: color-mix(in srgb, var(--deep) 30%, transparent);
+  --wash: color-mix(in srgb, var(--lift) 9%, transparent);
+  --glow: color-mix(in srgb, var(--accent) 30%, var(--back));
+  --glow-far: color-mix(
+    in srgb,
+    color-mix(in oklch, var(--accent) 27%, var(--base)) 74%,
+    var(--back)
+  );
+  --glass: color-mix(in srgb, var(--deep) var(--solid), transparent);
+  --chat-glass: color-mix(in srgb, var(--chat) var(--solid), transparent);
+  /* Dialogs have words behind them, so they keep more cover. */
+  --sheet: color-mix(
+    in srgb,
+    var(--deep) calc(58% + var(--solid) * 0.42),
+    transparent
+  );
+  --frost: blur(22px) saturate(135%);
+}
+:root.lightTheme {
+  color-scheme: light;
+  --text: #0d1c2b;
+  --muted: #45596c;
+  --sink: white;
+  --icon: invert(0.22);
+  --warn: #9b2c17;
+  --deep: color-mix(in srgb, var(--base) 90%, #7f97ad);
+  --panel: color-mix(in srgb, var(--base) 72%, white);
+}
+:root.wall {
+  --chat-glass: color-mix(in srgb, var(--chat) var(--dim), transparent);
+  /* A picture can be bright, so quiet text gets stronger. */
+  --muted: color-mix(in srgb, var(--text) 90%, var(--panel));
+  --soft: color-mix(in srgb, var(--text) 92%, var(--panel));
+}
+:root.oled {
+  --deep: #000;
+  --panel: #000;
+  --back: #000;
+  --chat: #000;
+  --bar: transparent;
+  --tint: color-mix(in srgb, var(--accent) 13%, black);
+  --line: color-mix(in srgb, var(--lift) 14%, black);
+  --edge: color-mix(in srgb, var(--lift) 24%, black);
+  --field: #000;
+}
+:root.highContrast {
+  --text: white !important;
+  --muted: color-mix(in srgb, var(--text) 86%, var(--panel)) !important;
+  --soft: var(--text);
+  --line: color-mix(in srgb, var(--text) 52%, var(--panel));
+  --edge: color-mix(in srgb, var(--text) 70%, var(--panel));
+}
+:root.highContrast.lightTheme {
+  --text: black !important;
+}
+:root.flat {
+  --solid: 100% !important;
+}
+.flat *,
+.flat *::before {
+  backdrop-filter: none !important;
+}
+
+/* The page and its wallpaper */
+body {
+  background: var(--back);
+  color: var(--text);
+}
+#room,
+#home {
+  background:
+    radial-gradient(ellipse at 5% 2%, var(--glow), transparent 52%),
+    radial-gradient(ellipse at 90% 95%, var(--glow-far), transparent 58%),
+    var(--back);
+}
+.oled #room,
+.oled #home {
+  background: #000;
+}
+#wallpaper {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--back);
+}
+#wallpaper div {
+  position: absolute;
+  inset: 0;
+}
+#wallpaper div,
+.walls button {
+  background-size: cover;
+  background-position: center;
+}
+:root:not(.wall) #wallpaper,
+body:has(#room[hidden]) #wallpaper {
+  display: none;
+}
+.wall #room {
+  background: none;
+}
+#wallpaper [data-wall="tide"],
+.wide #content .walls [data-wall="tide"] {
+  background-image:
+    radial-gradient(ellipse 90% 60% at 18% 100%, #1fd1c4, transparent 70%),
+    radial-gradient(ellipse 70% 80% at 85% 8%, #2f7fe0, transparent 70%),
+    linear-gradient(165deg, #0a2a55, #053b4a);
+}
+#wallpaper [data-wall="aurora"],
+.wide #content .walls [data-wall="aurora"] {
+  background-image:
+    radial-gradient(ellipse 45% 95% at 28% 0, #35e6a1, transparent 72%),
+    radial-gradient(ellipse 40% 90% at 62% 0, #32b5e8, transparent 72%),
+    radial-gradient(ellipse 45% 80% at 95% 10%, #7a63e8, transparent 75%),
+    linear-gradient(#0c2147, #04101f);
+}
+#wallpaper [data-wall="dusk"],
+.wide #content .walls [data-wall="dusk"] {
+  background-image:
+    radial-gradient(ellipse 85% 55% at 50% 100%, #ff9d6c, transparent 75%),
+    radial-gradient(ellipse 90% 70% at 15% 70%, #c1558b, transparent 75%),
+    linear-gradient(#1b2358, #54306f);
+}
+#wallpaper [data-wall="graphite"],
+.wide #content .walls [data-wall="graphite"] {
+  background-image:
+    radial-gradient(ellipse 70% 90% at 75% 0, #66727f, transparent 75%),
+    linear-gradient(150deg, #2b323a, #12161b);
+}
+
+/* Glass */
+.card {
+  background: var(--sheet);
+  border-color: var(--edge);
+}
+nav,
+aside {
+  backdrop-filter: none;
+}
+dialog {
+  background: var(--sheet);
+  color: var(--text);
+  border-color: var(--edge);
+  backdrop-filter: var(--frost);
+}
+#room nav,
+#room aside {
+  background: var(--glass);
+}
+#room main {
+  background: var(--chat-glass);
+}
+/* Without a wallpaper there is nothing behind the side panels to blur. */
+.wall #room nav,
+.wall #room aside {
+  backdrop-filter: var(--frost);
+}
+.wallFeed #room nav,
+.wallFeed #room aside {
+  background: var(--deep);
+  backdrop-filter: none;
+}
+dialog::backdrop {
+  background: color-mix(in srgb, var(--back) 62%, transparent);
+}
+.oled dialog::backdrop {
+  background: #000b;
+}
+.wide header,
+.wide .savebar {
+  background: var(--sheet);
+  backdrop-filter: blur(18px);
+}
+#room aside header {
+  background: var(--bar);
+}
+main header,
+footer,
+nav header,
+aside header {
+  background: var(--bar);
+}
+#toast {
+  background: color-mix(in srgb, var(--raised) 86%, transparent);
+  color: var(--text);
+  border: 1px solid var(--aqua);
+  backdrop-filter: var(--frost);
+  box-shadow: 0 10px 34px #0006;
+}
+#streamPeek,
+.messageTools {
+  background: color-mix(in srgb, var(--raised) 94%, transparent);
+  border: 1px solid var(--line);
+}
+#streamPeek {
+  backdrop-filter: var(--frost);
+}
+.evil #room #feed {
+  background-color: transparent;
+}
+.evil #room main {
+  background: var(--chat-glass);
+}
+.evil dialog,
+.evil .card {
+  background: var(--sheet);
+}
+
+/* Text */
+p {
+  color: color-mix(in srgb, var(--text) 91%, var(--panel));
+}
+button {
+  color: var(--soft);
+}
+button:hover {
+  background: var(--wash);
+  color: var(--text);
+}
+label,
+#content .options,
+.wide label,
+#partyAnswers li {
+  color: var(--soft);
+}
+.lightTheme:not(.highContrast) .hero small {
+  color: #8ceee0;
+}
+.lightTheme article b {
+  color: var(--text) !important;
+}
+#room .clipList button,
+#content .clipList button {
+  color: var(--soft);
+}
+#room:has(.partyOpen) #channels .selected {
+  color: var(--soft);
+}
+#windowControls button {
+  color: var(--soft);
+}
+#windowControls button:hover {
+  background: var(--wash);
+  color: var(--text);
+}
+#windowControls #hideWindow:hover {
+  color: white;
+}
+.streamInfo small,
+.telemetry b,
+#voice.active,
+#share.active {
+  color: var(--aqua);
+}
+.streamInfo .below,
+#partyClock.soon,
+#micCut,
+.roomMember.cutOff::after,
+#partyActions #partyEnd,
+.wide #testCut,
+.serverSettings .info.bad {
+  color: var(--warn);
+}
+.wide .info {
+  color: color-mix(in srgb, var(--aqua) 65%, var(--text));
+}
+.wide #contrastNote {
+  color: var(--warn);
+}
+
+/* Icons are black pictures. */
+button img,
+i img,
+header > img,
+.thumb .noPreview {
+  filter: var(--icon);
+}
+#people .person:after {
+  filter: var(--icon);
+}
+.primary img,
+#goLive.detected img,
+#partyTalk img,
+#partyReady[aria-pressed="true"] img,
+#content #partyCreate img,
+#content #partySwitch img,
+#content #copyInternet img,
+#content #clipPost img {
+  filter: var(--on-accent-icon);
+}
+#partyTalk.on img,
+#room:has(.partyOpen) #channels .selected img {
+  filter: var(--icon);
+}
+strong img,
+nav header img,
+.sources button img,
+.thumb img:not(.noPreview) {
+  filter: none;
+}
+#invite img,
+.selected img,
+#startParty img,
+.partyRow.mine > img,
+#partyCrumb img {
+  filter: var(--picked-icon);
+}
+#mic.muted img {
+  filter: invert(1);
+}
+#room aside header span::before {
+  filter: var(--icon);
+}
+.evilMark img[src="mark.svg"] {
+  content: url(evil.svg);
+}
+
+/* Buttons and fields */
+.primary,
+nav > .tools #goLive.detected,
+#content #partyCreate,
+#content #partySwitch,
+#content #copyInternet,
+#content #clipPost,
+#partyActions #partyTalk:not(.on),
+#partyReady[aria-pressed="true"],
+.wide #content button.primary {
+  background: var(--aqua);
+  color: var(--on-accent);
+}
+.primary:hover,
+#content #partyCreate:hover,
+#content #partySwitch:hover,
+#content #copyInternet:hover,
+.wide #content button.primary:hover {
+  background: color-mix(in srgb, var(--aqua) 78%, var(--text));
+  color: var(--on-accent);
+}
+.lightTheme .primary:hover,
+.lightTheme .wide #content button.primary:hover {
+  background: color-mix(in srgb, var(--aqua) 82%, black);
+}
+input,
+textarea,
+.wide select,
+.adminDialog select,
+.inviteOptions select,
+#templateRow select {
+  background: var(--field);
+  border-color: var(--edge);
+  color: var(--text);
+}
+textarea {
+  background: none;
+}
+#content textarea {
+  background: var(--field);
+  border: 1px solid var(--edge);
+}
+::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}
+option,
+#zone option {
+  background: var(--panel);
+  color: var(--text);
+}
+#content button,
+#content .grid button,
+#content .sources button,
+.wide #content button,
+#saved button,
+#talk {
+  background: var(--raised);
+  color: var(--soft);
+}
+#content button:hover,
+#content .grid button:hover,
+.wide #content button:hover,
+#saved button:hover {
+  background: var(--raised-more);
+  color: var(--text);
+}
+.wide #content .tabs button {
+  background: transparent;
+}
+.wide #content .tabs button.selected,
+.wide #content .sources button[aria-pressed="true"],
+#content .eqPresets button[aria-pressed="true"],
+.active,
+#voice.active,
+#share.active,
+#talk.active {
+  background: var(--tint);
+  color: var(--aqua);
+}
+#content .sources button[aria-pressed="true"] img {
+  outline-color: var(--accent);
+}
+#content button.danger,
+#content button.danger:hover {
+  color: white;
+}
+.wide #content button.danger {
+  background: #bd203a;
+}
+#compose,
+#search,
+.tabs,
+#partyCompose,
+#partyActions button,
+.partyRowOf button,
+.partyStream button,
+.partyClip button,
+#partyPropose {
+  background: var(--raised);
+  border-color: var(--line);
+}
+#search::placeholder,
+#compose ::placeholder {
+  color: var(--soft);
+}
+.switch input {
+  background: color-mix(in srgb, var(--panel) 68%, var(--text));
+}
+.switch input:before {
+  background: color-mix(in srgb, var(--panel) 12%, var(--text));
+}
+.lightTheme .switch input:before {
+  background: white;
+}
+.switch input:checked {
+  background: var(--aqua);
+}
+.switch input:checked:before {
+  background: var(--on-accent);
+}
+#home .gear,
+.gear {
+  background: #06253aa3;
+  color: white;
+}
+.gear img {
+  filter: invert(0.95);
+}
+#home .gear:hover {
+  background: #06253ad9;
+}
+
+/* Smaller surfaces */
+#streams,
+.sources img,
+.thumb {
+  background: color-mix(in srgb, var(--deep) 62%, black);
+}
+#live,
+#consent {
+  background: color-mix(in srgb, var(--tint) 80%, transparent);
+}
+#live button:not(.streamCard),
+#consent button,
+#health {
+  background: color-mix(in srgb, var(--accent) 20%, var(--panel));
+  color: var(--aqua);
+}
+.telemetry section,
+#dmList p {
+  background: var(--raised);
+  border-color: var(--line);
+}
+#dmList .outgoing {
+  background: var(--tint);
+}
+#count {
+  background: var(--tint);
+}
+#members .avatar:after {
+  border-color: var(--deep);
+}
+#partyAnswers li,
+.partySound [data-clip] {
+  background-color: var(--wash);
+}
+#partyAnswers [data-answer="Ready"] {
+  background: var(--tint);
+  color: var(--aqua);
+}
+#partyAnswers [data-answer="Not ready"] {
+  background: #5a2031;
+  color: #ffd2da;
+}
+#partyView .partyVote {
+  background-color: var(--wash);
+}
+#partyView .partyVote[aria-pressed="true"] {
+  color: var(--text);
+}
+.partyNew,
+#inboxCount {
+  color: var(--on-accent);
+}
+#partyFaces .inVoice::after {
+  border-color: var(--deep);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--edge);
+}
+meter::-webkit-meter-optimum-value {
+  background: var(--aqua);
+}
+.person.speaking {
+  color: var(--aqua);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--accent) 22%, transparent),
+    transparent
+  );
+  box-shadow: inset 2px 0 var(--accent);
+}
+.oled .hero {
+  background: #000;
+  border: 1px solid var(--line);
+}
+.oled #intro {
+  box-shadow: none;
+}
+.oled .card .hero {
+  border-width: 0 0 1px;
+}
+.oled :is(.partyCard, .adminRow, .adminTiles > div, .localMixer),
+.oled .thumb,
+.oled #live,
+.oled #consent,
+.oled #streams {
+  background: #000;
+}
+.oled .localMixer {
+  border: 1px solid var(--line);
+}
+.oled .person.speaking {
+  background: var(--tint);
+}
+
+/* Corners */
+button,
+input,
+textarea,
+#zone,
+.messageTools,
+.wide select,
+.adminDialog select,
+.inviteOptions select,
+#templateRow select,
+#clipOptions select,
+.clipList section,
+.thumb {
+  border-radius: calc(10px * var(--round));
+}
+.switch input {
+  border-radius: 20px;
+}
+.card,
+dialog {
+  border-radius: calc(22px * var(--round));
+}
+.tabs,
+#toast,
+#streamPeek,
+.telemetry section,
+#transfers section,
+.adminRow,
+.adminTiles > div,
+.adminBackup > .adminLine {
+  border-radius: calc(12px * var(--round));
+}
+#intro {
+  border-radius: calc(16px * var(--round));
+}
+#compose,
+#partyCompose,
+.avatar {
+  border-radius: calc(15px * var(--round));
+}
+.partyCard,
+.localMixer,
+.banner,
+#dmList p {
+  border-radius: calc(14px * var(--round));
+}
+.person,
+.person .avatar,
+#me .avatar,
+#partyFaces .avatar,
+#crest {
+  border-radius: calc(11px * var(--round));
+}
+#people .person .avatar {
+  border-radius: calc(9px * var(--round));
+}
+
+/* Text size. The two top bars share a row with the window buttons, so they
+   only grow where there is room. */
+nav > :is(.pad, footer),
+aside > .pad {
+  zoom: var(--side-zoom);
+}
+/* Two buttons share each row here, so their words can grow only a little. */
+nav > .pad.tools {
+  zoom: calc(1 + (var(--text-zoom) - 1) * 0.3);
+}
+nav > .pad.tools button {
+  padding-inline: calc(4px - (var(--text-zoom) - 1) * 8px);
+}
+#feed,
+#compose,
+#replying,
+#transfers,
+#clipStrip,
+#partyView,
+dialog > header,
+#content,
+#home .card > *,
+#toast {
+  zoom: var(--text-zoom);
+}
+@media (max-width: 1100px), (max-height: 700px) {
+  :root {
+    --side-zoom: calc(1 + (var(--text-zoom) - 1) * 0.5);
+  }
+}
+@media (min-width: 1200px) {
+  main > header > * {
+    zoom: var(--text-zoom);
+  }
+}
+.serverSettings .adminPanel {
+  height: min(500px, calc(94vh / var(--text-zoom) - 178px));
+}
+
+/* Focus */
+:focus-visible {
+  outline: 2px solid var(--aqua);
+  outline-offset: 1px;
+}
+nav :focus-visible,
+aside :focus-visible,
+.adminPanel:focus-visible,
+#partyChat:focus-visible {
+  outline-offset: -2px;
+}
+.primary:focus-visible,
+.danger:focus-visible {
+  outline-color: var(--text);
+  outline-offset: 2px;
+}
+/* These already show a ring of their own. */
+input:not([type="checkbox"], [type="range"], [type="file"]):focus-visible,
+textarea:focus-visible {
+  outline: none;
+}
+.focusAlways :focus:focus {
+  outline: 3px solid var(--text);
+  outline-offset: 0;
+  box-shadow: 0 0 0 5px var(--on-accent);
+}
+.focusAlways :is(nav, aside) :focus:focus {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+
+/* High contrast */
+.highContrast :is(#content, nav, #partyView, #saved) button:not(.primary),
+.highContrast :is(.partyCard, .adminRow, .localMixer, #intro) {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.highContrast :is(.selected, [aria-pressed="true"], [aria-current="true"]) {
+  box-shadow: inset 0 0 0 2px var(--aqua) !important;
+}
+.highContrast .hero {
+  background: var(--panel);
+  color: var(--text);
+}
+.highContrast .hero span {
+  color: var(--text);
+}
+.highContrast :is(.hero, .hero *) {
+  text-shadow: none;
+}
+.highContrast button:disabled {
+  opacity: 0.65;
+}
+
+/* States without color */
+.stateCues
+  :is(.selected, [aria-pressed="true"], [aria-current="true"]):not(
+    .palettes button,
+    .autoColor button,
+    .walls button
+  ) {
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
+.stateCues #channels button.unread:not(.selected) {
+  font-weight: 800;
+  text-decoration: underline dotted 2px;
+  text-underline-offset: 4px;
+}
+.stateCues #channels button.unread::after {
+  content: "New";
+  margin-left: auto;
+  padding: 0 6px;
+  border: 1px solid;
+  border-radius: 20px;
+  font-size: 11px;
+}
+.stateCues #members .speaking .who::after {
+  content: "Talking";
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+}
+.stateCues .roomMember.speaking::after {
+  content: "Talking";
+  flex: none;
+  width: auto;
+  height: auto;
+  margin-left: auto;
+  padding: 0 5px;
+  border: 1px solid;
+  border-radius: 20px;
+  background: none;
+  filter: none;
+  opacity: 1;
+  font-size: 10px;
+  font-weight: 800;
+}
+.stateCues .roomMember.cutOff::after {
+  content: "Too loud";
+}
+.stateCues :is(#mic.muted, #deafen.active) {
+  outline: 2px dashed currentColor;
+  outline-offset: -3px;
+  text-decoration: underline;
+}
+.stateCues .quote,
+.stateCues .reaction.mine {
+  text-decoration: underline;
+}
+.stateCues .switch input:checked:before {
+  content: "✓";
+  font: 800 11px/15px sans-serif;
+  text-align: center;
+  color: var(--aqua);
+}
+
+/* Settings > Appearance */
+.lookPreview {
+  color: var(--text);
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  min-height: 116px;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: calc(14px * var(--round));
+  background:
+    radial-gradient(ellipse at 5% 2%, var(--glow), transparent 60%),
+    radial-gradient(ellipse at 90% 95%, var(--glow-far), transparent 60%),
+    var(--back);
+  font-size: 13px;
+}
+.oled .lookPreview {
+  background: #000;
+}
+.lookSide,
+.lookChat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+}
+.lookSide {
+  background: var(--glass);
+  border-right: 1px solid var(--line);
+}
+.lookSide span {
+  padding: 3px 8px;
+  border-radius: calc(8px * var(--round));
+  color: var(--soft);
+}
+.lookSide .on {
+  background: var(--tint);
+  color: var(--aqua);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.wide .lookPreview small {
+  display: inline;
+}
+.lookSide small {
+  padding: 2px 8px;
+}
+.lookChat {
+  justify-content: space-between;
+  background: var(--chat-glass);
+}
+.lookLine {
+  display: flex;
+  gap: 10px;
+}
+.lookLine small {
+  margin-left: 8px;
+}
+.lookLine p {
+  margin: 0;
+}
+.lookFoot {
+  display: flex;
+  gap: 8px;
+}
+.lookFoot span {
+  padding: 6px 12px;
+  border-radius: calc(10px * var(--round));
+}
+.lookFoot .field {
+  flex: 1;
+  border: 1px solid var(--line);
+  background: var(--raised);
+  color: var(--soft);
+}
+.lookFoot .go {
+  background: var(--aqua);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.evil .lookFoot .go {
+  background: linear-gradient(115deg, #ab1434, #e62f47);
+  color: white;
+}
+/* Stays under the title, on the same glass. */
+.lookStage {
+  margin: -8px -24px 0;
+  padding: 8px 24px;
+}
+@media (min-height: 760px) {
+  .lookStage {
+    position: sticky;
+    top: 55px;
+    z-index: 1;
+    background: var(--sheet);
+    backdrop-filter: blur(18px);
+  }
+  dialog.wide:has(.options:not([hidden]) > .lookStage) {
+    scroll-padding-top: calc(215px * var(--text-zoom));
+  }
+}
+#contrastNote:not(:empty) {
+  margin: 8px 0 0;
+}
+.wide #themeNote,
+.wide #wallpaperNote {
+  color: color-mix(in srgb, var(--aqua) 65%, var(--text));
+}
+.wide .options .lookStage ~ h4 {
+  margin-top: 18px;
+}
+.options .lookStage + small + i + h4 {
+  margin-top: 4px;
+  padding-top: 0;
+  border: 0;
+}
+.wide .options > h4 + .switch,
+.lookLayout {
+  margin-top: 10px;
+}
+.lookLayout {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.wide input:is([type="range"], [type="color"]):disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.wide #content .palettes {
+  margin: 10px 0;
+}
+.wide #content .palettes button {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  background: var(--swatch);
+  color: var(--swatch-text);
+  border: 1px solid var(--line);
+}
+#content #myThemes button {
+  flex: 0 1 auto;
+  max-width: 180px;
+}
+.palettes button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palettes button:before {
+  flex: none;
+}
+.wide #content .palettes button[aria-pressed="true"],
+.wide #content .walls button[aria-pressed="true"] {
+  box-shadow:
+    0 0 0 2px var(--deep),
+    0 0 0 4px var(--aqua);
+}
+#content input[type="color"] {
+  margin-top: 5px;
+  border-color: var(--edge);
+}
+.wide .lookSection {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: calc(12px * var(--round));
+}
+.wide .lookSection + .lookSection {
+  margin-top: 8px;
+}
+.wide .lookSection summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: calc(12px * var(--round));
+  color: var(--text);
+  font-weight: 700;
+}
+.lookSection summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  margin-right: 3px;
+  border: solid var(--aqua);
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.lookSection[open] summary::after {
+  transform: translateY(2px) rotate(225deg);
+}
+.lookSection summary:hover {
+  background: var(--wash);
+}
+.lookSection[open] {
+  padding-bottom: 12px;
+}
+.wide .options .lookSection > :not(summary) {
+  margin-inline: 14px;
+}
+.autoColor {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+.autoColor label {
+  flex: 1;
+}
+.wide #content .autoColor button {
+  height: 38px;
+}
+.wide #content .autoColor button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--aqua);
+}
+.lookRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block: 8px 12px;
+}
+.wide #content .lookRow button {
+  flex: 1;
+}
+#themeText {
+  resize: none;
+}
+.wide #content .walls {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+  margin-block: 10px;
+}
+.wide #content .walls button {
+  align-items: end;
+  height: 64px;
+  padding: 4px;
+  background-color: var(--raised);
+  background-size: cover;
+  background-position: center;
+  border: 1px solid var(--line);
+}
+.walls button span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #000a;
+  color: white;
+  font-size: 11px;
+}

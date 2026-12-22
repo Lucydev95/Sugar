@@ -1,8 +1,6 @@
 "use strict";
 // Effects that are cheap to skip when motion is off or a game needs the GPU.
-const stillMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const calm = () =>
-  stillMotion.matches ||
   document.documentElement.matches(".quiet, .saving, .focusGame");
 
 /* Panels */

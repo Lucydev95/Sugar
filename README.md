@@ -150,7 +150,13 @@ Sugar saves a random per-server identity in the app data directory. It sends thi
 
 ## Appearance in 0.6.1
 
-Open **Settings → Appearance** to preview four palettes, choose custom accent and panel colors, adjust panel transparency or use the compact layout. Save to keep your choices locally. Closing without saving restores the previous appearance. Speech activity highlights the active voice participants. The initials animate on hover and while speaking. System reduced motion is respected.
+Open **Settings → Appearance** to change how Sugar looks. A small preview and the app behind it follow every change. Save keeps it, closing without saving restores the previous look.
+
+- **Theme:** five built-in themes, or your own accent, panel, background, message and text colors, corner roundness and text size. Sugar warns you when text would be hard to read. Save up to 24 themes, and swap them with friends as text or a small file.
+- **OLED black:** pure black surfaces with any accent.
+- **Glass:** the transparency slider changes panels, menus and dialogs.
+- **Server wallpaper:** the owner's background can fill the whole room or only the message area. Dim, blur or hide it, or pick your own for each server. Your picture stays on this device.
+- **Accessibility:** reduced motion, high contrast, larger text, reduced transparency, focus outlines, and marks that do not rely on color.
 
 **Gaming → Enter gaming mode** expands the stream area, hides the member sidebar and reduces effects. Use the same menu to exit.
 

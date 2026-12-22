@@ -45,7 +45,7 @@
   padding-right: 10px;
 }
 #room aside header span::before {
-  filter: invert(0.85);
+  filter: var(--icon);
 }
 @container (max-width: 118px) {
   #room aside header span {
@@ -97,7 +97,7 @@
 }
 #room .panelGrip img,
 .panelToggle img {
-  filter: invert(0.85);
+  filter: var(--icon);
   display: block;
   width: 17px;
   height: 17px;
@@ -398,14 +398,4 @@
 }
 #partyFaces :is(.micOff, .deafOff)::after {
   content: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .divider::before,
-  [data-speaker] .avatar::before,
-  #streams figure[data-speaker]::after {
-    transition: none;
-  }
-  [data-speaker].speaking .avatar::before {
-    transform: none;
-  }
 }

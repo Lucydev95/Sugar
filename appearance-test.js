@@ -41,7 +41,8 @@ async function open(i) {
   await p.fill("#baseColor", "#002233");
   await p.fill("#glass", "43");
   await p.selectOption("#density", "compact");
-  await p.uncheck("#motion");
+  await p.click("#lookAccess summary");
+  await p.selectOption("#reduceMotion", "on");
   await p.click("#save");
   await p.waitForSelector("#modal", { state: "hidden" });
   await p.reload();
@@ -72,7 +73,7 @@ async function open(i) {
   await p.click("#reset");
   await p.click("#save");
   await p.waitForSelector("#modal", { state: "hidden" });
-  assert(await p.evaluate(() => prefs.motion && prefs.density === "spacious"));
+  assert(await p.evaluate(() => prefs.reduceMotion === "system" && prefs.density === "spacious"));
   await p.fill("#nickname", "Mira");
   await p.fill("#title", "After Hours");
   await p.fill("#port", "47884");
