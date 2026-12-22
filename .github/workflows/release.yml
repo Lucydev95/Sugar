@@ -1,0 +1,40 @@
+# Publishes a release. It never starts by itself: open Actions, choose this
+# workflow and press "Run workflow". It takes the installers of one finished
+# test run and refuses anything that differs from the checksums below.
+name: Publish Sugar
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency: release
+env:
+  VERSION: 1.1.0
+  TEST_RUN: "51194033240"
+  SUMS: |
+    97f47fde781a3d0dc243aab7f428b1ff21d0a4a621fa8a5d37cda30355dbc9ed  Sugar-1.1.0-Setup-x64.exe
+    b0373124362237c20e30dcf4ad40bee4c222df614073a5902d26d067022b9117  Sugar-1.1.0-amd64.deb
+    388fe52501943b62dc57ec7c4f16a40e830daec7887ef8670ce7e27612e35235  sugar-chat-1.1.0-1.x86_64.rpm
+    a844fa5d59af4299f17804bb39777c2d503464798fb1078a9666db5fee6fd6cc  Sugar-1.1.0-server-linux-x64.tar.gz
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          [ "$(node -p 'require("./app/package.json").version')" = "$VERSION" ]
+          gh run download "$TEST_RUN" --repo "$GITHUB_REPOSITORY" -n out -D out
+          mkdir rel
+          printf '%s' "$SUMS" > sums
+          [ "$(wc -l < sums)" = 4 ]
+          (cd out && sha256sum -c ../sums)
+          while read -r _ file; do mv "out/$file" rel/; done < sums
+          git archive --format=zip -o "rel/Sugar-$VERSION-source.zip" HEAD
+          (cd rel && sha256sum -- * > ../SHA256SUMS.txt && mv ../SHA256SUMS.txt . && cat SHA256SUMS.txt)
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Sugar $VERSION" --notes-file .github/release-notes.md --latest rel/*

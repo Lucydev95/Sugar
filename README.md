@@ -1,8 +1,8 @@
-# -Sugar- 1.0.0
+# -Sugar- 1.1.0
 
 A self-hosted desktop chat app for small groups. The server is written in Rust using Tokio and rustls. The desktop interface runs in Electron 45.8.2 with JavaScript and Chromium WebRTC. No subscription, account, central room directory or paid feature gates.
 
-[Download Sugar 1.0.0](https://github.com/Lucydev95/Sugar/releases/tag/v1.0.0) · [What changed](CHANGELOG.md) · [Test results](TESTS.md)
+[Download Sugar 1.1.0](https://github.com/Lucydev95/Sugar/releases/tag/v1.1.0) · [What changed](CHANGELOG.md) · [Test results](TESTS.md)
 
 Sugar is free. If you like it, you can [support it on Ko-fi](https://ko-fi.com/sugarchat). Donations are optional and unlock nothing.
 
@@ -243,7 +243,7 @@ Update the host and all guests. Older clients do not understand channel separati
 Owners and moderators open **Server settings** beside the server name.
 
 - **Overview** shows who is connected, uptime, storage and traffic passing through the server. Direct calls, streams and files are not counted.
-- **Channels** renames and deletes channels, sets who can read, post or join, and picks an AFK room. Moderators can delete the channels they can read and any voice room, if the host runs a version newer than 1.0.0. Only the owner can change permissions and pick the AFK room. Deleted channels disappear from Sugar, but their posts remain in the append-only log.
+- **Channels** renames and deletes channels, sets who can read, post or join, and picks an AFK room. Moderators can delete the channels they can read and any voice room, if the host runs 1.1.0 or newer. Only the owner can change permissions and pick the AFK room. Deleted channels disappear from Sugar, but their posts remain in the append-only log.
 - **Members**, **Bans** and **Invites** cover kicks, bans from an hour to permanent, and links. A ban covers one Sugar profile. Someone can make a new profile, so also reset the invite links to keep them out. Moderators can only remove members and readers.
 - **Activity** lists the last 200 management actions.
 - **Look** and **Backups** are for the owner and the hosting computer.
@@ -293,9 +293,9 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 
 ## Install
 
-- **Windows 10 or 11 x64** — Run `Sugar-1.0.0-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
-- **Nobara or Fedora x86-64** — Save `sugar-chat-1.0.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-1.0.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
-- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-1.0.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
+- **Windows 10 or 11 x64** — Run `Sugar-1.1.0-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
+- **Nobara or Fedora x86-64** — Save `sugar-chat-1.1.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-1.1.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
+- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-1.1.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
 
 If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses an existing Rally profile containing a rooms directory and accepts old rally:// invites. Internet invites use HTTPS, direct invites use sugar://. Update both sides for the new screen sharing protocol. The old app can remain installed separately.
 

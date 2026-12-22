@@ -141,7 +141,7 @@ const seenAs = (id, match) => (m) =>
     minutes: 60,
     start: Date.now() + 86400000,
     wall: Date.now() + 86400000,
-    zone: "Europe/Budapest",
+    zone: "Europe/Berlin",
     shifts: [[0, 60, "x".repeat(5000)]],
   });
   await owner.find("event", (m) => JSON.stringify(m).includes('"Raid"'));

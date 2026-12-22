@@ -1,11 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - **Microsoft Store version:** Sugar can be packed for the Microsoft Store as SugarChat (`store/build.ps1`, `store/AppxManifest.xml`, `app/store.js`). There, the Store does the updates and Windows starts it at sign-in (`core/src/startup.rs`). It keeps its data apart from the normal version, which still updates itself. Test: `store-test.js`.
 - **Reports and rules:** A flag on messages and a Report button in profiles (`app/rules.js`, `app/social.js`). A report goes to the server's owner as a private message, or by email to Sugar. Reports are words only. For content that harms children, the form shows the police and hotlines first and leaves the message out. Settings has a "Rules and privacy" button, and both pages are online (`docs/rules.html`, `docs/privacy.html`). Test: `rules-ui-test.js`.
 - **Automatic host handover:** The owner picks up to three stand-ins under Server settings > Handover, and each of them agrees first. Their PCs keep a copy of the server. When the host leaves, or is gone for about 15 seconds, the first one takes over and everyone follows. The owner can take hosting back with one click. Rules: `core/src/handover.rs`. The copy, the takeover and finding the server: `app/handover-main.js`. Screens: `app/handover.js`. Tests: `handover-test.js`, `handover-ui-test.js`.
-- **Internet invites that last:** On a server with a stand-in, internet links keep working after a restart and while someone stands in (`app/internet.js`, and `link/src/main.rs`, so `sugar-link` has to be rebuilt for the next release).
+- **Internet invites that last:** On a server with a stand-in, internet links keep working after a restart and while someone stands in (`app/internet.js`, and `link/src/main.rs`, so `sugar-link` was rebuilt).
 - **Channel menu:** right-click a text channel to mark it as read, mute it, open its notification settings, rename or delete it. Right-click a voice room to join, leave, rename or delete it (`app/channel-menu.js`). Renaming and deleting show only for the owner and moderators. Test: `channel-menu-test.js`.
 - **Moderators can delete channels:** before, only the owner could (`core/src/admin.rs`, `app/server-admin.js`). Channels hidden from moderators stay out of their reach. The host has to update: it announces `moderator-delete` in its welcome message (`core/src/extra.rs`), and without that Sugar hides Delete from moderators.
 - **Name on Windows:** Task Manager shows "SugarChat" with Sugar's icon instead of "Electron" (`branding/brand.js`, run by `package.sh`). The program file is still `-Sugar-.exe` and the profile folder stays the same, so updates, shortcuts and saved rooms are not affected.

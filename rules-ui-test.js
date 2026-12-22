@@ -14,7 +14,7 @@ async function open(i, store) {
   const app = await _electron.launch({
     executablePath: process.env.EXE || process.cwd() + "/linux/electron",
     args: [
-      ...(store ? ["-r", flag] : []),
+      ...(store && !process.env.EXE ? ["-r", flag] : []),
       ...(process.env.EXE ? [] : ["app"]),
       "--no-sandbox",
       "--user-data-dir=" + process.cwd() + "/tmp" + process.pid + i,
@@ -127,11 +127,15 @@ async function open(i, store) {
 
   await b.click("#options");
   await b.getByText("Network & updates", { exact: true }).click();
-  await b.getByText(/Installed · .*Microsoft Store keeps/).waitFor();
-  assert.equal(await b.locator("#autoCheck").count(), 0);
-  await shot(b, "store-updates");
-  await b.getByText("Open Microsoft Store", { exact: true }).click();
-  assert.match((await opened()).at(-1), /^ms-windows-store:/);
+  // Electron ignores -r in an installed app, so only the source can pretend to
+  // be the Store version.
+  if (!process.env.EXE) {
+    await b.getByText(/Installed · .*Microsoft Store keeps/).waitFor();
+    assert.equal(await b.locator("#autoCheck").count(), 0);
+    await shot(b, "store-updates");
+    await b.getByText("Open Microsoft Store", { exact: true }).click();
+    assert.match((await opened()).at(-1), /^ms-windows-store:/);
+  }
   await b.click("#rules");
   await b.getByText(/Be kind/).waitFor();
   await shot(b, "rules");
