@@ -35,7 +35,7 @@ impl Room {
                 }
             }
             u["status"] = json!(field(m, "status").chars().take(80).collect::<String>());
-            self.roster();
+            self.show(uid, self.hidden(uid));
             return;
         }
         let mut next = self.meta.clone();

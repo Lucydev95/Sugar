@@ -253,7 +253,7 @@ function drawContacts(root) {
         ({ sent: "Sent", incoming: "Request", friends: "Friend" }[c.state] ||
           "Chat") +
         " · " +
-        (member(id) ? "Online" : "Offline") +
+        presenceLabel(id) +
         (c.unread ? " (" + c.unread + ")" : ""),
       () => openPerson(id),
     );
@@ -285,9 +285,10 @@ function openPerson(id) {
   if (u) {
     root.append(
       portrait(u),
-      el("p", u.status || "Online"),
+      el("p", u.status || ""),
       el("small", roleOf(id) + " · " + id.slice(0, 8)),
     );
+    presenceProfile(root, id);
     if (serverAdmin.canPost(channel))
       button(root, "Mention in #" + channel, () => insertMention(u.name));
     const peer = peers.get(id);

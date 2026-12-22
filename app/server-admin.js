@@ -770,19 +770,23 @@ const serverAdmin = (() => {
               b.setAttribute("aria-label", verb + m.name);
           }
           setText(row.title, m.name + (m.id === me ? " (you)" : ""));
-          const now = roleOf(m.id);
+          const now = m.invisible ? m.role : roleOf(m.id);
           setText(
             row.detail,
             now +
               " · " +
-              (m.online ? "Online" : "Last seen " + date(m.last)) +
+              (m.invisible
+                ? "Invisible, only shown here"
+                : m.online
+                  ? "Online"
+                  : "Last seen " + date(m.last)) +
               (m.first ? " · Joined " + date(m.first) : ""),
           );
           if (role) {
             role.hidden = m.id === me || now === "Owner";
             follow(role, now);
           }
-          ban.hidden = !removable(m.id);
+          ban.hidden = !removable(m.id) || now === "Owner";
           kick.hidden = ban.hidden || !m.online;
         },
       };

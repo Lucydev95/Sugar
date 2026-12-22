@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld("bridge", {
   onTalk: (fn) => ipc.on("talkKey", (_, v) => fn(v)),
   onSound: (fn) => ipc.on("soundKey", (_, v) => fn(v)),
   onClip: (fn) => ipc.on("clipKey", () => fn()),
+  onAway: (fn) => ipc.on("away", (_, v) => fn(v)),
+  onSong: (fn) => ipc.on("song", (_, v) => fn(v)),
   onPCM: (fn) => ipc.on("pcm", (_, v) => fn(v)),
   windows: process.platform === "win32",
   ...Object.fromEntries(
@@ -53,6 +55,9 @@ contextBridge.exposeInMainWorld("bridge", {
       "pickWindow",
       "select",
       "captureColor",
+      "idleWatch",
+      "songWatch",
+      "openSong",
       "copy",
     ].map((k) => [k, (v) => ipc.invoke(k, v)]),
   ),

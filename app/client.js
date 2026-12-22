@@ -155,7 +155,7 @@ async function start(opts, retry = false) {
   $("start").disabled = true;
   $("start").textContent = "Connecting…";
   try {
-    host = await api.start({ ...opts, name });
+    host = await api.start({ ...opts, name, presence: presenceBook() });
     $("joinPassword").value = "";
     creation = {};
     $("template").value = "";
@@ -376,6 +376,7 @@ function roster() {
     $("members").append(item);
     if (u.id === me) $("me").replaceChildren(portrait(u), el("span", u.name));
   }
+  presenceRoster();
   liveBadges();
 }
 function tabs() {
@@ -609,13 +610,15 @@ api.listen((m) => {
     users = m.users;
     if (refresh) render(true);
     checkRoster();
+    const direct = presenceDirect();
     for (const [id, p] of peers)
-      if (!users.some((u) => u.id === id)) {
+      if (!direct || !users.some((u) => u.id === id)) {
         p.close();
         peers.delete(id);
       }
     for (const u of users)
-      if (u.id !== me && !peers.has(u.id)) peers.set(u.id, new Peer(u));
+      if (direct && u.id !== me && !peers.has(u.id))
+        peers.set(u.id, new Peer(u));
     roster();
     socialRoster();
     updateMedia();

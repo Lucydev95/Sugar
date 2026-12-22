@@ -74,6 +74,7 @@ pub(super) async fn sampler(room: Arc<Mutex<Room>>) {
         room.stats.sample();
         room.party_tick();
         room.extra_tick();
+        room.presence_tick();
     }
 }
 pub(super) fn now() -> u64 {
@@ -700,6 +701,12 @@ impl Room {
         let zone = m["zone"].as_str().unwrap_or("Lounge");
         let active = m["active"] == true;
         let party = self.parties.allows(uid, zone);
+        if self.hidden(uid) {
+            if active {
+                self.refuse(uid, "Choose another status before joining voice");
+            }
+            return;
+        }
         if active && !party && !can_join(&self.meta, self.rank_of(uid), zone) {
             let spoke = self.members[uid].user["voice"] == true;
             self.refuse(uid, "You cannot join that voice channel");
@@ -910,6 +917,7 @@ impl Room {
         if self.members.get(uid).is_none_or(|p| p.session != session) {
             return;
         }
+        let hidden = self.hidden(uid);
         self.members.remove(uid);
         self.leave_party(uid, true);
         if self.admin["known"].get(uid).is_some() {
@@ -920,7 +928,7 @@ impl Room {
                 self.admin = change.admin.unwrap_or_default();
             }
         }
-        self.roster();
+        self.show(uid, hidden);
     }
 
     // Management requests
@@ -1013,7 +1021,7 @@ impl Room {
                 if let Some(p) = self.members.remove(key) {
                     let _ = p.bye.send(Some(bye.to_string()));
                     self.leave_party(key, false);
-                    self.roster();
+                    self.show(key, p.hidden());
                 }
                 return Ok(());
             }
@@ -1217,7 +1225,7 @@ impl Room {
             .collect();
         let mut members = Vec::new();
         for (k, v) in self.admin["known"].as_object().into_iter().flatten() {
-            members.push(json!({"id":k,"name":v["name"],"first":v["first"],"last":v["last"],"online":self.members.contains_key(k),"role":self.role_of(k)}));
+            members.push(json!({"id":k,"name":v["name"],"first":v["first"],"last":v["last"],"online":self.members.contains_key(k),"invisible":self.hidden(k),"role":self.role_of(k)}));
         }
         let mut peers = Vec::new();
         for (k, p) in &self.members {
@@ -1225,7 +1233,7 @@ impl Room {
             let name = &p.user["name"];
             peers.push(json!({"id":k,"name":name,"since":p.since,"bytesIn":read,"bytesOut":sent}));
             if self.admin["known"].get(k).is_none() {
-                members.push(json!({"id":k,"name":name,"first":p.since,"last":time,"online":true,"role":self.role_of(k)}));
+                members.push(json!({"id":k,"name":name,"first":p.since,"last":time,"online":true,"invisible":p.hidden(),"role":self.role_of(k)}));
             }
         }
         let current = self.stats.now();

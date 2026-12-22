@@ -39,6 +39,20 @@ Backups include all of this. Backups made by this version need this version to r
 - **Mentions**: type @ to pick a person. **@everyone** and **@here** work only for the owner and moderators. @here skips people who are away.
 - **Notifications**: by default Sugar alerts you to mentions and private messages. Use the bell, or right-click a channel, to choose all messages, only mentions or nothing, or to mute it for 1 hour, 8 hours or until you turn it back on. While you use Sugar, alerts appear inside it. In the background or the tray they are desktop notifications, and a click opens the message. Bursts are grouped. Turn off **Show message text in notifications** to keep the text off your screen.
 
+## Status and activity · next release
+
+Click your name at the bottom of the sidebar to choose a status. Sugar remembers it for each server. The host needs this version too. With an older host everyone stays online.
+
+- **Online** turns to **Idle** after 10 minutes without input anywhere on your computer, or when you lock it. It stays online during calls and while you share.
+- **Do Not Disturb** can end by itself after 30 minutes, 1 hour or 8 hours.
+- **Invisible** makes you look as if you had left, from the first moment you connect. The host keeps you out of the member list and closes your direct connections, so voice, sharing, parties, private messages, files and friend requests need you to be visible. Sugar asks before anything makes you visible again. The owner and moderators still see you in **Server settings**, and your name stays on what you post, edit or react to.
+- **Show the game I'm playing** shares only the name of a game Sugar recognizes and how long it has been open. Other window titles never leave your computer, and you can hide single games. It does not work on Wayland.
+- **Show the song I'm listening to** reads the artist and title from the Spotify app on your computer, without an account. Click a member to open their song in your own Spotify.
+
+Both activity switches are off until you turn them on. The host keeps status and activity in memory only.
+
+Tests: `presence-test.js` and `presence-ui-test.js`. The desktop test also needs `dbus-daemon`, `busctl` and Python with the dbus and gi modules. Reading Spotify on Windows has not been tested.
+
 ## Go Live and streaming · next release
 
 - **Go Live** appears in the sidebar. When Sugar recognizes an open game it names it, and one click starts the stream with your saved quality. With no game found, or on Wayland, it opens the source picker. The game's own sound is included where Sugar can match it, never other apps. Turn that off under **Settings → Screen sharing**.

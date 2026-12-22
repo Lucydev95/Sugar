@@ -61,6 +61,7 @@ const gameNames = [
   "Genshin Impact",
   "Geometry Dash",
   "Guild Wars 2",
+  "Hades II",
   "Halo Infinite",
   "Hogwarts Legacy",
   "Hollow Knight: Silksong",
