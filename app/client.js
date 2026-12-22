@@ -372,6 +372,7 @@ function roster() {
     if (u.id === me) $("me").replaceChildren(portrait(u), el("span", u.name));
   }
   liveBadges();
+  linkQuality.draw();
 }
 function tabs() {
   $("channels").replaceChildren();
@@ -572,7 +573,8 @@ api.listen((m) => {
     const url = lastInvite;
     if (!reconnect()) {
       keepInvite(url);
-      notice("Disconnected. Check the invite, host and firewall.");
+      notice(closedText(m.reason));
+      if (url) $("hint").textContent = closedText(m.reason);
     }
     return;
   }
@@ -593,6 +595,7 @@ api.listen((m) => {
     return;
   }
   if (!me) return;
+  if (m.type === "latency") linkQuality.latency(m.ms);
   if (m.type === "users") {
     const refresh =
       users.length === 0 ||

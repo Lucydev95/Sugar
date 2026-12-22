@@ -85,7 +85,9 @@ function gamingFor(platform) {
                           ? require("./app/media-route")
                           : x === "./storage"
                             ? require("./app/storage")
-                            : require(x),
+                            : ["./probe", "./report"].includes(x)
+                              ? { install() {} }
+                              : require(x),
     });
     for (const id of ["window:42", "screen:1"])
       for (const system of [false, true]) {
