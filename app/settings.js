@@ -361,6 +361,7 @@ function settings() {
   const sb = button(tabs, "Screen sharing", () => tab(true), "monitor-up");
   const net = group(c, "options"),
     readRelay = networkSettings(net, d);
+  connectionTools(net);
   const nb = button(tabs, "Network & updates", () => tab("net"), "server");
   const look = group(c, "options"),
     appearanceTab = button(tabs, "Appearance", () => tab("look"));

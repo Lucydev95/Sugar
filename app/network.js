@@ -320,6 +320,7 @@ $("health").onclick = () => {
   const header = el("p", "Measuring…"),
     rows = group(root, "telemetry");
   root.prepend(header);
+  connectionTools(root);
   let busy = false;
   async function refresh() {
     if (busy || !header.isConnected) return;
@@ -347,66 +348,29 @@ $("health").onclick = () => {
           ),
         );
       for (const p of peers.values()) {
-        const stats = await p.pc.getStats(),
-          vals = [...stats.values()];
-        const pair = vals.find(
-          (v) =>
-            v.type === "candidate-pair" &&
-            v.state === "succeeded" &&
-            v.nominated,
-        );
+        const now = await quality.sample(p),
+          { vals } = now;
         const card = el("section");
         cards.push(card);
         card.append(el("b", p.user.name + " · " + p.pc.connectionState));
-        if (pair) {
-          const prev = p.lastNet;
-          p.lastNet = pair;
-          const speed = (k) =>
-            prev && pair.id === prev.id && pair.timestamp > prev.timestamp
-              ? (
-                  ((pair[k] - prev[k]) * 0.008) /
-                  (pair.timestamp - prev.timestamp)
-                ).toFixed(2)
-              : "…";
-          const remote = stats.get(pair.remoteCandidateId);
-          const viaHost =
-            p.route &&
-            remote?.port === p.route.port &&
-            remote.address === p.route.address;
-          const relayPath = [
-            pair.localCandidateId,
-            pair.remoteCandidateId,
-          ].some((id) => stats.get(id)?.candidateType === "relay");
-          const ms = pair.currentRoundTripTime * 1000;
-          const rtp = vals.filter((v) => v.type === "inbound-rtp"),
-            lost = rtp.reduce((s, v) => s + Math.max(0, v.packetsLost || 0), 0),
-            count = rtp.reduce((s, v) => s + (v.packetsReceived || 0), 0);
-          const loss = count ? lost / (lost + count) : null;
-          const grade = !Number.isFinite(ms)
-            ? "Measuring"
-            : ms > 200 || loss > 0.04
-              ? "Poor"
-              : ms > 90 || loss > 0.01
-                ? "Fair"
-                : "Good";
+        if (now.pair) {
+          const grade = { good: "Good", fair: "Fair", poor: "Weak" }[now.level];
+          const speed = (n) => (n === null ? "…" : n.toFixed(2));
           card.append(
             el(
               "p",
-              (viaHost ? "Via host" : relayPath ? "TURN" : "Direct") +
+              ({ host: "Via host", turn: "TURN", direct: "Direct" }[now.path] ||
+                "Connecting") +
                 " · " +
-                grade +
+                (grade || "Measuring") +
                 " · RTT " +
-                (Number.isFinite(ms) ? Math.round(ms) + " ms" : "…") +
-                " · RTP loss " +
-                (loss === null ? "n/a" : (loss * 100).toFixed(2) + "%"),
+                (now.rtt === null ? "…" : Math.round(now.rtt) + " ms") +
+                " · Loss, last 5 s " +
+                (now.loss === null ? "n/a" : (now.loss * 100).toFixed(1) + "%"),
             ),
             el(
               "p",
-              "↑ " +
-                speed("bytesSent") +
-                " Mbps   ↓ " +
-                speed("bytesReceived") +
-                " Mbps",
+              "↑ " + speed(now.up) + " Mbps   ↓ " + speed(now.down) + " Mbps",
             ),
           );
         }

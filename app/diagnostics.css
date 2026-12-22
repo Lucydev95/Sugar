@@ -1,0 +1,108 @@
+.signal {
+  display: inline-flex;
+  flex: none;
+  order: 1;
+  color: var(--aqua);
+}
+.signal svg {
+  width: 16px;
+  height: 12px;
+  fill: currentColor;
+}
+.signal .off {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 0.8;
+}
+.signal .cross {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+.signal[data-look^="fair"] {
+  color: #ffd494;
+}
+.signal[data-look^="poor"],
+.signal[data-look^="none"] {
+  color: #ffabb7;
+}
+.signal[data-look^="measuring"] {
+  color: var(--muted);
+}
+.roomMember > .signal {
+  margin-left: auto;
+}
+/* Another badge already pushes itself to the right. */
+.roomMember:has(> .liveBadge) > .signal,
+.roomMember.cutOff > .signal {
+  margin-left: 0;
+}
+.connectionTools {
+  margin: 18px 0 6px;
+}
+.checkActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0;
+}
+.checkSummary {
+  font-size: 16px;
+  font-weight: 700;
+  margin: 14px 0 10px;
+}
+.checkList {
+  display: grid;
+  gap: 8px;
+}
+.checkList section {
+  display: flex;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.checkList section > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.checkList i {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  border-radius: 50%;
+  font-style: normal;
+  font-weight: 800;
+  background: #ffffff14;
+}
+.checkList [data-status="good"] i {
+  color: var(--aqua);
+}
+.checkList [data-status="note"] i {
+  color: #ffd494;
+}
+.checkList [data-status="bad"] i {
+  color: #ffabb7;
+}
+.checkList p {
+  margin: 3px 0;
+}
+.checkList small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+}
+.reportText {
+  max-height: 42vh;
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}

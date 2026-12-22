@@ -259,6 +259,19 @@ app.whenReady().then(() => {
     return host.direct(options);
   });
   handle("stop", stop);
+  // Measures the host's answer time, unless nobody can see the result.
+  handle("pulse", (force) => {
+    if (force !== true && (!win.isVisible() || win.isMinimized())) return false;
+    if (!host) client?.ping();
+    return true;
+  });
+  require("./probe").install(handle, { port: () => host?.port });
+  require("./report").install(handle, {
+    app,
+    win,
+    room: () => host,
+    titles: () => db.list().map((r) => r.title),
+  });
   handle("start", async (options) => {
     stop();
     if (archiving) throw Error("Finish the backup operation first");
@@ -288,10 +301,11 @@ app.whenReady().then(() => {
       route,
       options.name,
       emit,
-      () => emit({ type: "closed" }),
+      (reason) => emit({ type: "closed", reason }),
       host?.owner,
       storage.identity(app.getPath("userData"), route),
       options.invite ? options.password : undefined,
+      (ms) => emit({ type: "latency", ms }),
     );
     client = c;
     return host
