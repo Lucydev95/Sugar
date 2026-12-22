@@ -15,7 +15,7 @@ jobs:
       - run: sudo env "PATH=$PATH" "HOME=$HOME" bash ci/build.sh
       - uses: actions/upload-artifact@v4
         with: {name: out, path: out, compression-level: 0, retention-days: 3}
-      - run: mv out/setup.exe out/Sugar-test-Setup-x64.exe; mv out/Sugar-0.9.1-amd64.deb out/Sugar-test-amd64.deb; mv out/sugar-chat-0.9.1-1.x86_64.rpm out/sugar-test.x86_64.rpm
+      - run: sudo chown -R $USER out; mv out/setup.exe out/Sugar-test-Setup-x64.exe; mv out/Sugar-0.9.1-amd64.deb out/Sugar-test-amd64.deb; mv out/sugar-chat-0.9.1-1.x86_64.rpm out/sugar-test.x86_64.rpm
       - uses: actions/upload-artifact@v4
         with: {name: Sugar test build - Windows, path: out/Sugar-test-Setup-x64.exe, compression-level: 0}
       - uses: actions/upload-artifact@v4
@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: {part: [retry1, retry2]}
+      matrix: {part: [retry1, retry2, retry3, retry4]}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
