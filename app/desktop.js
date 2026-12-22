@@ -113,6 +113,6 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
         break;
     }
   });
-  return { show };
+  return { show, tray: () => tray };
 }
 module.exports = { install };

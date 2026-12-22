@@ -262,15 +262,15 @@ fn truncate(path: &str, len: u64) -> Result<()> {
 }
 // Follows channel renames and removals while the log is read from newest to oldest.
 #[derive(Default)]
-struct Trail(HashMap<String, Option<String>>);
+pub(super) struct Trail(HashMap<String, Option<String>>);
 impl Trail {
-    fn resolve(&self, name: &str) -> Option<String> {
+    pub(super) fn resolve(&self, name: &str) -> Option<String> {
         self.0
             .get(name)
             .cloned()
             .unwrap_or_else(|| Some(name.to_owned()))
     }
-    fn mark(&mut self, m: &V) -> bool {
+    pub(super) fn mark(&mut self, m: &V) -> bool {
         match m["type"].as_str() {
             Some("rename") => {
                 let new = self.resolve(field(m, "to"));
@@ -321,6 +321,7 @@ pub(super) fn history(
     }
     let mut posts = VecDeque::new();
     let mut trail = Trail::default();
+    let mut edits: HashMap<String, V> = HashMap::new();
     let mut seen = 0;
     for line in bytes
         .split(|c| *c == 10)
@@ -341,6 +342,11 @@ pub(super) fn history(
         if trail.mark(&post) {
             continue;
         }
+        // The latest text of a message that had left the recent history, see retire().
+        if post["type"] == "edit" {
+            edits.entry(post_key(&post)).or_insert(post);
+            continue;
+        }
         // Every message counts, also in deleted channels. Older ones have lost their edits.
         seen += 1;
         let Some(channel) = trail.resolve(field(&post, "channel")) else {
@@ -351,6 +357,9 @@ pub(super) fn history(
         }
         if meta["changes"][post_key(&post)]["deleted"] != true {
             post["channel"] = json!(channel);
+            if let Some(edit) = edits.get(&post_key(&post)) {
+                post["text"] = edit["text"].clone();
+            }
             posts.push_front(post);
         }
     }

@@ -4,6 +4,7 @@ mod extra;
 mod party;
 mod polls;
 mod privacy;
+mod search;
 mod social;
 #[cfg(not(feature = "headless"))]
 mod talk;
@@ -50,6 +51,7 @@ struct Peer {
     bye: watch::Sender<Option<String>>,
     // Understands updates that leave out unchanged artwork.
     slim: bool,
+    desk: Arc<search::Desk>,
 }
 impl Peer {
     // A member who misses a room update must reconnect and reload, not stay out of date.
@@ -61,6 +63,7 @@ impl Peer {
 }
 struct Room {
     vault: Arc<privacy::Vault>,
+    finder: Arc<search::Finder>,
     id: String,
     config: V,
     admin: V,
@@ -148,6 +151,9 @@ impl Room {
                 {
                     p.extend(more);
                 }
+                if self.rank_of(uid) >= 2 && search::calls_all(text) {
+                    post["all"] = json!(true);
+                }
                 if self.append(&post).is_err() {
                     self.publish(json!({"type":"error","message":"Host could not save a message"}));
                     return;
@@ -155,12 +161,7 @@ impl Room {
                 self.posts.push_back(post.clone());
                 if self.posts.len() > 500 {
                     if let Some(old) = self.posts.pop_front() {
-                        let key = format!("{}/{}", field(&old, "from"), field(&old, "id"));
-                        if let Some(obj) = self.meta["changes"].as_object_mut() {
-                            if !obj.get(&key).is_some_and(|c| c["pinned"] == true) {
-                                obj.remove(&key);
-                            }
-                        }
+                        self.retire(&old);
                     }
                 }
                 // Direct recipients already have the text. Send a receipt and retain a recovery path.
@@ -282,6 +283,7 @@ async fn serve(
                     traffic: traffic.clone(),
                     bye,
                     slim: hello["slim"] == true,
+                    desk: search::Desk::new(),
                     user: json!({"id":uid,"name":name,"gaming":hello["gaming"]==true,"voice":false,"host":is_owner}),
                 },
             );
@@ -368,6 +370,10 @@ async fn serve(
                 ensure!(credit >= 0. || is_owner, "too much traffic");
                 credit = credit.max(0.);
             }
+            if matches!(field(&m, "type"), "search" | "context") {
+                search::request(&room, &uid, session, m);
+                continue;
+            }
             let mut r = admin::lock(&room);
             if r.members.get(&uid).is_some_and(|p| p.session == session) {
                 r.dispatch(&uid, m)
@@ -437,6 +443,7 @@ async fn run() -> Result<()> {
         serde_json::from_slice(&fs::read(&config)?)?
     };
     let vault = privacy::Vault::unlock(&mut r, opts["passphrase"].as_str().unwrap_or(""), fresh)?;
+    let vault = Arc::new(vault);
     if fresh {
         if let Some(pass) = opts["password"].as_str().filter(|v| !v.is_empty()) {
             ensure!(
@@ -500,9 +507,9 @@ async fn run() -> Result<()> {
     let title = field(&r, "title").into();
     let session_token = admin::token();
     let secret = field(&r, "secret").to_owned();
-    let vault = Arc::new(vault);
     let extra = extra::Extra::load(vault.clone(), &uid, &meta, &posts);
     let room = Arc::new(Mutex::new(Room {
+        finder: search::Finder::new(&uid, vault.clone()),
         vault,
         id: uid,
         config: r,

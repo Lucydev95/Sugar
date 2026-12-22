@@ -51,7 +51,7 @@ pub(super) fn plain(text: &str, max: usize) -> bool {
 }
 impl Room {
     pub(super) fn features(&self) -> Vec<&str> {
-        let mut list = vec!["polls", "events"];
+        let mut list = vec!["search", "polls", "events"];
         if self.extra.notes.ready() {
             list.push("voice-notes");
         }

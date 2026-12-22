@@ -1,1 +1,337 @@
-/* History search, bookmarks and notification settings */
+/* Mentions */
+.mention {
+  padding: 0 4px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--aqua) 13%, transparent);
+  color: color-mix(in srgb, var(--aqua) 70%, white);
+  font-weight: 650;
+}
+.mention.toMe {
+  background: color-mix(in srgb, var(--aqua) 30%, transparent);
+  color: white;
+}
+#compose {
+  position: relative;
+}
+#mentionList {
+  position: absolute;
+  z-index: 8;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 8px);
+  max-width: 440px;
+  max-height: 290px;
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 12px 34px #0007;
+}
+.suggestion {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.suggestion .avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 12px;
+}
+.suggestion b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.suggestion small {
+  margin-left: auto;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.suggestion[aria-selected="true"] {
+  background: var(--tint);
+  box-shadow: inset 2px 0 var(--aqua);
+}
+
+/* Muted channels */
+#channels .quiet {
+  opacity: 0.55;
+}
+#channels .quiet:hover,
+#channels .quiet:focus-visible,
+#channels .quiet.selected {
+  opacity: 1;
+}
+#channels .muteMark {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+}
+#channels .draftLabel ~ .muteMark {
+  margin-left: 0;
+}
+#notifications {
+  padding: 9px;
+}
+
+/* Alerts inside Sugar */
+#alerts {
+  position: fixed;
+  inset: 80px 16px auto auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  width: min(350px, 90vw);
+  overflow: visible;
+  background: none;
+}
+.alertCard {
+  position: relative;
+  margin-bottom: 9px;
+  border: 1px solid color-mix(in srgb, var(--aqua) 45%, var(--line));
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 12px 34px #0008;
+  animation: alertIn 0.2s ease-out;
+}
+#alerts .alertOpen {
+  display: grid;
+  justify-content: stretch;
+  gap: 4px;
+  width: 100%;
+  margin: 0;
+  padding: 13px 44px 13px 16px;
+  border-radius: 14px;
+  background: none;
+  color: #eff8ff;
+  text-align: left;
+}
+.alertOpen b,
+.alertOpen span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.alertOpen span {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 500;
+}
+#alerts .alertCard > button:last-child {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: auto;
+  margin: 0;
+  padding: 7px;
+  background: none;
+}
+#alerts .alertCard > button:last-child img {
+  width: 14px;
+  height: 14px;
+}
+#alerts button:hover {
+  background: var(--tint);
+}
+#alerts button:focus-visible {
+  outline: 2px solid var(--aqua);
+}
+@keyframes alertIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .alertCard {
+    animation: none;
+  }
+}
+
+/* Notification settings */
+.notifyPage {
+  display: grid;
+  gap: 12px;
+}
+.notifyPage h4 {
+  margin: 12px 0 0;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 15px;
+  color: var(--aqua);
+}
+.notifyPage h4:first-child {
+  margin-top: 0;
+}
+.notifyPage label,
+.notifyPage .switches {
+  margin: 0;
+}
+.notifyPage .switches {
+  display: grid;
+  gap: 12px;
+}
+.notifyPage .switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.notifyPage select {
+  width: 100%;
+}
+.notifyPage small {
+  color: var(--muted);
+}
+.notifyHint {
+  margin: 0;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--tint);
+}
+.muteRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.muteRow span {
+  flex: 1;
+}
+.notifyPage#content button {
+  margin: 0;
+}
+.notifyPage#content .muteRow button {
+  flex: 1;
+  width: auto;
+  padding: 10px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.notifyPage#content #unmute {
+  flex: none;
+  padding-inline: 18px;
+}
+.notifyPage#content .notifyChannel {
+  justify-content: space-between;
+}
+
+/* Search */
+.inboxFilters button {
+  white-space: nowrap;
+}
+.wide #content .inboxFilters button {
+  width: auto;
+}
+.searchFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.searchFields select,
+.searchFields input[type="date"] {
+  margin: 0;
+  padding: 8px 9px;
+  font-size: 13px;
+  width: auto;
+}
+.searchFields select {
+  flex: 1;
+  min-width: 105px;
+}
+.searchFields input[type="date"] {
+  width: 122px;
+}
+.searchFields label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+}
+#inboxState {
+  display: block;
+  min-height: 18px;
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+.wide #content #inboxState button {
+  display: inline;
+  width: auto;
+  padding: 3px 10px;
+}
+mark {
+  padding: 0 2px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--aqua) 38%, transparent);
+  color: white;
+}
+#contextPosts {
+  max-height: 58vh;
+  margin: 10px 0;
+  overflow: auto;
+}
+#contextPosts:focus-visible {
+  outline: 1px solid var(--line);
+}
+#contextPosts article {
+  padding-inline: 12px;
+}
+#contextPosts .messageTools {
+  top: 0;
+}
+.contextTarget {
+  background: color-mix(in srgb, var(--aqua) 13%, transparent);
+  box-shadow: inset 3px 0 var(--aqua);
+}
+.contextFoot {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* Bookmarks */
+.bookmarkTool.on {
+  background: var(--tint);
+}
+#bookmarkList {
+  display: grid;
+  gap: 9px;
+  max-height: 58vh;
+  margin-top: 12px;
+  overflow: auto;
+}
+#bookmarkQuery {
+  width: 100%;
+  margin-bottom: 8px;
+}
+.bookmark {
+  display: grid;
+  gap: 7px;
+  padding: 13px;
+  border-radius: 12px;
+  background: var(--tint);
+  overflow-wrap: anywhere;
+}
+.bookmark small {
+  color: var(--aqua);
+}
+.bookmarkFoot {
+  display: flex;
+  gap: 8px;
+}
+.bookmarkFoot input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 8px 11px;
+  font-size: 13px;
+}
+.wide #content .bookmarkFoot button {
+  width: auto;
+  white-space: nowrap;
+}
