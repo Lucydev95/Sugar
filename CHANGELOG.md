@@ -1,5 +1,11 @@
 # Changelog
 
+## Next version
+
+| Area | What is new | Main files | Pull request |
+| --- | --- | --- | --- |
+| Support Sugar | Optional donation button at the bottom of Settings. It unlocks nothing and is hidden while no link is set | `app/support.js`, `app/settings.js` | [#14](https://github.com/Lucydev95/Sugar/pull/14) |
+
 ## 1.0.0
 
 Everything that changed since 0.9.1. The first part is for people who use Sugar, the second for anyone who works on the code. [Compare the code](https://github.com/Lucydev95/Sugar/compare/v0.9.1...v1.0.0).
