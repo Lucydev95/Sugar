@@ -261,7 +261,7 @@ async fn serve(
         id()
     };
     let persistent = identity.len() == 64 && identity.bytes().all(|c| c.is_ascii_hexdigit());
-    let (valid, auth, attempts, is_owner) = {
+    let (valid, auth, attempts, is_owner, helps) = {
         let r = admin::lock(&room);
         // Someone who stands in keeps their own role. The owner is known by their identity.
         let is_owner = if r.handover.acting {
@@ -274,13 +274,15 @@ async fn serve(
             r.config["auth"].clone(),
             r.attempts.clone(),
             is_owner,
+            // A stand-in holds the whole server already.
+            persistent && r.helps(&uid),
         )
     };
     ensure!(
         valid && !name.is_empty() && name.chars().count() <= 32,
         "invalid invite"
     );
-    if !auth.is_null() && !is_owner && !is_host {
+    if !auth.is_null() && !is_owner && !is_host && !helps {
         let pass = hello["password"].as_str().unwrap_or("").to_string();
         // Wait for a turn, but answer before the client's 12 second limit.
         let permit = timeout(Duration::from_secs(8), attempts.acquire_owned()).await??;
@@ -340,7 +342,9 @@ async fn serve(
             r.tell(&uid, r.parties.summary());
             r.extra_welcome(&uid);
             r.hand_welcome(&uid);
-            r.hand_status();
+            if !r.hidden(&uid) {
+                r.hand_status();
+            }
             r.show(&uid, r.hidden(&uid));
             Ok((session, r.stats.total.clone()))
         }

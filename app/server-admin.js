@@ -269,7 +269,8 @@ const serverAdmin = (() => {
       ["invites", "Invites", inviteTab],
       ["activity", "Activity", activityTab],
       owner && ["look", "Look", lookTab],
-      host && ["backups", "Backups", backupTab],
+      owner && hostHas("handover") && ["handover", "Handover", handover.tab],
+      host && !handover.acting() && ["backups", "Backups", backupTab],
     ].filter(Boolean)) {
       const panel = el("div", null, "options adminPanel");
       panel.id = "admin-" + id;
@@ -987,6 +988,16 @@ const serverAdmin = (() => {
         return (
           who + " revoked the invite link" + (named || " with no name") + "."
         );
+      case "handover.add":
+        return who + " asked " + name + " to be a stand-in host.";
+      case "handover.accept":
+        return name + " is now a stand-in host.";
+      case "handover.decline":
+        return name + " does not want to be a stand-in host.";
+      case "handover.remove":
+        return who + " removed " + name + " as a stand-in host.";
+      case "handover.first":
+        return who + " made " + name + " the first stand-in host.";
       case "links.reset":
         return who + " reset all invite links.";
       case "message.delete":

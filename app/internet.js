@@ -136,7 +136,13 @@ function internet() {
         peer,
         local.slice(0, local.lastIndexOf("/") + 1) +
           (seconds || typeof options === "object"
-            ? await host.ticket({ seconds, uses, label, kind: "internet", lasting })
+            ? await host.ticket({
+                seconds,
+                uses,
+                label,
+                kind: "internet",
+                lasting,
+              })
             : host.sessionToken),
       );
     },

@@ -145,12 +145,14 @@ impl Room {
         }
         self.leave_party(uid, false);
         self.roster();
+        self.hand_status();
     }
     fn appear(&mut self, uid: &str, state: &str) {
         if let Some(p) = self.members.get_mut(uid) {
             p.user["presence"] = json!(state);
             p.presence.appeared = Some(Instant::now());
             self.roster();
+            self.hand_status();
         }
     }
     pub(super) fn activity(&mut self, uid: &str, m: &V) {

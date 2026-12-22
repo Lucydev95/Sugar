@@ -168,6 +168,9 @@ impl Room {
     pub(super) fn owns(&self, uid: &str) -> bool {
         self.plan()["owner"] == uid
     }
+    pub(super) fn helps(&self, uid: &str) -> bool {
+        helpers(&self.admin).any(|h| h["id"] == uid && h["ready"] == true)
+    }
     pub(super) fn is_hosting(&self, uid: &str) -> bool {
         self.handover.hosting == uid
     }
@@ -184,8 +187,7 @@ impl Room {
     fn trusted(&self, uid: &str) -> bool {
         !self.is_hosting(uid)
             && in_use(&self.admin)
-            && ((self.handover.acting && self.owns(uid))
-                || helpers(&self.admin).any(|h| h["id"] == uid && h["ready"] == true))
+            && ((self.handover.acting && self.owns(uid)) || self.helps(uid))
     }
     pub(super) fn hand_host(&mut self, uid: &str, name: &str) {
         self.handover.hosting = uid.into();
@@ -209,7 +211,7 @@ impl Room {
             out["capable"] = json!(self
                 .members
                 .iter()
-                .filter(|(_, p)| p.handover)
+                .filter(|(_, p)| p.handover && !p.hidden())
                 .map(|(k, _)| k)
                 .collect::<Vec<_>>());
         }
@@ -239,17 +241,19 @@ impl Room {
         }
         if owner || self.is_hosting(uid) {
             let now = self.mark();
+            // Nobody learns from this that someone invisible is here.
+            let seen = |id: &str| self.members.get(id).is_some_and(|p| !p.hidden());
             let list = helpers(&self.admin).map(|h| {
                 let id = field(h, "id");
-                json!({"id":id,"name":self.name_of(id),"ready":h["ready"],"online":self.members.contains_key(id),
-                    "copied":self.handover.synced.contains_key(id),
-                    "current":self.handover.synced.get(id) == Some(&now)})
+                json!({"id":id,"name":self.name_of(id),"ready":h["ready"],"online":seen(id),
+                    "copied":seen(id) && self.handover.synced.contains_key(id),
+                    "current":seen(id) && self.handover.synced.get(id) == Some(&now)})
             });
             out["helpers"] = list.collect();
             if self.handover.acting {
                 let id = field(h, "owner");
-                out["away"] = json!({"id":id,"name":h["ownerName"],"online":self.members.contains_key(id),
-                    "copied":self.handover.synced.contains_key(id)});
+                out["away"] = json!({"id":id,"name":h["ownerName"],"online":seen(id),
+                    "copied":seen(id) && self.handover.synced.contains_key(id)});
             }
         }
         out
@@ -272,7 +276,7 @@ impl Room {
             }
         }
     }
-    pub(super) fn hand_left(&mut self, uid: &str) {
+    pub(super) fn hand_left(&mut self, uid: &str, hidden: bool) {
         let h = &mut self.handover;
         h.copies.remove(uid);
         h.asked.remove(uid);
@@ -281,7 +285,9 @@ impl Room {
         if h.moving.as_ref().is_some_and(|m| m.to == uid) {
             self.hand_cancel("Their Sugar disconnected before the server could move");
         }
-        self.hand_status();
+        if !hidden {
+            self.hand_status();
+        }
     }
     // While the last changes are copied, only things that are sent along may still happen.
     pub(super) fn hand_blocks(&self, kind: &str) -> bool {
@@ -358,7 +364,10 @@ impl Room {
         let found = helpers(&self.admin).any(|h| h["id"] == uid);
         let op = field(m, "op");
         if matches!(op, "add" | "remove" | "first" | "give" | "take") {
-            ensure!(owner, "Only the owner can do that");
+            ensure!(
+                owner || (op == "give" && self.is_hosting(uid)),
+                "Only the owner can do that"
+            );
         }
         // A changed list would not reach the next host.
         ensure!(
@@ -621,7 +630,9 @@ pub(super) fn request(room: &Arc<Mutex<Room>>, uid: &str, session: u64, m: V) {
                     });
                     r.handover.copies.insert(uid.clone(), rest);
                     r.handover.synced.insert(uid.clone(), mark);
-                    r.hand_status();
+                    if !r.hidden(&uid) {
+                        r.hand_status();
+                    }
                 }
                 Ok(())
             }

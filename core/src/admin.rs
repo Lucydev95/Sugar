@@ -928,7 +928,7 @@ impl Room {
         let hidden = self.hidden(uid);
         self.members.remove(uid);
         self.leave_party(uid, true);
-        self.hand_left(uid);
+        self.hand_left(uid, hidden);
         if self.admin["known"].get(uid).is_some() && !self.handover.gone {
             let mut next = self.admin.clone();
             next["known"][uid]["last"] = json!(now());
@@ -1036,8 +1036,8 @@ impl Room {
                     let _ = p.bye.send(Some(bye.to_string()));
                     self.leave_party(key, false);
                     self.show(key, p.hidden());
+                    self.hand_left(key, p.hidden());
                 }
-                self.hand_left(key);
                 if helped {
                     self.hand_publish();
                 }

@@ -117,8 +117,7 @@ function computer(name) {
     }
     if (!options.invite) {
       pc.host =
-        known?.host ??
-        (await db.host({ port: 0, ...options, handover: true }));
+        known?.host ?? (await db.host({ port: 0, ...options, handover: true }));
       hand.hosted(pc.host, known || {});
     }
     const room = pc.host;
@@ -220,15 +219,19 @@ const current = (pc, who) =>
 const { pack } = require("./app/internet");
 const linkOf = (pc) => {
   const [, , , pin] = pc.host.invite("-").split("/");
-  return pc.hand
-    .front()
-    .then((peer) => async (options = {}) =>
-      pack(
-        peer,
-        `sugar://-:0/${pin}/` +
-          (await pc.host.ticket({ kind: "internet", lasting: true, ...options })),
-      ),
-    );
+  return pc.hand.front().then(
+    (peer) =>
+      async (options = {}) =>
+        pack(
+          peer,
+          `sugar://-:0/${pin}/` +
+            (await pc.host.ticket({
+              kind: "internet",
+              lasting: true,
+              ...options,
+            })),
+        ),
+  );
 };
 async function party(...names) {
   const [owner, ...rest] = names.map(computer);
@@ -397,8 +400,9 @@ const parts = {
     assert.deepEqual(hosts(), ["Ben"]);
     d.say("two");
     await c.sees("one", "two");
-    await until("next copy", () =>
-      b.state.helpers.find((h) => h.id === c.me)?.current,
+    await until(
+      "next copy",
+      () => b.state.helpers.find((h) => h.id === c.me)?.current,
     );
     // And the second one after that.
     b.crash();
@@ -442,7 +446,10 @@ const parts = {
     for (const p of [a, b, c, d])
       await p.sees("together", "old side", "old side too", "new side");
     const times = b.posts.map((p) => p.time);
-    assert.deepEqual(times, [...times].sort((x, y) => x - y));
+    assert.deepEqual(
+      times,
+      [...times].sort((x, y) => x - y),
+    );
     assert.equal(new Set(b.posts.map((p) => p.id)).size, b.posts.length);
     await finish(a, b, c, d);
   },
@@ -470,7 +477,11 @@ const parts = {
     await sleep(quick * 3);
     assert.deepEqual(hosts(), []);
     // The stand-in may still open it by hand, and gives it back.
-    assert.deepEqual(b.hand.list()[0], { id: a.id, title: "Den", owner: "Ann" });
+    assert.deepEqual(b.hand.list()[0], {
+      id: a.id,
+      title: "Den",
+      owner: "Ann",
+    });
     assert.deepEqual(await b.hand.open(a.id), { nobody: true });
     await b.start({ ...(await b.hand.open(a.id, true)), follow: true });
     b.say("opened by hand");
