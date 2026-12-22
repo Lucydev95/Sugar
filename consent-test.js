@@ -25,7 +25,7 @@ const electron = {
     commandLine: { hasSwitch: () => true, appendSwitch() {} },
     on() {},
     getPath: () => ".",
-    whenReady: () => ({ then: (f) => f() }),
+    whenReady: () => ({ then: (f) => (f(), Promise.resolve()) }),
   },
   ipcMain: { handle: (name, fn) => (handlers[name] = fn), on() {} },
   BrowserWindow,
@@ -65,29 +65,31 @@ function gamingFor(platform) {
       process: { platform, env: wayland },
       __dirname: ".",
       require: (x) =>
-        x === "./desktop"
-          ? { install: () => ({ show() {} }) }
-          : x === "./backups"
-            ? { backups: () => ({ start() {} }) }
-            : x === "electron"
-              ? electron
-              : x === "./internet"
-                ? require("./app/internet")
-                : x === "./room"
-                  ? { rooms: () => ({}) }
-                  : x === "./gaming-main"
-                    ? gamingFor(platform)
-                    : x === "./platform"
-                      ? { install() {} }
-                      : x === "./encoder"
-                        ? require("./app/encoder")
-                        : x === "./media-route"
-                          ? require("./app/media-route")
-                          : x === "./storage"
-                            ? require("./app/storage")
-                            : ["./probe", "./report"].includes(x)
-                              ? { install() {} }
-                              : require(x),
+        x === "./lifecycle"
+          ? { create: () => new Proxy({}, { get: () => () => {} }) }
+          : x === "./desktop"
+            ? { install: () => ({ show() {} }) }
+            : x === "./backups"
+              ? { backups: () => ({ start() {} }) }
+              : x === "electron"
+                ? electron
+                : x === "./internet"
+                  ? require("./app/internet")
+                  : x === "./room"
+                    ? { rooms: () => ({}) }
+                    : x === "./gaming-main"
+                      ? gamingFor(platform)
+                      : x === "./platform"
+                        ? { install() {} }
+                        : x === "./encoder"
+                          ? require("./app/encoder")
+                          : x === "./media-route"
+                            ? require("./app/media-route")
+                            : x === "./storage"
+                              ? require("./app/storage")
+                              : ["./probe", "./report"].includes(x)
+                                ? { install() {} }
+                                : require(x),
     });
     for (const id of ["window:42", "screen:1"])
       for (const system of [false, true]) {

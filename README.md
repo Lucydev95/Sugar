@@ -43,6 +43,26 @@ Open **Settings → Voice & audio**. All voice processing runs on your computer.
 - **Spatial voice** spreads people from left to right. Best with headphones.
 - **Music channels**: turn on **Music quality (stereo)** when creating a voice channel, or later in Server settings. Mics are sent in stereo at up to 256 kbps per listener, without echo cancellation, noise removal, gate or effects. If loud passages cut out, lower your mic gain or raise the loud voice cutoff. The host and everyone in the channel need an updated Sugar for stereo.
 
+## Reliability and performance (next release)
+
+### If something crashes
+
+Sugar brings its window back and returns you to your room with unsent channel messages in place. Your microphone, camera and screen share stay off until you turn them on. If you host, your friends stay connected while your window restarts. If the room server itself stops, Sugar restarts it and friends reconnect. Internet invites nobody has used yet stop working then, so copy a new one. After repeated crashes Sugar stops retrying and tells you.
+
+If the whole app or computer goes down, Sugar offers to reopen the room next time. An invite is saved only when your system can encrypt it. Otherwise Sugar shows the room name and you paste the invite again. Leaving the room removes it.
+
+The last 20 crashes are listed in `crash-log.json` in Sugar's data folder, without room names, invites or messages. Nothing is sent anywhere.
+
+### Start with your computer
+
+Turn on **Settings → Startup → Start Sugar when I sign in**. It is off by default. **Start in the tray** keeps the window hidden. Without a tray, Sugar starts minimized. Open Sugar again to show it.
+
+### Connection help
+
+- **Bars beside each name** show how good your connection to that person is. Point at them for the delay. A small ring means the connection goes through the host.
+- **Check my connection** finds out what works and what to do about the rest. Find it in **Settings → Network & updates** or in **Stats**. It contacts github.com, two STUN servers (Google and Cloudflare), the Iroh relays and your TURN relay if you set one, and only when you press the button.
+- **Diagnostic report** shows technical details you can read, save or copy. Names, addresses, invites and messages are left out, and Sugar never sends it anywhere.
+
 ## Window and tray controls in 0.9.1
 
 Drag the welcome artwork or an empty part of the room header to move Sugar. The top-right buttons minimize to tray, maximize or restore, and close to tray. X and minimize keep your room, microphone, camera and screen share running. Stop sharing or mute first if you want privacy.
@@ -56,7 +76,7 @@ Open **Inbox** in the sidebar or press **Ctrl+K**. Search messages, names and #c
 
 - **Mentions** use display names. Right-click a member and choose **Mention in #channel** or type @ followed by their name. People sharing a display name can see the same mention. This highlights messages inside Sugar without sending OS notifications.
 - **Unread** tracks new posts in other text channels during this connection. An @ badge indicates a mention. Opening a channel takes you to the first unread post and marks the channel read. Choosing an inbox result jumps directly to that post. **Mark all read** clears all channel counts.
-- **Drafts** keep unsent text while switching channels. Reply targets clear when switching. Disconnecting or reconnecting clears drafts and unread state. No drafts are written to chat history.
+- **Drafts** keep unsent text while switching channels. Reply targets clear when switching. Disconnecting or reconnecting clears drafts and unread state. After a crash, Sugar restores your drafts. No drafts are written to chat history.
 
 ## Voice changes in 0.8.2
 
@@ -112,6 +132,10 @@ Sugar checks at launch and every six hours. It chooses the correct Windows x64, 
 - **Linux** installs while Sugar is open and then restarts it. Automatic installation waits until you leave the room and the window is visible. Approve the system prompt, which needs pkexec and DNF or APT. To update sooner, choose **Install and restart** in **Network & updates**. Choose **Download only** to install the package yourself.
 
 A failed or cancelled installation leaves the current version available for a later retry.
+
+**If an update fails.** Sugar tests a new version with an empty profile before it replaces the old one. If the test fails, you keep or get back the version you had. On Linux your system asks for approval again. If a new version fails to start twice, Sugar offers to go back. Your chats and settings stay on this computer. A version that failed is not installed automatically again, but you can still choose it under **Check for updates**. Sugar keeps the installer of your current version for this and removes older ones. If Windows setup is interrupted, the old version is restored at your next sign-in.
+
+This protection covers updates started from a version that has it. Updating from 0.9.1 is only partly protected on Windows and not on Linux.
 
 These installers are unsigned. The checks depend on GitHub and repository security. They do not independently authenticate an author or protect against a compromised publisher. Only install releases you trust.
 

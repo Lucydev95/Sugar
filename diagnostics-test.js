@@ -170,7 +170,12 @@ const never = new AbortController().signal;
       { time: 1e99, kind: {}, code: "Nova", version: "Nova" },
       "Nova",
     ],
-    update: { from: "0.9.1", to: "Nova", attempts: 2, file: "/home/nova/u" },
+    update: {
+      current: { v: "0.9.0", name: "Nova" },
+      update: { from: "0.9.1", to: { v: "Nova" }, starts: 2, installs: "Nova" },
+      bad: ["0.8.8", "/home/nova/u"],
+      notice: { kind: "Nova" },
+    },
   });
   assert.doesNotMatch(text, /nova|secret|hideout|lounge|deviceid|F8|proto/i);
   for (const part of [
@@ -185,7 +190,9 @@ const never = new AbortController().signal;
     "noise: yes",
     "2026-12-21 10:11 UTC · render-process-gone · oom · code 5 · 1.0.0",
     "From: 0.9.1",
-    "Attempts: 2",
+    "Last updated to: 0.9.0",
+    "Starts tried: 2",
+    "Did not work: 0.8.8\n",
   ])
     assert(text.includes(part), part + " is missing from\n" + text);
   for (const odd of [{}, { room: 5, check: 7, settings: [] }])
@@ -197,6 +204,49 @@ const never = new AbortController().signal;
     fs.writeFileSync(file, bad);
     assert.match(report.crashLines(report.readJSON(file))[0], /could not/);
   }
+  // The files as crash recovery and the updater really write them.
+  const guard = require("./app/update-guard");
+  const next = {
+    v: "1.0.1",
+    name: "Sugar-1.0.1-amd64.deb",
+    hash: "a".repeat(64),
+    size: 5,
+  };
+  assert.equal(guard.begin(dir, "1.0.0", next).update.installs, 1);
+  const entry = (kind, reason) => ({
+    time: "2026-12-21T10:11:12Z",
+    kind,
+    reason,
+    code: null,
+    version: "1.0.0",
+  });
+  fs.writeFileSync(
+    file,
+    JSON.stringify([
+      entry("main", "ENOENT room.js:120"),
+      entry("main", "closed unexpectedly"),
+      entry("unresponsive", "not responding"),
+      entry("main", "Nova was here"),
+    ]),
+  );
+  const crashes = require("./app/lifecycle").crashLog({ getPath: () => dir });
+  assert.equal(crashes.length, 4);
+  const real = report.build({
+    system,
+    page: {},
+    crashes,
+    update: report.readJSON(path.join(dir, "update-state.json")),
+  }).text;
+  for (const part of [
+    "From: 1.0.0",
+    "To: 1.0.1",
+    "Installations tried: 1",
+    "main · ENOENT room.js:120",
+    "main · closed unexpectedly",
+    "unresponsive · not responding",
+    "main · details left out",
+  ])
+    assert(real.includes(part), part + " is missing from\n" + real);
   fs.rmSync(dir, { recursive: true });
   console.log("Report allowlist passed");
 }

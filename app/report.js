@@ -154,6 +154,31 @@ const hardware = (v) =>
 // Words like "oom" or "render-process-gone". A sentence could quote anything.
 const word = (v) =>
   typeof v === "string" && /^[a-z][a-z0-9_-]{0,31}$/i.test(v) ? v : null;
+// The crash recovery code also writes these phrases, and where an error happened.
+const crashReason = (v) =>
+  word(v) ||
+  (typeof v === "string" &&
+  (["closed unexpectedly", "not responding"].includes(v) ||
+    /^[a-z][a-z0-9_]{0,31} [a-z][a-z-]{0,31}\.js:\d{1,6}$/i.test(v))
+    ? v
+    : null);
+// What update-guard.js keeps: the last working version and an update under way.
+function updateLines(state) {
+  if (state === null) return [["", "None recorded"]];
+  if (!state || typeof state !== "object" || Array.isArray(state))
+    return [["", "Its record could not be read"]];
+  const { update, current, bad } = state,
+    failed = Array.isArray(bad) ? bad.map(release).filter(Boolean) : [];
+  const lines = [
+    ["Last updated to", release(current?.v)],
+    ["From", release(update?.from)],
+    ["To", release(update?.to?.v)],
+    ["Installations tried", count(update?.installs)],
+    ["Starts tried", count(update?.starts)],
+    ["Did not work", failed.slice(-5).join(", ")],
+  ].filter(([, value]) => value);
+  return lines.length ? lines : [["", "None recorded"]];
+}
 function readJSON(file) {
   try {
     const stat = fs.statSync(file);
@@ -178,7 +203,7 @@ function crashLines(log) {
           ? "unknown time"
           : at.toISOString().slice(0, 16).replace("T", " ") + " UTC",
         word(e.kind) || "unknown kind",
-        word(e.reason) || "details left out",
+        crashReason(e.reason) || "details left out",
         Number.isSafeInteger(e.code) ? "code " + e.code : "",
         release(e.version) || "",
       ]
@@ -300,12 +325,8 @@ function build({ system, page, crashes, update }) {
   for (const [k, valid] of Object.entries(settings))
     if (Object.hasOwn(chosen, k)) line(k, valid(chosen[k]));
   section("Last update");
-  if (update && typeof update === "object" && !Array.isArray(update)) {
-    line("From", release(update.from));
-    line("To", release(update.to));
-    line("Attempts", count(update.attempts));
-  } else
-    say(update === null ? "None recorded" : "Its record could not be read");
+  for (const [label, value] of updateLines(update))
+    label ? line(label, value) : say(value);
   section("Recent crashes");
   // Not learned: these words come from a file.
   for (const text of crashLines(crashes)) lines.push("  " + text);
