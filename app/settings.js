@@ -4,7 +4,23 @@ const defaults = {
   baseColor: "#0b2038",
   density: "spacious",
   glass: 29,
-  motion: true,
+  backColor: "",
+  panelColor: "",
+  chatColor: "",
+  textColor: "",
+  mutedColor: "",
+  radius: 100,
+  fontSize: 14,
+  oled: false,
+  reduceMotion: "system",
+  highContrast: false,
+  largerText: false,
+  reduceTransparency: false,
+  focusAlways: false,
+  stateCues: false,
+  wallpaperArea: "room",
+  wallpaperDim: 76,
+  wallpaperBlur: 0,
   gamingMode: false,
   controller: true,
   controllerSwap: false,
@@ -49,6 +65,15 @@ const defaults = {
   performanceMode: false,
   hdrMode: "auto",
   hdrStrength: 50,
+  notifySounds: true,
+  quietDeaf: true,
+  notifyVolume: 60,
+  soundMessage: "drop",
+  soundMention: "bell",
+  soundDm: "glass",
+  soundJoin: "rise",
+  soundLeave: "fall",
+  soundCall: "pulse",
 };
 let prefs = { ...defaults };
 try {
@@ -145,6 +170,7 @@ function applyVoice() {
       !testingMic && !muted && !deaf && (prefs.mode === "Open" || holding);
   }
   for (const p of peers.values()) p.levels();
+  voiceRings.changed();
   label(
     "deafen",
     deaf ? "Undeafen" : "Deafen",
@@ -361,14 +387,25 @@ function settings() {
   const sb = button(tabs, "Screen sharing", () => tab(true), "monitor-up");
   const net = group(c, "options"),
     readRelay = networkSettings(net, d);
+  connectionTools(net);
   const nb = button(tabs, "Network & updates", () => tab("net"), "server");
+  const boot = group(c, "options"),
+    saveStartup = startupFields(boot);
   const look = group(c, "options"),
     appearanceTab = button(tabs, "Appearance", () => tab("look"));
+  const bootTab = button(tabs, "Startup", () => tab("boot"), "monitor");
   appearanceFields(look, d);
+  const alerts = group(c, "options"),
+    alertsTab = button(tabs, "Notifications", () => tab("alerts"), "bell");
+  alertsTab.id = "alertsTab";
   function tab(share) {
     look.hidden = share !== "look";
     appearanceTab.classList.toggle("selected", !look.hidden);
+    alerts.hidden = share !== "alerts";
+    alertsTab.classList.toggle("selected", !alerts.hidden);
     endTests();
+    boot.hidden = share !== "boot";
+    bootTab.classList.toggle("selected", !boot.hidden);
     net.hidden = share !== "net";
     nb.classList.toggle("selected", !net.hidden);
     voice.hidden = !!share;
@@ -522,6 +559,15 @@ function settings() {
   );
   const info = el("small", "", "info");
   info.setAttribute("role", "status");
+  if (me) notificationRules(alerts);
+  else
+    alerts.append(
+      el(
+        "small",
+        "Join a server to choose which of its messages you hear about.",
+      ),
+    );
+  const notifications = notificationFields(alerts, d, info);
   const bar = group(c, "savebar");
   bar.append(info);
   const actions = group(bar, "actions");
@@ -538,9 +584,11 @@ function settings() {
         if (input.type === "range") input.oninput();
       }
     }
+    look.dispatchEvent(new Event("lookreset"));
     endTests();
     $("encoder").dispatchEvent(new Event("change"));
     dependents();
+    notifications.refresh();
     describeDevices();
     info.textContent = "Defaults restored. Save to apply.";
   }).id = "reset";
@@ -810,7 +858,22 @@ function settings() {
       info.textContent = e.message;
       return;
     }
+    try {
+      wallpaper.commit();
+    } catch (e) {
+      tab("look");
+      info.textContent = e.message;
+      return;
+    }
     save.disabled = true;
+    try {
+      await saveStartup();
+    } catch (e) {
+      save.disabled = false;
+      tab("boot");
+      info.textContent = e.message;
+      return;
+    }
     // Wait for a headset switch in progress, then hold off the next one.
     await takeTurn(() => applyAll(nextRelay)).catch(() => {});
   }
@@ -845,6 +908,7 @@ function settings() {
       );
       if (dead || current !== mic) throw Error();
       relay = nextRelay;
+      api.keepRelay(relay).catch(() => {});
       const changedUpdate = ["autoCheck", "autoDownload", "autoInstall"].some(
         (k) => model[k] !== prefs[k],
       );
@@ -859,6 +923,7 @@ function settings() {
       if (next) connectInput(next);
       applyVoice();
       remember();
+      notifications.save();
       previewSoon();
       $("streams").classList.toggle("noStats", !prefs.stats);
       $("modal").close();
@@ -900,7 +965,9 @@ function settings() {
   cleanup = () => {
     dead = true;
     devicesMoved = () => {};
+    wallpaper.revert();
     applyLook(prefs);
+    notifications.stop();
     clearInterval(poll);
     endTests();
     devices.removeEventListener("devicechange", changed);

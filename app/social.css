@@ -195,24 +195,6 @@ article:hover .messageTools,
   vertical-align: middle;
   border-radius: 4px;
 }
-#content .artGrid {
-  max-height: 33vh;
-  overflow: auto;
-  grid-template-columns: repeat(3, 1fr);
-}
-#content .artGrid button {
-  flex-direction: column;
-  overflow: hidden;
-  font-size: 11px;
-  padding: 6px;
-  margin-top: 6px;
-}
-#content .artGrid img {
-  width: 100%;
-  height: 65px;
-  object-fit: contain;
-  filter: none;
-}
 @media (max-width: 1050px) {
   #compose button {
     padding: 6px;
@@ -433,12 +415,6 @@ nav .roomMember {
 .quiet .switch input:before {
   transition: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .switch input,
-  .switch input:before {
-    transition: none;
-  }
-}
 :root.evil {
   --panel: #1c151b;
   --deep: #0f0b0f;
@@ -635,5 +611,7 @@ body:has(#room:not([hidden])) #windowControls { top: 18px }
 .focusGame #room main header { padding-right:112px }
 @media(max-width:1100px) {
   #room aside header span { font-size:0 }
-  #room aside header span::before {content:"";display:block;width:16px;height:16px;background:url(icons/users.svg) center/contain no-repeat}
+  #room aside header span::before {content:"";display:block;width:16px;height:16px;background:url(icons/users.svg) center/contain no-repeat;filter:invert(.85)}
 }
+#content button.primary { background:var(--aqua);color:#05273a }
+#content button.primary:hover { background:color-mix(in srgb,var(--aqua) 80%,white) }

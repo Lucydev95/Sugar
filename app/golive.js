@@ -61,6 +61,7 @@ const gameNames = [
   "Genshin Impact",
   "Geometry Dash",
   "Guild Wars 2",
+  "Hades II",
   "Halo Infinite",
   "Hogwarts Legacy",
   "Hollow Knight: Silksong",
@@ -132,7 +133,7 @@ function goLiveState() {
   const active = !!me && !display;
   $("goLive").hidden = !active;
   if (active && !gameTimer && !cannotDetect) {
-    gameTimer = setInterval(findGames, 10000);
+    gameTimer = setInterval(() => tucked || findGames(), 10000);
     findGames();
   } else if (!active && gameTimer) {
     clearInterval(gameTimer);

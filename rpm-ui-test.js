@@ -34,18 +34,23 @@ const { _electron } = require("playwright"),
         exists(f);
       fs.readFileSync = (f, ...a) =>
         f === "/opt/sugar-chat/resources/app/package.json"
-          ? JSON.stringify({ name: "sugar-chat", version: "0.9.3" })
+          ? JSON.stringify({ name: "sugar-chat", version: "99.0.0" })
           : read(f, ...a);
       fs.accessSync = (f, ...a) =>
         f === "/opt/sugar-chat/electron" ? undefined : access(f, ...a);
       cp.spawn = (cmd, args, ...opts) => {
         if (cmd === "/bin/sh" && args[2] === "sugar-reopen") {
           global.restarted = args.slice(3);
-          const helper = new (process.getBuiltinModule("events").EventEmitter)();
+          const helper = new (process.getBuiltinModule(
+            "events",
+          ).EventEmitter)();
           helper.unref = () => {};
           setTimeout(() => helper.emit("spawn"), 0);
           return helper;
         }
+        // Nothing was really installed, so the new version can't test itself.
+        if (args.includes("--self-test"))
+          return spawn("/bin/echo", ["Sugar self-test passed 99.0.0"], ...opts);
         if (cmd !== "/usr/bin/pkexec") return spawn(cmd, args, ...opts);
         global.commands.push([cmd, ...args]);
         const e = new (process.getBuiltinModule("events").EventEmitter)();
@@ -59,10 +64,10 @@ const { _electron } = require("playwright"),
       global.fetch = async (url) => {
         if (url.endsWith("/releases/latest"))
           return Response.json({
-            tag_name: "v0.9.3",
+            tag_name: "v99.0.0",
             assets: [
-              "Sugar-0.9.3-amd64.deb",
-              "sugar-chat-0.9.3-1.x86_64.rpm",
+              "Sugar-99.0.0-amd64.deb",
+              "sugar-chat-99.0.0-1.x86_64.rpm",
             ].map((name) => ({
               name,
               digest:
@@ -131,8 +136,8 @@ const { _electron } = require("playwright"),
     }));
     const pkg =
       format === "RPM"
-        ? "sugar-chat-0.9.3-1.x86_64.rpm"
-        : "Sugar-0.9.3-amd64.deb";
+        ? "sugar-chat-99.0.0-1.x86_64.rpm"
+        : "Sugar-99.0.0-amd64.deb";
     assert.equal(out.shown, pkg);
     assert.equal(out.requests.length, 2);
     assert(out.requests.every((x) => x.endsWith("/" + pkg)));

@@ -132,8 +132,10 @@ const fs = require("node:fs"),
   await b.locator('article [title="React"]').first().click();
   await click(b, "🔥");
   await a.waitForSelector(".reaction");
-  await b.evaluate(() => {
+  // A shrinking chat follows the newest message, so scroll up after that.
+  await b.evaluate(async () => {
     $("feed").style.maxHeight = "140px";
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
     $("feed").scrollTop = 0;
   });
   await a.locator('article [title="Pin"]').first().click();
@@ -145,10 +147,13 @@ const fs = require("node:fs"),
   await close(b);
   for (const kind of ["emoji", "sticker", "gif"]) {
     await a.click("#library");
+    await click(a, "Manage");
     await a.fill('[placeholder="Short name"]', "custom" + kind);
     await a.selectOption("#content select", kind);
     await a.setInputFiles("#newArt", kind === "gif" ? "app/gifs/gg.gif" : pic);
+    await click(a, "Add to server");
     await b.waitForFunction((k) => !!meta.assets["custom" + k], kind);
+    await close(a);
   }
   await b.click("#library");
   await b.fill("#content input:first-child", "hype");

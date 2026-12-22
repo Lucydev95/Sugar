@@ -27,6 +27,12 @@ dialog {
   backdrop-filter: blur(22px) saturate(125%);
   border-color: var(--line);
 }
+/* Only a smooth gradient lies behind these two, so a blur changes nothing you
+   can see, but it was redone for every frame of a speaking animation. */
+nav,
+aside {
+  backdrop-filter: saturate(125%);
+}
 main {
   background: color-mix(in srgb, var(--panel) var(--solid), transparent);
 }
@@ -131,27 +137,11 @@ article:hover .avatar {
     transform: translateY(5px);
   }
 }
-@keyframes speak {
-  to {
-    box-shadow:
-      0 0 0 3px #54efd4,
-      0 0 16px #32edce80;
-    transform: scale(1.05);
-  }
-}
 dialog[open],
 #room:not([hidden]),
-#posts article:last-child,
+#posts article.fresh,
 .options:not([hidden]) {
   animation: rise 0.17s ease-out;
-}
-.person.speaking {
-  color: #74fbe4;
-  background: #0e544a66;
-}
-.speaking .avatar {
-  box-shadow: 0 0 0 2px #54efd4;
-  animation: speak 0.62s ease-in-out infinite alternate;
 }
 .compact article {
   margin: 9px 0;
@@ -197,24 +187,22 @@ dialog[open],
   backdrop-filter: none;
   background: var(--deep);
 }
-.quiet * {
+/* Paused, not removed, so nothing replays when the window comes back. */
+.tucked *,
+.tucked *::before,
+.tucked *::after {
+  animation-play-state: paused !important;
+}
+.quiet *,
+.quiet *::before,
+.quiet *::after {
   animation: none !important;
   transition: none !important;
 }
 .quiet .avatar {
   transform: none !important;
 }
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation: none !important;
-    transition: none !important;
-  }
-  .avatar {
-    transform: none !important;
-  }
-}
 .person{border-radius:11px}
 #members .person{padding-inline:7px}
-.person.speaking{background:linear-gradient(100deg,#13c7b734,transparent);box-shadow:inset 2px 0 #54efd4}
 #people .person:not(.speaking):after{opacity:.3}
 @media(max-width:1020px){main header{padding-inline:10px}#health,#gaming{font-size:12px;padding-inline:5px;margin:0}#search{width:100px}}

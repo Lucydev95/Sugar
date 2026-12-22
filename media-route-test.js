@@ -152,12 +152,11 @@ async function open(i) {
       await p.evaluate(async (direct) => {
         const peer = [...peers.values()][0],
           stats = await peer.pc.getStats();
-        const pair = [...stats.values()].find(
-          (x) =>
-            x.type === "candidate-pair" &&
-            x.nominated &&
-            x.state === "succeeded",
+        // The pair in use briefly leaves "succeeded" during routine checks.
+        const { selectedCandidatePairId } = [...stats.values()].find(
+          (x) => x.type === "transport",
         );
+        const pair = stats.get(selectedCandidatePairId);
         const remote = stats.get(pair.remoteCandidateId);
         return (
           (direct ? !peer.route : remote.port === peer.route.port) &&

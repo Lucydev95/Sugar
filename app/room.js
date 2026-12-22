@@ -6,6 +6,8 @@ const { X509Certificate } = require("node:crypto");
 const clean = (s, n) => (typeof s === "string" ? s.trim().slice(0, n) : "");
 const pin = (cert) =>
   new X509Certificate(cert).fingerprint256.replaceAll(":", "");
+// Half an emoji, left by cutting a text, would end the connection.
+const whole = (_, v) => (typeof v === "string" ? v.toWellFormed() : v);
 function wire(s, receive, max = 100000) {
   let buffer = "";
   s.setEncoding("utf8");
@@ -32,7 +34,7 @@ function wire(s, receive, max = 100000) {
   return (m) => {
     if (m.type === "media" && s.writableLength > 131072) return;
     if (s.writableLength > 24000000) s.destroy();
-    else s.write(JSON.stringify(m) + "\n");
+    else s.write(JSON.stringify(m, m.type === "media" ? null : whole) + "\n");
   };
 }
 function rooms(root) {
@@ -186,6 +188,7 @@ function rooms(root) {
           };
           ready = {
             id: options.id || created(secret),
+            port,
             close,
             owner,
             addresses,
@@ -204,17 +207,46 @@ function rooms(root) {
   }
   return { host, list };
 }
-function connect(invite, name, receive, closed, owner, identity, password) {
+// Which kind of failure ended a connection. The person sees advice for it.
+function lostReason({ stage, code, slow }) {
+  if (stage === "joined") return "lost";
+  if (stage === "secure") return slow ? "silent" : "refusedInvite";
+  if (stage === "mismatch") return "certificate";
+  if (["ENOTFOUND", "EAI_AGAIN", "EAI_NODATA", "EAI_FAIL"].includes(code))
+    return "address";
+  if (code === "ECONNREFUSED") return "refused";
+  if (["EHOSTUNREACH", "ENETUNREACH", "ENETDOWN"].includes(code))
+    return "unreachable";
+  if (slow || code === "ETIMEDOUT") return "timeout";
+  if (/SSL|TLS|EPROTO/.test(code)) return "notSugar";
+  return "dropped";
+}
+function connect(
+  invite,
+  name,
+  receive,
+  closed,
+  owner,
+  identity,
+  password,
+  presence = "online",
+  latency,
+) {
   const match =
     /^(?:sugar|rally):\/\/([\w.-]+):(\d{1,5})\/([A-F0-9]{64})\/([a-f0-9]{64})$/.exec(
       invite.trim(),
     );
   if (!match || !clean(name, 32)) throw Error("Check your invite and name");
   const [, host, port, fingerprint, secret] = match;
+  const end = { stage: "", code: "", slow: false };
   const s = tls.connect(
     { host, port: Number(port), rejectUnauthorized: false },
     () => {
-      if (pin(s.getPeerCertificate().raw) !== fingerprint) return s.destroy();
+      if (pin(s.getPeerCertificate().raw) !== fingerprint) {
+        end.stage = "mismatch";
+        return s.destroy();
+      }
+      end.stage = "secure";
       send({
         secret,
         name,
@@ -223,24 +255,48 @@ function connect(invite, name, receive, closed, owner, identity, password) {
         password,
         gaming: true,
         slim: true,
+        presence,
+        delta: true,
       });
     },
   );
   // TCP alone can take many minutes to notice that the host is gone.
   let silent = 0,
-    beat;
+    beat,
+    answers = false;
+  // Times of pings without an answer. The host answers them in order.
+  const asked = [];
+  s.on("error", (e) => (end.code ||= e.code || ""));
+  function ping() {
+    // One late answer says enough. Don't queue more behind it.
+    if (asked.length) {
+      const waited = performance.now() - asked[0];
+      if (waited > 4000) latency?.(waited);
+      return;
+    }
+    if (!answers || s.destroyed) return;
+    asked.push(performance.now());
+    send({ type: "ping" });
+  }
   s.on("data", () => (silent = 0));
   const send = wire(
     s,
     (m) => {
-      if (m.type === "pong") return;
+      if (m.type === "pong") {
+        const from = asked.shift();
+        if (from !== undefined) latency?.(performance.now() - from);
+        return;
+      }
       if (m.type === "welcome") {
         s.setTimeout(0);
+        end.stage = "joined";
+        answers = m.ping === true;
         clearInterval(beat);
         // Older hosts do not answer.
         if (m.ping === true)
           beat = setInterval(() => {
             if (++silent > 3) return s.destroy();
+            asked.push(performance.now());
             send({ type: "ping" });
           }, 15000);
       }
@@ -248,12 +304,15 @@ function connect(invite, name, receive, closed, owner, identity, password) {
     },
     24000000,
   );
-  s.setTimeout(12000, () => s.destroy());
+  s.setTimeout(12000, () => {
+    end.slow = true;
+    s.destroy();
+  });
   s.setKeepAlive(true, 15000);
   s.on("close", () => {
     clearInterval(beat);
-    closed();
+    closed(lostReason(end));
   });
-  return { send, close: () => s.destroy() };
+  return { send, ping, close: () => s.destroy() };
 }
-module.exports = { rooms, connect };
+module.exports = { rooms, connect, lostReason };

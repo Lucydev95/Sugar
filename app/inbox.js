@@ -8,16 +8,7 @@ function resetInbox() {
   $("message").value = "";
   $("search").value = "";
 }
-function mentionsMe(m) {
-  if (m.from === me) return false;
-  const name = member(me)?.name || $("nickname").value.trim();
-  if (!name) return false;
-  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return new RegExp(
-    "(^|[^\\p{L}\\p{N}_])@" + escaped + "(?![\\p{L}\\p{N}_])",
-    "iu",
-  ).test(visibleText(m));
-}
+const mentionsMe = (m) => !!mentionKind(m);
 function insertMention(name) {
   const box = $("message");
   const tag =
@@ -39,30 +30,41 @@ function insertMention(name) {
 function updateInbox() {
   const counts = new Map(),
     tags = new Set();
+  let loud = 0;
   for (const m of posts) {
     if (!pendingPosts.has(keyOf(m))) continue;
     counts.set(m.channel, (counts.get(m.channel) || 0) + 1);
+    if (channelMuted(m.channel)) continue;
+    loud++;
     if (mentionsMe(m)) tags.add(m.channel);
   }
-  $("inboxCount").textContent = pendingPosts.size || "";
-  $("inboxCount").hidden = !pendingPosts.size;
+  $("inboxCount").textContent = loud || "";
+  $("inboxCount").hidden = !loud;
   if ($("inboxResults") && $("modal").open) listInbox();
   return { counts, tags };
 }
 // Rows shown so far. New messages redraw the list without shrinking it.
 let inboxLimit = 40;
-function openInbox() {
+function openInbox(start = {}) {
   const root = modal("Server inbox");
+  $("modal").className = "wide";
   const query = el("input");
   query.type = "search";
   query.id = "inboxQuery";
-  query.placeholder = "Search all loaded channels";
+  query.maxLength = 200;
+  query.placeholder = "Search messages, names and #channels";
   query.setAttribute("aria-label", query.placeholder);
   const filters = el("div", null, "inboxFilters");
   const mode = el("select");
   mode.id = "inboxMode";
   mode.setAttribute("aria-label", "Show messages");
-  for (const text of ["All messages", "Unread", "Mentions", "Pinned"])
+  for (const text of [
+    "All messages",
+    "Unread",
+    "Mentions",
+    "Pinned",
+    "Private messages",
+  ])
     mode.add(new Option(text, text));
   const results = el("div");
   results.id = "inboxResults";
@@ -71,70 +73,89 @@ function openInbox() {
     pendingPosts.clear();
     tabs();
   });
-  root.append(query, filters, results);
-  query.oninput = mode.onchange = () => {
+  button(filters, "Bookmarks", openBookmarks, "bookmark").id = "inboxBookmarks";
+  root.append(query, filters);
+  const state = el("small");
+  state.id = "inboxState";
+  state.setAttribute("role", "status");
+  const change = () => {
     inboxLimit = 40;
+    pastPosts.changed();
     listInbox();
   };
+  searchFields(root, change);
+  root.append(state, results);
+  query.oninput = mode.onchange = change;
   inboxLimit = 40;
-  listInbox();
+  restoreSearch(start);
+  change();
   query.focus();
 }
 function listInbox() {
   const limit = inboxLimit;
-  const query = $("inboxQuery").value.trim().toLowerCase();
+  const filter = readSearch();
   const mode = $("inboxMode").value;
   const results = $("inboxResults"),
     focused = results.contains(document.activeElement)
       ? document.activeElement
       : null,
-    top = $("modal").scrollTop;
+    top = $("modal").scrollTop,
+    inner = results.scrollTop;
   results.replaceChildren();
   let total = 0;
-  for (let i = posts.length - 1; i >= 0; i--) {
-    const m = posts[i],
-      key = keyOf(m),
-      fresh = pendingPosts.has(key);
-    if (
-      (mode === "Unread" && !fresh) ||
-      (mode === "Mentions" && !mentionsMe(m)) ||
-      (mode === "Pinned" && !meta.changes[key]?.pinned)
-    )
-      continue;
-    const body = visibleText(m);
-    if (
-      !("#" + m.channel + " " + m.name + " " + body)
-        .toLowerCase()
-        .includes(query)
-    )
-      continue;
-    if (++total > limit) break;
-    const b = button(results, "", () => {
-      $("modal").close();
-      select(m.channel);
-      jump(key);
-    });
+  function row(key, title, body, open) {
+    if (++total > limit) return;
+    const b = button(results, "", open);
     b.className = "inboxResult";
     b.dataset.post = key;
-    b.append(
-      el(
-        "small",
-        (fresh ? "●  " : "") +
-          "#" +
-          m.channel +
-          " · " +
-          m.name +
-          " · " +
-          new Date(m.time).toLocaleString(),
-      ),
-      el("span", body.slice(0, 200)),
-    );
+    b.append(el("small", title), snippet(body, filter.terms));
   }
-  if (!total)
+  if (mode === "Private messages")
+    for (const m of privateMatches(filter))
+      row(
+        "dm/" + m.id + "/" + m.n,
+        "Private · " + m.title + " · " + new Date(m.time).toLocaleString(),
+        m.text,
+        () => directChat(m.id),
+      );
+  else {
+    const open = (m) => () => pastPosts.show(m, saveSearch());
+    const title = (m) =>
+      "#" +
+      m.channel +
+      " · " +
+      m.name +
+      " · " +
+      new Date(m.time).toLocaleString();
+    for (let i = posts.length - 1; i >= 0; i--) {
+      const m = posts[i],
+        key = keyOf(m),
+        fresh = pendingPosts.has(key);
+      if (
+        (mode === "Unread" && !fresh) ||
+        (mode === "Mentions" && !mentionsMe(m)) ||
+        (mode === "Pinned" && !meta.changes[key]?.pinned)
+      )
+        continue;
+      const body = visibleText(m);
+      if (!matchesSearch(m, body, filter)) continue;
+      row(key, (fresh ? "●  " : "") + title(m), body, open(m));
+    }
+    if (mode === "All messages")
+      for (const m of pastPosts.found())
+        row(keyOf(m), title(m), m.text, open(m));
+  }
+  const more = mode === "All messages" && pastPosts.progress(total, limit);
+  if (mode !== "All messages")
+    $("inboxState").textContent =
+      mode === "Private messages"
+        ? "Searched on this device only. Private chats never go to the host."
+        : "From the recent messages loaded here.";
+  if (!total && !more)
     results.append(
       el(
         "p",
-        mode === "Unread" && !query
+        mode === "Unread" && !filter.text
           ? "You’re all caught up."
           : "No matching messages.",
       ),
@@ -154,8 +175,9 @@ function listInbox() {
     (same || $("inboxQuery")).focus({ preventScroll: true });
   }
   $("modal").scrollTop = top;
+  results.scrollTop = inner;
 }
-$("inbox").onclick = openInbox;
+$("inbox").onclick = () => openInbox();
 document.addEventListener("keydown", (e) => {
   if (!me || $("modal").open || !e.ctrlKey || e.key.toLowerCase() !== "k")
     return;

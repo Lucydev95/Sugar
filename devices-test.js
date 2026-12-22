@@ -2,7 +2,9 @@
 const vm = require("node:vm"),
   fs = require("node:fs"),
   assert = require("node:assert/strict");
-const settings = fs.readFileSync("app/settings.js", "utf8");
+const settings = fs
+  .readFileSync("app/settings.js", "utf8")
+  .replaceAll("\r\n", "\n");
 const listed = settings.match(/const audioInputs = [\s\S]*?\n  \);\n/)[0];
 const box = vm.createContext({
   devices: { addEventListener() {} },

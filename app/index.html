@@ -8,7 +8,21 @@
     />
     <title>-Sugar-</title>
     <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="appearance.css" /><link rel="stylesheet" href="social.css"/><link rel="stylesheet" href="streaming.css"/><link rel="stylesheet" href="party.css"/><link rel="stylesheet" href="server-admin.css"/></head>
+  <link rel="stylesheet" href="appearance.css"/>
+  <link rel="stylesheet" href="social.css"/>
+  <link rel="stylesheet" href="streaming.css"/>
+  <link rel="stylesheet" href="party.css"/>
+  <link rel="stylesheet" href="server-admin.css"/>
+  <link rel="stylesheet" href="diagnostics.css"/>
+  <link rel="stylesheet" href="posts-extra.css"/>
+  <link rel="stylesheet" href="find.css"/>
+  <link rel="stylesheet" href="presence.css"/>
+  <link rel="stylesheet" href="emoji.css"/>
+  <link rel="stylesheet" href="layout.css"/>
+  <link rel="stylesheet" href="notify-sounds.css"/>
+  <link rel="stylesheet" href="popout.css"/>
+  <link rel="stylesheet" href="theme.css"/>
+  </head>
   <body>
     <div id="windowControls" role="group" aria-label="Window controls">
       <button id="minWindow" title="Minimize to tray" aria-label="Minimize to tray"></button>
@@ -25,7 +39,7 @@
             data-i="settings"
             title="Settings"
           ></button
-          ><strong><img src="mark.svg" /> -Sugar-</strong>
+          ><strong><img src="mark.svg" alt="" /> -Sugar-</strong>
           <h1>Your crew, your server.</h1>
           <span>Peer-to-peer chat, voice & screen sharing</span>
         </div>
@@ -79,12 +93,13 @@
     </section>
     <div id="room" hidden>
       <nav>
-        <header><img src="mark.svg" />-Sugar-</header>
+        <header><img src="mark.svg" alt="" />-Sugar-</header>
         <div class="pad">
           <div class="serverRow"><img id="crest" hidden/><h2 id="server"></h2><button id="manage" title="Server settings" data-i="sliders-horizontal"></button></div>
           <small id="status"></small>
           <button id="invite" data-i="user-plus">Invite friends</button>
           <button id="inbox" title="Search all channels (Ctrl+K)" data-i="search">Inbox <span hidden id="inboxCount"></span></button>
+          <button id="events" title="Server events" data-i="calendar" hidden>Events <small id="eventsNext"></small></button>
           <h4 class="roomTitle">Text channels<button hidden id="addText" title="Create text channel" aria-label="Create text channel">+</button></h4>
           <div id="channels"></div>
           <h4 class="roomTitle">Voice rooms<button hidden id="addVoice" title="Create voice channel" aria-label="Create voice channel">+</button></h4><select hidden id="zone" aria-label="Voice channel"></select>
@@ -110,7 +125,7 @@
         <header>
           <i data-i="hash"></i><b id="channel"></b>
           <div class="grow"></div>
-          <button id="gaming" data-i="gamepad-2">Gaming</button><button id="health" title="Live performance" data-i="audio-lines">Stats</button><input id="search" type="search" placeholder="Search channel" />
+          <button id="popChat" data-i="external-link" title="Open chat in its own window" aria-label="Open chat in its own window"></button><button id="gaming" data-i="gamepad-2">Gaming</button><button id="health" title="Live performance" data-i="audio-lines">Stats</button><button id="notifications" data-i="bell" title="Notifications" aria-label="Notifications"></button><input id="search" type="search" placeholder="Search channel" aria-label="Search channel" />
         </header>
         <div id="consent" hidden></div><div id="live" hidden></div>
         <div id="streams" hidden></div>
@@ -123,22 +138,24 @@
           <div id="posts"></div>
         </div>
         <div id="replying" hidden></div><form id="compose">
+ <button type="button" id="more" data-i="plus" title="Poll or event" aria-label="Poll or event" aria-haspopup="menu" aria-expanded="false" hidden></button>
  <button type="button" id="attach" data-i="paperclip" title="Share a file"></button>
  <button type="button" id="library" data-i="images" title="GIFs, stickers and custom emoji">GIF</button>
-          <textarea id="message" rows="1" maxlength="4000"></textarea
+          <textarea id="message" aria-label="Message" rows="1" maxlength="4000"></textarea
           ><button
             type="button"
             id="smile"
             data-i="smile"
             title="Emoji"
           ></button
+          ><button type="button" id="record" data-i="mic" title="Record a voice message" aria-label="Record a voice message" hidden></button
           ><button class="primary" data-i="send" title="Send"></button>
         </form>
       </main>
       <aside>
         <header title="Members"><span>Members</span> <small id="count"></small></header>
         <div class="pad">
-          <div class="socialNav"><button id="friends" data-i="users" title="Friends and messages">Friends</button><button id="pins" data-i="pin" title="Pinned messages"></button></div><button id="profile" data-i="pencil">My profile</button><h4>Online</h4>
+          <div class="socialNav"><button id="friends" data-i="users" title="Friends and messages">Friends</button><button id="pins" data-i="pin" title="Pinned messages"></button><button id="bookmarks" data-i="bookmark" title="Bookmarks" aria-label="Bookmarks"></button></div><button id="profile" data-i="pencil">My profile</button><h4>Online</h4>
           <div id="members"></div>
         </div>
       </aside>
@@ -152,23 +169,38 @@
       <div id="content"></div>
     </dialog>
     <div id="toast" popover="manual" hidden></div>
-    <script src="client.js"></script>
-    <script src="stream.js"></script>
-    <script src="hardware.js"></script>
-    <script src="media.js"></script>
-    <script src="voice-chain.js"></script>
-    <script src="voice-listen.js"></script>
-    <script src="music-room.js"></script>
-    <script src="settings.js"></script>
-    <script src="voice-devices.js"></script>
-    <script src="network.js"></script><script src="picker.js"></script>
-  <script src="gaming.js"></script><script src="record.js"></script><script src="appearance.js"></script><script src="social.js"></script><script src="files.js"></script><script src="privacy.js"></script><script src="secure-chat.js"></script><script src="inbox.js"></script>
-    <script src="golive.js"></script>
-    <script src="previews.js"></script>
-    <script src="clips.js"></script>
-    <script src="performance.js"></script>
-    <script src="party.js"></script>
-    <script src="server-admin.js"></script>
-    <script src="controller.js"></script>
+    <script defer src="client.js"></script>
+    <script defer src="idle.js"></script>
+    <script defer src="layout.js"></script>
+    <script defer src="stream.js"></script>
+    <script defer src="hardware.js"></script>
+    <script defer src="media.js"></script>
+    <script defer src="voice-chain.js"></script>
+    <script defer src="voice-listen.js"></script>
+    <script defer src="music-room.js"></script>
+    <script defer src="settings.js"></script>
+    <script defer src="voice-devices.js"></script>
+    <script defer src="network.js"></script><script defer src="quality.js"></script><script defer src="diagnostics.js"></script><script defer src="picker.js"></script>
+  <script defer src="gaming.js"></script><script defer src="record.js"></script><script defer src="theme.js"></script><script defer src="appearance.js"></script><script defer src="social.js"></script><script defer src="files.js"></script><script defer src="privacy.js"></script><script defer src="secure-chat.js"></script><script defer src="inbox.js"></script>
+    <script defer src="notify.js"></script>
+    <script defer src="presence.js"></script>
+    <script defer src="activity.js"></script>
+    <script defer src="voice-notes.js"></script>
+    <script defer src="polls.js"></script>
+    <script defer src="events.js"></script>
+    <script defer src="search.js"></script>
+    <script defer src="bookmarks.js"></script>
+    <script defer src="emoji.js"></script>
+    <script defer src="stream-invites.js"></script>
+    <script defer src="golive.js"></script>
+    <script defer src="previews.js"></script>
+    <script defer src="clips.js"></script>
+    <script defer src="performance.js"></script>
+    <script defer src="notify-sounds.js"></script>
+    <script defer src="party.js"></script>
+    <script defer src="server-admin.js"></script>
+    <script defer src="popout.js"></script>
+    <script defer src="controller.js"></script>
+    <script defer src="recovery.js"></script>
   </body>
 </html>

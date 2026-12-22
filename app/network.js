@@ -93,6 +93,24 @@ function offerLinux(version, format, info) {
     if (info?.isConnected) info.textContent = text;
     b.textContent = text;
   };
+  // The new version is installed but failed its test. Offer the old one again.
+  async function putBack() {
+    b.disabled = true;
+    show("Putting the previous version back · Approve the Linux prompt");
+    let result;
+    try {
+      result = await api.restoreUpdate();
+    } catch {}
+    b.disabled = false;
+    if (result === "rolledBack") return void (await restored());
+    show("Previous version not restored · Retry");
+  }
+  async function restored() {
+    b.hidden = true;
+    if (info?.isConnected) info.textContent = "Previous version restored.";
+    info?.parentElement?.querySelector(".installActions")?.remove();
+    await updateNotice();
+  }
   let action;
   async function apply(automatic = false) {
     if (installingLinux || b.disabled) return;
@@ -135,6 +153,14 @@ function offerLinux(version, format, info) {
         show("Restarting Sugar…");
         return;
       }
+      if (result === "rolledBack") return await restored();
+      if (result === "broken") {
+        info?.parentElement?.querySelector(".installActions")?.remove();
+        show(version + " did not start in a test · Put the old version back");
+        notice("Keep Sugar open until the old version is back.");
+        b.onclick = putBack;
+        return;
+      }
       const reason =
         {
           cancelled: "Approval cancelled",
@@ -148,8 +174,12 @@ function offerLinux(version, format, info) {
           restartFailed: "Check the installed version and reopen Sugar",
         }[result] || "Package installation failed";
       show(reason + " · Retry");
-    } catch {
-      show("Update failed · Retry or use Download only");
+    } catch (e) {
+      show(
+        noSpace(e)
+          ? "Not enough disk space · Retry"
+          : "Update failed · Retry or use Download only",
+      );
     } finally {
       if (result !== "restarting") {
         installingLinux = false;
@@ -187,8 +217,10 @@ function offerLinux(version, format, info) {
         info.textContent = (await api.download(version))
           ? "Verified package saved to Downloads."
           : "Updater busy. Try again.";
-      } catch {
-        info.textContent = "Download failed. Check Downloads or retry.";
+      } catch (e) {
+        info.textContent = noSpace(e)
+          ? "Not enough disk space for the download."
+          : "Download failed. Check Downloads or retry.";
       }
     });
   } else if (prefs.autoCheck && prefs.autoDownload) {
@@ -197,6 +229,12 @@ function offerLinux(version, format, info) {
       .download(version)
       .catch(() => notice("Download failed. Retry in Network & updates."));
   }
+}
+const noSpace = (e) => /disk space/.test(e?.message);
+// One sentence about an update that was undone, shown once.
+async function updateNotice() {
+  const text = await api.updateNotice().catch(() => "");
+  if (text) noticeSeen(text);
 }
 function resumeLinuxUpdate() {
   if (
@@ -235,7 +273,7 @@ async function checkRelease(info) {
           "Unknown package format. Choose the correct installer on GitHub.";
       return;
     }
-    const version = await api.updates();
+    const version = await api.updates(!!info);
     if (info)
       info.textContent = version
         ? "Update available · " + version + " · " + format
@@ -253,9 +291,11 @@ async function checkRelease(info) {
       try {
         if (await api.download(version))
           notice("Verified. Open the installer from Downloads.");
-      } catch {
+      } catch (e) {
         notice(
-          "Download failed. Check Downloads for an existing file or retry.",
+          noSpace(e)
+            ? "Not enough disk space for the download."
+            : "Download failed. Check Downloads for an existing file or retry.",
         );
       } finally {
         b.disabled = false;
@@ -273,8 +313,12 @@ async function checkRelease(info) {
             };
             b.title = "Click to postpone until the next check";
           }
-        } catch {
-          notice("Automatic update failed. Retry in Network & updates.");
+        } catch (e) {
+          notice(
+            noSpace(e)
+              ? "Not enough disk space for the update."
+              : "Automatic update failed. Retry in Network & updates.",
+          );
         }
       } else b.click();
     }
@@ -320,6 +364,7 @@ $("health").onclick = () => {
   const header = el("p", "Measuring…"),
     rows = group(root, "telemetry");
   root.prepend(header);
+  connectionTools(root);
   let busy = false;
   async function refresh() {
     if (busy || !header.isConnected) return;
@@ -347,66 +392,29 @@ $("health").onclick = () => {
           ),
         );
       for (const p of peers.values()) {
-        const stats = await p.pc.getStats(),
-          vals = [...stats.values()];
-        const pair = vals.find(
-          (v) =>
-            v.type === "candidate-pair" &&
-            v.state === "succeeded" &&
-            v.nominated,
-        );
+        const now = await linkQuality.sample(p),
+          { vals } = now;
         const card = el("section");
         cards.push(card);
         card.append(el("b", p.user.name + " · " + p.pc.connectionState));
-        if (pair) {
-          const prev = p.lastNet;
-          p.lastNet = pair;
-          const speed = (k) =>
-            prev && pair.id === prev.id && pair.timestamp > prev.timestamp
-              ? (
-                  ((pair[k] - prev[k]) * 0.008) /
-                  (pair.timestamp - prev.timestamp)
-                ).toFixed(2)
-              : "…";
-          const remote = stats.get(pair.remoteCandidateId);
-          const viaHost =
-            p.route &&
-            remote?.port === p.route.port &&
-            remote.address === p.route.address;
-          const relayPath = [
-            pair.localCandidateId,
-            pair.remoteCandidateId,
-          ].some((id) => stats.get(id)?.candidateType === "relay");
-          const ms = pair.currentRoundTripTime * 1000;
-          const rtp = vals.filter((v) => v.type === "inbound-rtp"),
-            lost = rtp.reduce((s, v) => s + Math.max(0, v.packetsLost || 0), 0),
-            count = rtp.reduce((s, v) => s + (v.packetsReceived || 0), 0);
-          const loss = count ? lost / (lost + count) : null;
-          const grade = !Number.isFinite(ms)
-            ? "Measuring"
-            : ms > 200 || loss > 0.04
-              ? "Poor"
-              : ms > 90 || loss > 0.01
-                ? "Fair"
-                : "Good";
+        if (now.pair) {
+          const grade = { good: "Good", fair: "Fair", poor: "Weak" }[now.level];
+          const speed = (n) => (n === null ? "…" : n.toFixed(2));
           card.append(
             el(
               "p",
-              (viaHost ? "Via host" : relayPath ? "TURN" : "Direct") +
+              ({ host: "Via host", turn: "TURN", direct: "Direct" }[now.path] ||
+                "Connecting") +
                 " · " +
-                grade +
+                (grade || "Measuring") +
                 " · RTT " +
-                (Number.isFinite(ms) ? Math.round(ms) + " ms" : "…") +
-                " · RTP loss " +
-                (loss === null ? "n/a" : (loss * 100).toFixed(2) + "%"),
+                (now.rtt === null ? "…" : Math.round(now.rtt) + " ms") +
+                " · Loss, last 5 s " +
+                (now.loss === null ? "n/a" : (now.loss * 100).toFixed(1) + "%"),
             ),
             el(
               "p",
-              "↑ " +
-                speed("bytesSent") +
-                " Mbps   ↓ " +
-                speed("bytesReceived") +
-                " Mbps",
+              "↑ " + speed(now.up) + " Mbps   ↓ " + speed(now.down) + " Mbps",
             ),
           );
         }
@@ -477,6 +485,7 @@ if (typeof window !== "undefined") {
     setTimeout(resumeLinuxUpdate, 500),
   );
 }
+if (typeof window !== "undefined") updateNotice();
 if (prefs.autoCheck) checkRelease();
 if (typeof window !== "undefined")
   window.setInterval(

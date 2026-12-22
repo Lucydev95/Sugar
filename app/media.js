@@ -77,8 +77,7 @@ class Peer {
     };
     pc.ontrack = ({ track, transceiver }) => {
       if (track.kind === "audio") {
-        if (this.isGame(transceiver))
-          this.game.srcObject = new MediaStream([track]);
+        if (this.isGame(transceiver)) this.gameInput = track;
         else this.voiceInput = track;
       } else if (this.isCamera(transceiver)) this.webcam = track;
       else this.video = track;
@@ -156,6 +155,12 @@ class Peer {
     const voice = sameZone(users.find((u) => u.id === this.user.id));
     this.audio.volume = (prefs.volume * this.level) / 10000;
     this.audio.muted = this.localMute || !mic || !voice || deaf;
+    // An attached track holds an audio device open, even when it is silent. A
+    // call needs that: Chromium only decodes voice while something plays.
+    const needed = mic || (this.watching && this.sharing),
+      playing = (needed && this.gameInput) || null;
+    if (playing !== (this.game.srcObject?.getTracks()[0] || null))
+      this.game.srcObject = playing ? new MediaStream([playing]) : null;
     this.game.muted = this.localMute || !this.watching || !this.sharing || deaf;
     this.game.volume = (prefs.streamVolume * this.streamLevel) / 10000;
   }
@@ -187,7 +192,7 @@ class Peer {
       try {
         const m = JSON.parse(data);
         if (privateChat.handle(this, m) || socialPacket(this, m)) return;
-        if (clipPacket(this, m)) return;
+        if (clipPacket(this, m) || streamInvite(this, m)) return;
         handleVideo(this, m);
         if (m.type === "webcam") {
           this.camLive = m.active === true;
@@ -236,6 +241,7 @@ class Peer {
           this.update();
         }
         if (m.type === "preview") receivePreview(this, m);
+        if (m.type === "voicestate") voiceRings.receive(this, m);
         if (
           m.type === "chat" &&
           typeof m.text === "string" &&
@@ -245,8 +251,13 @@ class Peer {
           roleOf(this.user.id) !== "Reader" &&
           channels.includes(m.channel)
         )
+          // Only plain text may skip the host. It checks everything else in a post.
           add({
-            ...m,
+            type: "chat",
+            id: m.id,
+            channel: m.channel,
+            text: m.text,
+            reply: m.reply,
             from: this.user.id,
             name: this.user.name,
             time: Date.now(),
@@ -271,6 +282,7 @@ class Peer {
       stream: display?.id,
       audio: !!display?.getAudioTracks().length,
     });
+    voiceRings.tell(this);
     if (this.previewStream !== display?.id) previewSoon();
   }
   scheduleRoute() {
@@ -381,7 +393,7 @@ class Peer {
     clearPreview(this);
     this.remove?.();
     this.disconnectVoice();
-    this.game.srcObject = null;
+    this.gameInput = this.game.srcObject = null;
     clearTimeout(this.retryIce);
     clearTimeout(this.routeTimer);
     api.mediaRoute({ id: this.user.id }).catch(() => {});
@@ -419,6 +431,7 @@ async function voiceCue(notes) {
 }
 let indicating = false;
 function updateMedia() {
+  syncCallTimers();
   for (const p of peers.values()) {
     p.update();
     p.state();

@@ -363,7 +363,7 @@ const partyMode = (() => {
           minute: "2-digit",
         }),
       ),
-      el("p", m.text),
+      emojiText(el("p"), m.text),
     );
     a.append(d);
     face(a, m.from, m.name);
@@ -373,6 +373,7 @@ const partyMode = (() => {
     if (log.childElementCount > 200) log.firstElementChild.remove();
     empty.hidden = true;
     if (follow) log.scrollTop = log.scrollHeight;
+    if (!history) messageSound(m, { id: party.id, shown });
     if (!shown && !history && m.from !== me) {
       unread++;
       drawList();
@@ -414,8 +415,11 @@ const partyMode = (() => {
     () => send("answer", { ready: false }),
     "x",
   );
+  let clockTimer = 0;
   function tick() {
     const running = party?.check && !party.check.done;
+    if (running) clockTimer ||= setInterval(tick, 250);
+    else clockTimer = clearInterval(clockTimer) || 0;
     const left = Math.max(0, Math.ceil((checkEnds - performance.now()) / 1000));
     put(
       clock,
@@ -425,9 +429,6 @@ const partyMode = (() => {
     );
     clock.classList.toggle("soon", !!running && left <= 10);
   }
-  setInterval(() => {
-    if (party?.check && !party.check.done) tick();
-  }, 250);
   function drawCheck() {
     const c = party.check,
       running = !!c && !c.done,
@@ -1258,7 +1259,7 @@ const partyMode = (() => {
         else talk();
       }
     } else if (c && !c.done && c.id !== before?.id && c.by !== me) {
-      if (!deaf) voiceCue([660, 880]);
+      notifySound("call", { from: c.by, party: party.id });
       if (!shown)
         notice(nameOf(c.by) + " started a ready check in " + party.title);
     }
@@ -1276,8 +1277,10 @@ const partyMode = (() => {
           p.leader !== me &&
           p.id !== party?.id &&
           !old.some((x) => x.id === p.id)
-        )
+        ) {
+          notifySound("call", { from: p.leader, party: p.id });
           notice(nameOf(p.leader) + " started a party: " + p.title);
+        }
     } else if (lost) {
       if (next.some((p) => p.id === lost.id)) {
         wanted = { voice: false, show: lost.show };

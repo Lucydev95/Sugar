@@ -2,7 +2,8 @@ use super::*;
 pub(super) fn initial() -> V {
     json!({"text":["general","gaming","off-topic"],"voice":["Lounge"],"roles":{},"assets":{},"icon":"","background":"","changes":{}})
 }
-fn image(s: &str) -> bool {
+const MAX_SIDE: u32 = 2048;
+pub(super) fn image(s: &str) -> bool {
     s.is_empty()
         || (s.len() < 87000
             && [
@@ -12,7 +13,8 @@ fn image(s: &str) -> bool {
                 "data:image/png;base64,",
             ]
             .iter()
-            .any(|p| s.starts_with(p)))
+            .any(|p| s.starts_with(p))
+            && emoji::fits(s, MAX_SIDE))
 }
 impl Room {
     pub(super) fn role(&self, uid: &str) -> &str {
@@ -35,7 +37,7 @@ impl Room {
                 }
             }
             u["status"] = json!(field(m, "status").chars().take(80).collect::<String>());
-            self.roster();
+            self.show(uid, self.hidden(uid));
             return;
         }
         let mut next = self.meta.clone();
@@ -96,20 +98,13 @@ impl Room {
                 next[key] = json!(val);
                 log = Some(self.audited(uid, "theme", key, key, ""));
             }
-            "asset"
-                if can_write
-                    && matches!(field(m, "kind"), "emoji" | "sticker" | "gif")
-                    && !key.is_empty()
-                    && key.len() <= 28
-                    && key
-                        .chars()
-                        .all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))
-                    && image(val)
-                    && !val.is_empty()
-                    && next["assets"].get(key).is_none() =>
-            {
-                next["assets"][key] = json!({"kind":m["kind"],"src":val});
-            }
+            "asset" | "assetDelete" | "assetRename" => match self.artwork(uid, m, &mut next) {
+                Ok(entry) => log = entry,
+                Err(why) => {
+                    self.refuse(uid, why);
+                    return;
+                }
+            },
             "delete" | "pin" | "edit" | "react" => {
                 let requested = format!("{}/{}", field(m, "from"), field(m, "id"));
                 let Some(post) = self
@@ -118,6 +113,7 @@ impl Room {
                     .find(|p| p["id"] == m["id"] && p["from"] == m["from"])
                     .or_else(|| self.meta["changes"][&requested].get("snapshot"))
                 else {
+                    self.refuse(uid, "That message is too old to change");
                     return;
                 };
                 let rank = self.rank_of(uid);
@@ -146,16 +142,14 @@ impl Room {
                         if can_write
                             && admin::can_send(&self.meta, rank, channel)
                             && post["from"] == uid
+                            && !polls::fixed(post)
                             && !val.is_empty()
                             && val.chars().count() <= 4000 =>
                     {
                         change["edited"] = json!(val)
                     }
-                    "react" if can_write && ["👍", "❤️", "😂", "🔥", "🎉", "👀"].contains(&val) =>
-                    {
-                        let flag = change["reactions"][val][uid] != true;
-                        change["reactions"][val][uid] = json!(flag);
-                    }
+                    "react"
+                        if can_write && emoji::react(&self.meta["assets"], change, val, uid) => {}
                     _ => return,
                 }
             }
@@ -166,7 +160,7 @@ impl Room {
         // Full artwork storage must not block chat changes, and moderation must always work.
         next.limit = match kind {
             "asset" | "theme" => Some(6_000_000),
-            "delete" | "role" => None,
+            "delete" | "role" | "assetDelete" => None,
             _ => Some(12_000_000),
         };
         if let Err(e) = self.apply(next) {
@@ -177,6 +171,7 @@ impl Room {
         if kind == "delete" {
             self.posts
                 .retain(|p| p["from"] != m["from"] || p["id"] != m["id"]);
+            self.extra_deleted(&format!("{}/{}", field(m, "from"), field(m, "id")));
         }
         if audited {
             self.send_admin(uid);

@@ -60,6 +60,7 @@ async function openPicker(kind = "screen") {
       })
       .catch(() => {});
   const warning = el("small", "", "info");
+  const invited = inviteChooser(c);
   const start = button(c, "Select a source", begin, "monitor-up");
   start.id = "begin";
   start.className = "primary";
@@ -165,6 +166,7 @@ async function openPicker(kind = "screen") {
   function begin() {
     if (!selected || !me || dead) return;
     $("modal").close();
+    invited();
     return startShare(selected, draft);
   }
   await load();

@@ -14,6 +14,7 @@ vm.runInContext(source.slice(0, source.indexOf("const clipChoices")), ctx);
 const probe = (file, args) =>
   execFileSync("ffprobe", ["-v", "error", ...args.split(" "), file])
     .toString()
+    .replaceAll("\r", "")
     .trim();
 async function record(page, seconds, audio) {
   const text = await page.evaluate(

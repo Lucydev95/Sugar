@@ -1,4 +1,39 @@
-# Bug run checks (unreleased)
+# Sugar 1.0.0 release checks
+
+- Three separate reviews of the combined version found 21 bugs, all fixed before the release. `final-test.js` floods the room server with status changes and polls, sends oversized pictures, padded events and broken text. `final-ui-test.js` crashes the window six times and checks the room, relay and unsent text each time, then alerts, votes, renamed channels and edits.
+- The installers of this release were tested on Windows Server, Ubuntu 24.04 and a Fedora 44 container with Nobara packages: a real update from 0.9.1 inside the app that keeps rooms, chat and name, updating again, going back, and on Windows a new version that does not start and an update interrupted halfway.
+- Starting at sign-in, reading the Spotify title, the away status and tray alerts were tested on Windows with a stand-in for Spotify.
+- `notify-sounds-test.js` and `presence-ui-test.js` need Linux sound and D-Bus tools and do not run on Windows.
+- Not tested: real microphones and speakers in calls, real graphics cards, HDR displays, physical controllers, a real Nobara or Wayland desktop with its password prompt, and separate home networks.
+
+---
+
+# UI overhaul checks (1.0.0)
+
+- `theme-test.js` covers the theme editor, sharing, damaged settings, measured text contrast, OLED black, glass, wallpaper and accessibility options. `layout-test.js` drags, moves and hides panels with real mouse input and checks channel transitions and voice rings. `notify-sounds-test.js` records what the speakers play for each event and tries unusable sound files. `ui-together-test.js` checks that these parts and the separate windows work with each other.
+- Not tested: Windows, Wayland, several real monitors and real speakers.
+
+---
+
+# Separate windows checks (1.0.0)
+
+- `popout-test.js` runs two desktop clients under X11. It pops out a shared screen and the chat, and checks moving video, playback reports, volume, full screen, always on top, themes, two streams at once, messages both ways, replies, reactions, edits, GIFs, deletes, roles, unread marks and drafts. It also covers the tray, a stream ending, leaving, a lost connection, reload, quitting, remembered positions and refused windows.
+- Not tested: Windows, Wayland and several real monitors. On Wayland, Sugar cannot place windows or keep them on top, so it hides that button.
+
+---
+
+# Reliability and performance checks (1.0.0)
+
+- `lifecycle-test.js` kills the window, room server, graphics process and whole app, freezes the window, and checks the startup entry and hidden start. `ONLY=rooms,power,loops,hang,graphics,login` picks parts.
+- `rollback-test.js` checks the update and rollback logic with stand-ins for both systems, stalled downloads and old installer cleanup. `rollback-ui-test.js` self-tests a working copy and nine broken ones in real Electron.
+- `linux-rollback-test.sh` installs, fails and goes back with real `.deb` packages and apt. It changes system packages, so use a disposable machine and set `SUGAR_TEST_DISPOSABLE=1`. `setup-test.sh` runs the Windows setup under Wine with a stand-in program: upgrade, failed self-test, an exchange killed halfway, an open app, a custom folder and removal.
+- `diagnostics-test.js` covers the connection check, grading and report scrubbing. `quality-ui-test.js` runs three clients with real packet loss and searches the saved report for that session's private values. It needs root, `iptables` and its own network namespace.
+- `idle-test.js` checks that the home screen and a room without a call run no fast timers and that animations pause in the tray. `benchmark.js` measures startup, processor time and memory. Set `BASE` to another version's `app` folder to compare.
+- Not tested: any of this on real Windows, Fedora and Nobara rollback, a real system approval prompt, a real keyring or tray panel, real STUN, TURN and relay servers, and a real graphics card.
+
+---
+
+# Bug run checks (1.0.0)
 
 - `recovery-test.js` drives two desktop clients through a failed join, a lost connection the host has not noticed, notices over dialogs, a muted party switch, the global talk key with a dialog open, a channel deleted behind a party, inbox updates and removing an offline friend.
 - `admin-test.js` also covers hidden channels in the activity log, roles after a ban, connection setup bursts, edited messages after a channel is deleted, and moving a server to a new host profile.
@@ -7,7 +42,7 @@
 
 ---
 
-# Server management checks (unreleased)
+# Server management checks (1.0.0)
 
 - `node admin-test.js` runs the room server directly. It checks kicks, temporary and permanent bans across restarts, moderator limits, invite uses with simultaneous joins, revocation and link resets, channel permissions, history access, renames and deletions across restarts, voice moves, the activity log, invalid commands, snapshots, templates and the headless owner.
 - `node backup-test.js` backs up a room while people are posting, restores it, restores the older backup format, and checks retention, password storage, retry timing, overlap and headless schedules.

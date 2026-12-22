@@ -152,7 +152,9 @@ let app;
       ].filter(
         (e) =>
           !e.disabled &&
-          !e.closest("#windowControls") &&
+          // Dividers need a mouse or keyboard. Panels can still be hidden or moved.
+          !e.closest("#windowControls, [role=separator]") &&
+          e.checkVisibility() &&
           e.getBoundingClientRect().width,
       );
       const seen = new Set([first]),
@@ -324,7 +326,6 @@ let app;
   assert.deepEqual(
     await p.evaluate(() => pad.lost($("message"))),
     [],
-    "room reachable",
   );
 
   // Dialogs keep focus inside. B closes and focus returns.
@@ -401,6 +402,8 @@ let app;
         );
         b.focus();
         pad.tap(0);
+        for (const e of $("content").querySelectorAll("details"))
+          if (e.checkVisibility()) e.open = true;
         const values = [...$("content").querySelectorAll("select,input")].map(
           (e) => e.value,
         );
@@ -443,6 +446,8 @@ let app;
   await tick();
   await tick();
   assert.equal(await live(), false, "still held after refocus");
+  // Readings from the first moment after coming back do not count.
+  await p.waitForTimeout(150);
   await set(B.lt, false);
   await tick();
   await set(B.lt, true);
@@ -504,6 +509,7 @@ let app;
   });
   assert.equal(await open(), false, "held Start ignored");
   assert.equal(await at(), "message", "held direction ignored");
+  await p.waitForTimeout(150);
   await p.evaluate(() => {
     pad.set(9, false);
     pad.set(13, false);

@@ -12,7 +12,8 @@ use std::{
 };
 
 const FULL: &str = "Room storage full or unavailable";
-const FILES: [&str; 4] = ["json", "social", "admin", "jsonl"];
+// The first four are small and copied at once for a backup.
+const FILES: [&str; 6] = ["json", "social", "admin", "extra", "jsonl", "voice"];
 
 #[derive(Default)]
 pub(super) struct Traffic {
@@ -72,6 +73,8 @@ pub(super) async fn sampler(room: Arc<Mutex<Room>>) {
         let mut room = lock(&room);
         room.stats.sample();
         room.party_tick();
+        room.extra_tick();
+        room.presence_tick();
     }
 }
 pub(super) fn now() -> u64 {
@@ -260,15 +263,15 @@ fn truncate(path: &str, len: u64) -> Result<()> {
 }
 // Follows channel renames and removals while the log is read from newest to oldest.
 #[derive(Default)]
-struct Trail(HashMap<String, Option<String>>);
+pub(super) struct Trail(HashMap<String, Option<String>>);
 impl Trail {
-    fn resolve(&self, name: &str) -> Option<String> {
+    pub(super) fn resolve(&self, name: &str) -> Option<String> {
         self.0
             .get(name)
             .cloned()
             .unwrap_or_else(|| Some(name.to_owned()))
     }
-    fn mark(&mut self, m: &V) -> bool {
+    pub(super) fn mark(&mut self, m: &V) -> bool {
         match m["type"].as_str() {
             Some("rename") => {
                 let new = self.resolve(field(m, "to"));
@@ -319,6 +322,7 @@ pub(super) fn history(
     }
     let mut posts = VecDeque::new();
     let mut trail = Trail::default();
+    let mut edits: HashMap<String, V> = HashMap::new();
     let mut seen = 0;
     for line in bytes
         .split(|c| *c == 10)
@@ -339,6 +343,11 @@ pub(super) fn history(
         if trail.mark(&post) {
             continue;
         }
+        // The latest text of a message that had left the recent history, see retire().
+        if post["type"] == "edit" {
+            edits.entry(post_key(&post)).or_insert(post);
+            continue;
+        }
         // Every message counts, also in deleted channels. Older ones have lost their edits.
         seen += 1;
         let Some(channel) = trail.resolve(field(&post, "channel")) else {
@@ -349,6 +358,9 @@ pub(super) fn history(
         }
         if meta["changes"][post_key(&post)]["deleted"] != true {
             post["channel"] = json!(channel);
+            if let Some(edit) = edits.get(&post_key(&post)) {
+                post["text"] = edit["text"].clone();
+            }
             posts.push_front(post);
         }
     }
@@ -357,7 +369,7 @@ pub(super) fn history(
 pub(super) fn post_key(p: &V) -> String {
     format!("{}/{}", field(p, "from"), field(p, "id"))
 }
-fn private(path: &str) -> Result<File> {
+pub(super) fn private(path: &str) -> Result<File> {
     let mut options = OpenOptions::new();
     options.write(true).create(true).truncate(true);
     #[cfg(unix)]
@@ -391,7 +403,7 @@ fn audit(admin: &mut V, by: &Actor, action: &str, target: (&str, &str), detail: 
 // Text channels that an activity entry names.
 fn channels_in(e: &V) -> Vec<&str> {
     let mut found = Vec::new();
-    if field(e, "action") == "message.delete" {
+    if matches!(field(e, "action"), "message.delete" | "poll.close") {
         found.push(field(e, "detail"));
     } else if let Some(name) = field(e, "target").strip_prefix("text/") {
         found.push(name);
@@ -456,7 +468,7 @@ impl Room {
             name: field(&self.members[uid].user, "name").into(),
         }
     }
-    fn name_of(&self, uid: &str) -> String {
+    pub(super) fn name_of(&self, uid: &str) -> String {
         let online = self.members.get(uid).map(|p| field(&p.user, "name"));
         online
             .or(self.admin["known"][uid]["name"].as_str())
@@ -630,6 +642,8 @@ impl Room {
         }
         self.publish_social(&old);
         self.resync(&old, &ranks, moved);
+        let moved = moved.map(|m| (m.kind.as_str(), m.from.as_str(), m.to.as_deref()));
+        self.extra_synced(&old, moved);
         Ok(())
     }
     fn resync(&mut self, old: &V, ranks: &HashMap<String, u8>, moved: Option<&Moved>) {
@@ -687,6 +701,12 @@ impl Room {
         let zone = m["zone"].as_str().unwrap_or("Lounge");
         let active = m["active"] == true;
         let party = self.parties.allows(uid, zone);
+        if self.hidden(uid) {
+            if active {
+                self.refuse(uid, "Choose another status before joining voice");
+            }
+            return;
+        }
         if active && !party && !can_join(&self.meta, self.rank_of(uid), zone) {
             let spoke = self.members[uid].user["voice"] == true;
             self.refuse(uid, "You cannot join that voice channel");
@@ -764,7 +784,7 @@ impl Room {
     }
     fn publish_social(&self, old: &V) {
         // One serialisation per role, and a single one while nothing is restricted.
-        let mut cache: [[Option<Arc<String>>; 2]; 4] = Default::default();
+        let mut cache: [[Option<Arc<String>>; 3]; 4] = Default::default();
         // Artwork can be megabytes, so a reaction must not send it all again.
         let slim = |meta: &V| -> V {
             meta.as_object()
@@ -779,15 +799,21 @@ impl Room {
         for (uid, p) in &self.members {
             let rank = self.rank_of(uid);
             let slot = if self.unrestricted(rank) { 3 } else { rank };
-            let line = cache[slot as usize][usize::from(p.slim)].get_or_insert_with(|| {
-                let meta = self.view(slot);
-                let meta = if p.slim {
-                    Cow::Owned(slim(&meta))
-                } else {
-                    meta
-                };
-                Arc::new(json!({"type":"social","meta":meta}).to_string())
-            });
+            let line = cache[slot as usize][usize::from(p.slim) + usize::from(p.delta)]
+                .get_or_insert_with(|| {
+                    let meta = self.view(slot);
+                    let meta = if p.slim {
+                        let mut meta = slim(&meta);
+                        if p.delta && meta["assets"].is_object() {
+                            meta["assetChanges"] = emoji::changes(&old["assets"], &meta["assets"]);
+                            meta.as_object_mut().map(|m| m.remove("assets"));
+                        }
+                        Cow::Owned(meta)
+                    } else {
+                        meta
+                    };
+                    Arc::new(json!({"type":"social","meta":meta}).to_string())
+                });
             p.deliver(line.clone());
         }
     }
@@ -897,6 +923,7 @@ impl Room {
         if self.members.get(uid).is_none_or(|p| p.session != session) {
             return;
         }
+        let hidden = self.hidden(uid);
         self.members.remove(uid);
         self.leave_party(uid, true);
         if self.admin["known"].get(uid).is_some() {
@@ -907,7 +934,7 @@ impl Room {
                 self.admin = change.admin.unwrap_or_default();
             }
         }
-        self.roster();
+        self.show(uid, hidden);
     }
 
     // Management requests
@@ -1000,7 +1027,7 @@ impl Room {
                 if let Some(p) = self.members.remove(key) {
                     let _ = p.bye.send(Some(bye.to_string()));
                     self.leave_party(key, false);
-                    self.roster();
+                    self.show(key, p.hidden());
                 }
                 return Ok(());
             }
@@ -1204,7 +1231,7 @@ impl Room {
             .collect();
         let mut members = Vec::new();
         for (k, v) in self.admin["known"].as_object().into_iter().flatten() {
-            members.push(json!({"id":k,"name":v["name"],"first":v["first"],"last":v["last"],"online":self.members.contains_key(k),"role":self.role_of(k)}));
+            members.push(json!({"id":k,"name":v["name"],"first":v["first"],"last":v["last"],"online":self.members.contains_key(k),"invisible":self.hidden(k),"role":self.role_of(k)}));
         }
         let mut peers = Vec::new();
         for (k, p) in &self.members {
@@ -1212,7 +1239,7 @@ impl Room {
             let name = &p.user["name"];
             peers.push(json!({"id":k,"name":name,"since":p.since,"bytesIn":read,"bytesOut":sent}));
             if self.admin["known"].get(k).is_none() {
-                members.push(json!({"id":k,"name":name,"first":p.since,"last":time,"online":true,"role":self.role_of(k)}));
+                members.push(json!({"id":k,"name":name,"first":p.since,"last":time,"online":true,"invisible":p.hidden(),"role":self.role_of(k)}));
             }
         }
         let current = self.stats.now();
@@ -1286,7 +1313,7 @@ fn snapshot(room: &Mutex<Room>) -> Result<V> {
     let copy = || -> Result<()> {
         let (name, length) = {
             let room = lock(room);
-            for ext in &FILES[..3] {
+            for ext in &FILES[..4] {
                 let file = format!("{}.{ext}", room.id);
                 if Path::new(&file).exists() {
                     private(&format!("{dir}/{file}"))?.write_all(&fs::read(&file)?)?;
@@ -1296,9 +1323,9 @@ fn snapshot(room: &Mutex<Room>) -> Result<V> {
         };
         // The log only grows beyond this point, so the rest needs no lock.
         let mut out = private(&format!("{dir}/{name}"))?;
-        let copied = std::io::copy(&mut File::open(name)?.take(length), &mut out)?;
+        let copied = std::io::copy(&mut File::open(&name)?.take(length), &mut out)?;
         ensure!(copied == length, "Incomplete copy");
-        Ok(())
+        voice_notes::copy(room, format!("{dir}/{}", name.replace(".jsonl", ".voice")))
     };
     let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]

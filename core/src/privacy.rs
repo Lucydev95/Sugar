@@ -83,6 +83,42 @@ impl Vault {
         }
         Ok(vault)
     }
+    // The same protection for binary data. Sealed data grows by a fixed number of bytes.
+    pub fn overhead(&self) -> usize {
+        if self.0.is_some() {
+            28
+        } else {
+            0
+        }
+    }
+    pub fn seal_raw(&self, kind: &str, data: &[u8]) -> Result<Vec<u8>> {
+        let Some(key) = &self.0 else {
+            return Ok(data.to_vec());
+        };
+        let nonce = random::<12>()?;
+        let mut buf = data.to_owned();
+        key.seal_in_place_append_tag(
+            aead::Nonce::assume_unique_for_key(nonce),
+            aead::Aad::from(kind.as_bytes()),
+            &mut buf,
+        )
+        .map_err(|_| anyhow::anyhow!("History encryption failed"))?;
+        Ok([nonce.as_slice(), &buf].concat())
+    }
+    pub fn open_raw(&self, kind: &str, data: &[u8]) -> Result<Vec<u8>> {
+        let Some(key) = &self.0 else {
+            return Ok(data.to_vec());
+        };
+        ensure!(data.len() >= 28, "Incomplete encrypted data");
+        let mut buf = data.to_vec();
+        let (nonce, body) = buf.split_at_mut(12);
+        let nonce = aead::Nonce::try_assume_unique_for_key(nonce)
+            .map_err(|_| anyhow::anyhow!("Invalid nonce"))?;
+        Ok(key
+            .open_in_place(nonce, aead::Aad::from(kind.as_bytes()), body)
+            .map_err(|_| anyhow::anyhow!("Damaged data"))?
+            .to_vec())
+    }
     pub fn seal(&self, kind: &str, data: &[u8]) -> Result<String> {
         let Some(key) = &self.0 else {
             return Ok(std::str::from_utf8(data)?.to_owned());

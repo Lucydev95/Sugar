@@ -72,7 +72,9 @@ const serverAdmin = (() => {
       drafts.delete(channel);
     }
     box.disabled = !open;
-    for (const b of $("compose").querySelectorAll("#library, #smile, .primary"))
+    for (const b of $("compose").querySelectorAll(
+      "#library, #smile, #more, #record, .primary",
+    ))
       b.disabled = !open;
     $("pins").disabled = !channel;
     box.placeholder = open
@@ -768,19 +770,23 @@ const serverAdmin = (() => {
               b.setAttribute("aria-label", verb + m.name);
           }
           setText(row.title, m.name + (m.id === me ? " (you)" : ""));
-          const now = roleOf(m.id);
+          const now = m.invisible ? m.role : roleOf(m.id);
           setText(
             row.detail,
             now +
               " · " +
-              (m.online ? "Online" : "Last seen " + date(m.last)) +
+              (m.invisible
+                ? "Invisible, only shown here"
+                : m.online
+                  ? "Online"
+                  : "Last seen " + date(m.last)) +
               (m.first ? " · Joined " + date(m.first) : ""),
           );
           if (role) {
             role.hidden = m.id === me || now === "Owner";
             follow(role, now);
           }
-          ban.hidden = !removable(m.id);
+          ban.hidden = !removable(m.id) || now === "Owner";
           kick.hidden = ban.hidden || !m.online;
         },
       };
@@ -991,6 +997,31 @@ const serverAdmin = (() => {
           (more ? " in #" + more : "") +
           "."
         );
+      case "poll.close":
+        return (
+          who +
+          " closed a poll from " +
+          name +
+          (more ? " in #" + more : "") +
+          "."
+        );
+      case "event.edit":
+      case "event.cancel":
+        return (
+          who +
+          (e.action === "event.edit" ? " changed" : " cancelled") +
+          " the event “" +
+          more +
+          "” from " +
+          name +
+          "."
+        );
+      case "emoji.delete":
+        return (
+          who + " deleted :" + name + ":" + (more && " added by " + more) + "."
+        );
+      case "emoji.rename":
+        return who + " renamed :" + name + ": to :" + more + ":.";
       case "theme":
         return who + " changed the server " + (e.targetName || "look") + ".";
       case "member.join":
@@ -1438,6 +1469,7 @@ const serverAdmin = (() => {
     button(root, "Close", () => $("modal").close());
   }
   function changed({ op, kind, from, to }) {
+    if (kind === "text") findMoved(from, op === "delete" ? null : to);
     const gone = op === "delete",
       list = kind === "text" ? channels : meta.voice,
       at = list.indexOf(from);
@@ -1470,6 +1502,9 @@ const serverAdmin = (() => {
         drafts.set(to, drafts.get(from));
         drafts.delete(from);
       }
+      popouts.renamed(from, to);
+      noteRecorder.renamed(from, to);
+      pollRenamed(from, to);
     }
     if (channel === from) {
       if (gone) {
@@ -1588,7 +1623,7 @@ const serverAdmin = (() => {
       return true;
     }
   }
-  setInterval(() => {
+  function watchAway() {
     const afk = meta?.afk;
     if (!me || !mic) awayText = "";
     if (
@@ -1616,7 +1651,11 @@ const serverAdmin = (() => {
       afk.zone +
       " and your mic is muted.";
     notice(awayText);
-  }, 250);
+  }
+  duringCall(250, watchAway, () => {
+    active = performance.now();
+    awayText = "";
+  });
 
   return {
     open,

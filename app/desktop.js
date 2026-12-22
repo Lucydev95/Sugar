@@ -2,9 +2,13 @@
 const path = require("node:path");
 function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
   let tray,
+    icon,
+    balloonClick = null,
+    parked = false,
     quitting = false;
   function show(recover = false) {
     if (quitting || win.isDestroyed()) return;
+    parked = false;
     win.setSkipTaskbar(false);
     if (win.isMinimized()) win.restore();
     if (process.platform === "win32") {
@@ -34,14 +38,13 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
         });
       }
     }
-    if (win.webContents.isCrashed()) win.reload();
     win.show();
     win.focus();
     if (process.platform === "win32") win.moveTop();
   }
   function hide() {
     if (quitting || win.isDestroyed()) return;
-    if (!tray || tray.isDestroyed()) {
+    if (!tray || tray.isDestroyed() || parked) {
       // Keep a taskbar recovery path if the tray could not be created.
       if (!win.isMinimized()) win.minimize();
       return;
@@ -49,6 +52,23 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
     win.setSkipTaskbar(true);
     win.hide();
   }
+  // Starting at sign-in: stay in the taskbar until a tray is there to find
+  // Sugar in, then move over unless the window was opened in the meantime.
+  function park() {
+    if (win.isVisible()) return;
+    parked = true;
+    win.showInactive();
+    win.minimize();
+  }
+  function tuck() {
+    if (!tray || tray.isDestroyed()) return false;
+    if (parked ? win.isMinimized() : !win.isVisible()) {
+      parked = false;
+      hide();
+    }
+    return true;
+  }
+  win.on("restore", () => (parked = false));
   const quit = () => app.quit();
   const menu = Menu.buildFromTemplate([
     { label: "Show Sugar", click: show },
@@ -56,13 +76,15 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
     { label: "Quit Sugar", click: quit },
   ]);
   try {
-    const icon = nativeImage.createFromPath(path.join(__dirname, "sugar.png"));
+    if (app.commandLine?.hasSwitch("self-test")) throw Error("Self-test");
+    icon = nativeImage.createFromPath(path.join(__dirname, "sugar.png"));
     if (icon.isEmpty()) throw Error("Missing Sugar icon");
     tray = new Tray(icon.resize({ width: 32, height: 32 }));
     tray.setToolTip("-Sugar-");
     tray.setContextMenu(menu);
     tray.on("click", show);
     tray.on("double-click", show);
+    tray.on("balloon-click", () => balloonClick?.());
   } catch (e) {
     tray?.destroy();
     tray = null;
@@ -91,6 +113,16 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
   win.on("maximize", updateSize);
   win.on("unmaximize", updateSize);
   win.webContents.on("did-finish-load", updateSize);
+  function updateShown() {
+    if (!win.isDestroyed())
+      win.webContents.send(
+        "window-shown",
+        win.isVisible() && !win.isMinimized(),
+      );
+  }
+  for (const event of ["show", "hide", "minimize", "restore"])
+    win.on(event, updateShown);
+  win.webContents.on("did-finish-load", updateShown);
   ipcMain.on("window-action", (event, action) => {
     if (
       win.isDestroyed() ||
@@ -113,6 +145,24 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
         break;
     }
   });
-  return { show };
+  // Windows drops ordinary notifications of apps without a registered shortcut,
+  // so they appear at the tray icon there. False means it was not shown.
+  function balloon(title, text, click) {
+    if (process.platform !== "win32" || !tray || tray.isDestroyed())
+      return false;
+    balloonClick = click;
+    // Windows can refuse an icon that does not have its own large icon size.
+    const size = Math.round(32 * screen.getPrimaryDisplay().scaleFactor);
+    tray.displayBalloon({
+      icon: icon.resize({ width: size, height: size }),
+      iconType: "custom",
+      title: title.slice(0, 60),
+      content: text.slice(0, 250) || " ",
+      noSound: true,
+      respectQuietTime: true,
+    });
+    return true;
+  }
+  return { show, park, tuck, balloon };
 }
 module.exports = { install };
