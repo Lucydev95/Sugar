@@ -91,9 +91,9 @@ const fs = require("node:fs"),
     ["text", "squad"],
     ["voice", "Raid"],
   ]) {
-    await a.click("#manage");
+    await a.click(key === "text" ? "#addText" : "#addVoice");
     await a.fill("#newChannel", value);
-    await click(a, "Create " + key + " channel");
+    await a.locator("#content button").click();
   }
   await b.waitForFunction(
     () => channels.includes("squad") && meta.voice.includes("Raid"),

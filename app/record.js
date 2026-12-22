@@ -15,9 +15,10 @@ function recordingMenu(c) {
     el("h4", "Recording & instant replay"),
     el(
       "small",
-      "Only your own shared screen and its stream audio. Everyone must agree before capture. Changes in membership discard unsaved video. Replay keeps up to 30 seconds in memory. Recordings save at 512 MiB. Files go to Videos/Sugar.",
+      "Only your own shared screen and its stream audio. Everyone must agree before capture. Changes in membership discard unsaved video. Replay keeps only the length you choose, in memory. Recordings save at 512 MiB. Files go to Videos/Sugar.",
     ),
   );
+  clipOptions(c);
   if (!display) return c.append(el("p", "Share a screen or window first."));
   if (request || permission)
     return c.append(el("p", "Use the consent bar above chat."));
@@ -40,7 +41,8 @@ function consentBar() {
       );
     } else if (r.mode === "Replay") {
       bar.append(el("b", "● Replay enabled"));
-      button(bar, "Save replay", saveReplay).id = "saveReplay";
+      bar.append(el("span", "Last " + r.seconds + " seconds"));
+      button(bar, "Save clip", saveReplay).id = "saveReplay";
     } else {
       bar.append(el("b", "● Recording your share"));
       button(bar, "Stop & save", () => finishRecording(true)).id =
@@ -54,10 +56,20 @@ function consentBar() {
     bar.append(
       el("b", p.name + " · " + p.mode + " shared screen and stream audio?"),
     );
+    if (p.seconds)
+      bar.append(
+        el(
+          "span",
+          "Keeps the last " +
+            p.seconds +
+            " seconds." +
+            (p.share ? " Clips may be posted to this server." : ""),
+        ),
+      );
     if (!p.yes)
       button(bar, "Allow", () => {
         p.yes = true;
-        tell(p.from, { id: p.id, action: "yes" });
+        tell(p.from, { id: p.id, action: "yes", share: p.share });
         consentBar();
       }).id = "allowRecording";
     else bar.append(el("span", "Consent active"));
@@ -80,9 +92,17 @@ function ask(mode) {
     pending: new Set(ids),
     roster: membership(),
     buffers: [],
+    ...(mode === "Replay" && { seconds: clipLength(), share: true }),
   });
   for (const id of ids)
-    tell(id, { action: "ask", id: r.id, mode, roster: r.roster });
+    tell(id, {
+      action: "ask",
+      id: r.id,
+      mode,
+      roster: r.roster,
+      seconds: r.seconds,
+      share: r.share,
+    });
   r.timeout = setTimeout(() => {
     if (request === r) finishRecording(false);
   }, 45000);
@@ -100,10 +120,19 @@ function recordingSignal(from, m) {
   if (m.action === "ask" && ["Record", "Replay"].includes(m.mode)) {
     if (request || permission || m.roster !== membership())
       return tell(from, { id: m.id, action: "no" });
+    const seconds =
+      m.mode === "Replay" &&
+      Number.isInteger(m.seconds) &&
+      m.seconds > 0 &&
+      m.seconds <= 120
+        ? m.seconds
+        : null;
     permission = {
       id: m.id,
       from,
       mode: m.mode,
+      seconds,
+      share: !!seconds && m.share === true,
       roster: m.roster,
       name: users.find((u) => u.id === from).name,
     };
@@ -120,13 +149,16 @@ function recordingSignal(from, m) {
       finishRecording(false);
       notice("Consent declined or withdrawn. Unsaved capture discarded.");
     } else if (m.action === "yes") {
-      request.pending.delete(from);
+      // An older app never told its user that clips can be posted.
+      if (request.pending.delete(from) && m.share !== true)
+        request.share = false;
       consentBar();
       beginRecording();
     }
   }
 }
 function checkRoster() {
+  pruneClips();
   if (
     (request || permission)?.roster &&
     (request || permission).roster !== membership()
@@ -144,70 +176,56 @@ function beginRecording() {
     return;
   clearTimeout(r.timeout);
   r.live = true;
-  function start() {
-    try {
-      const rec = new MediaRecorder(display, {
-        mimeType: "video/webm;codecs=vp8,opus",
-        videoBitsPerSecond: 6000000,
-      });
-      const b = { rec, chunks: [], size: 0 };
+  const replay = r.mode === "Replay";
+  try {
+    // Use a separate stream: removing a track from a recorded one loses the recording.
+    const rec = new MediaRecorder(new MediaStream(display.getTracks()), {
+      mimeType: "video/webm;codecs=vp8,opus",
+      videoBitsPerSecond: 6000000,
+      ...(replay && { videoKeyFrameIntervalDuration: 2000 }),
+    });
+    const b = { rec, chunks: [], size: 0 };
+    if (replay) keepReplay(r, b);
+    else
       rec.ondataavailable = (e) => {
         if (!b.save && request !== r) return;
         b.chunks.push(e.data);
         b.size += e.data.size;
-        if (
-          b.size >= 512 * 1024 * 1024 &&
-          request === r &&
-          r.mode === "Record"
-        ) {
+        if (b.size >= 512 * 1024 * 1024 && request === r) {
           finishRecording(true);
           notice("Saving recording at the 512 MiB memory limit.");
         }
       };
-      rec.onstop = () => {
-        if (b.save && b.chunks.length) {
-          saveVideo(r.mode, new Blob(b.chunks, { type: "video/webm" }));
-        }
-        b.chunks = [];
-        if (request === r && r.buffers.includes(b)) finishRecording(false);
-      };
-      rec.onerror = () => {
-        if (request === r) finishRecording(false);
-        notice("Recording failed.");
-      };
-      rec.start(1000);
-      r.buffers.push(b);
-      if (r.buffers.length > 2) r.buffers.shift().rec.stop();
-    } catch {
-      finishRecording(false);
-      notice("Recorder unavailable.");
-    }
+    rec.onstop = () => {
+      if (b.save && b.chunks.length) {
+        saveVideo(r.mode, new Blob(b.chunks, { type: "video/webm" }));
+      }
+      b.chunks = [];
+      if (request === r && r.buffers.includes(b)) finishRecording(false);
+    };
+    rec.onerror = () => {
+      if (request === r) finishRecording(false);
+      notice("Recording failed.");
+    };
+    rec.start(1000);
+    r.buffers.push(b);
+  } catch {
+    finishRecording(false);
+    notice("Recorder unavailable.");
   }
-  start();
-  if (request === r && r.mode === "Replay") {
-    r.rotate = start;
-    r.timer = setInterval(start, 15000);
-  }
+  if (replay && request === r) bindClipKey();
   consentBar();
-}
-function saveReplay() {
-  const r = request;
-  if (!r?.live || r.mode !== "Replay") return;
-  const b = r.buffers.shift();
-  b.save = true;
-  b.rec.stop();
-  if (!r.buffers.length) r.rotate();
 }
 function finishRecording(save) {
   const r = request;
   if (!r) return;
   request = null;
   clearTimeout(r.timeout);
-  clearInterval(r.timer);
   for (const b of r.buffers) {
     b.save = save;
     if (b.rec.state !== "inactive") b.rec.stop();
   }
+  if (r.mode === "Replay") endReplay(r);
   for (const id of r.ids) tell(id, { id: r.id, action: "end" });
   consentBar();
 }
@@ -223,9 +241,11 @@ async function saveVideo(mode, blob) {
     }
     const file = await api.saveVideo({ id, done: true });
     notice("Saved to " + file);
+    return true;
   } catch {
     notice(
       "Could not save recording. Check space and Videos folder permissions.",
     );
+    return false;
   }
 }

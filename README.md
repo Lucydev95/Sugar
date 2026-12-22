@@ -4,6 +4,45 @@ A self-hosted desktop chat app for small groups. The server is written in Rust u
 
 [Download Sugar 0.9.1](https://github.com/Lucydev95/Sugar/releases/tag/v0.9.1) · [Test results](TESTS.md)
 
+## Sugar Party Mode
+
+Click **Start party** in the sidebar to open a temporary space for a gaming session. Everyone on the server sees it and can join with one click. Hosts and guests both need a version with Party Mode.
+
+- **Voice and chat** are separate from the server's rooms. The start dialog and the **Join with my mic** switch decide whether joining turns on your microphone.
+- **Ready check** gives everyone 60 seconds to answer.
+- **Game vote** lets each member vote for every game they would play. The leader picks the winner, and ties are broken at random.
+- **Party sounds** play on each member's own device, outside the voice mix, with a volume control for yourself. Members can add up to 12 sounds of 500 KB and 30 seconds each.
+- **Streams** shows a small picture of what party members are sharing, with one click to watch.
+- **Highlights** collects the clips members post during the party. Add clips you posted earlier, or play the whole reel in order. Clips are also posted to the server, and they need the poster to stay connected until you have opened them.
+
+A party closes when the last member leaves. If the last member loses their connection, it waits 60 seconds for them to return. The leader, the server owner and moderators can end it for everyone. Readers can join, talk, vote and play sounds, but cannot start parties, chat, or add games and sounds. A server can run 8 parties at once.
+
+The host keeps party chat, votes, sounds and the highlight list in memory only. Clips go directly between members. They are never written to its disk.
+
+## Go Live and streaming · next release
+
+- **Go Live** appears in the sidebar. When Sugar recognizes an open game it names it, and one click starts the stream with your saved quality. With no game found, or on Wayland, it opens the source picker. The game's own sound is included where Sugar can match it, never other apps. Turn that off under **Settings → Screen sharing**.
+- **Previews** show members a small picture of a stream, about every 10 seconds, before they join. The person streaming can turn this off under **Screen sharing**.
+- Watched streams and cameras sit in a grid. Enlarge one, or set its volume on the tile without changing voice volume.
+- **Performance mode** caps new shares at 1080p, 30 fps and 15 Mbps, reduces Sugar's own effects while sharing, and lowers the frame rate to 24 or 20 fps when the GPU is saturated. GPU load is only available for NVIDIA cards and some Linux drivers.
+- **HDR correction** adjusts washed-out captures. Sugar receives 8-bit frames, so this corrects contrast and color and is not true HDR tone mapping.
+- **Controllers** with a standard layout can navigate Sugar while its window is focused. Press Select for the button map. Options are under **Appearance**.
+
+Tests: `golive-logic-test.js`, `golive-test.js`, `previews-test.js`, `performance-test.js` and `controller-test.js`. The desktop tests need an isolated X11 display and Playwright. Windows capture, real GPUs, HDR displays and physical controllers have not been tested.
+
+## Voice quality (next release)
+
+Open **Settings → Voice & audio**. All voice processing runs on your computer.
+
+- **AI noise removal** uses RNNoise to strip fans, hum and background noise. It is on by default, adds about 30 ms of delay and uses some CPU while your mic is on. It rests while you are muted. Turn it off to use the browser's lighter **Noise suppression** instead. If you had switched noise suppression off before, it stays off.
+- **Remove keyboard and mouse clicks** mutes leftover key and mouse sounds between words. **Automatic mic volume** evens out quiet and loud speech.
+- **Test mic** plays your mic back the way friends hear it, including cleanup and effects. Nothing goes to the room, and your call mic is silent during the test. Wear headphones to avoid feedback, or switch **Hear yourself** off.
+- **Switch when a headset connects** moves your call to a newly connected headset and goes back when it disconnects. If your mic disappears during a call, Sugar moves to another one instead of leaving voice.
+- **Voice changer**: Deep, High, Chipmunk, Giant, Robot, Radio, Cave or Alien. Most add about 25 ms of delay.
+- **Equalizer**: right-click a member to adjust Bass, Mids and Treble for their voice, or pick a preset. Sugar remembers it for that person on this device. Only you hear the change.
+- **Spatial voice** spreads people from left to right. Best with headphones.
+- **Music channels**: turn on **Music quality (stereo)** when creating a voice channel, or later in Server settings. Mics are sent in stereo at up to 256 kbps per listener, without echo cancellation, noise removal, gate or effects. If loud passages cut out, lower your mic gain or raise the loud voice cutoff. The host and everyone in the channel need an updated Sugar for stereo.
+
 ## Window and tray controls in 0.9.1
 
 Drag the welcome artwork or an empty part of the room header to move Sugar. The top-right buttons minimize to tray, maximize or restore, and close to tray. X and minimize keep your room, microphone, camera and screen share running. Stop sharing or mute first if you want privacy.
@@ -48,7 +87,7 @@ Upgrade both peers and the host. Existing servers continue to open. For a passwo
 
 1. Choose a guest password of at least eight characters if desired. Share it separately from the invite. The server verifies it over pinned TLS using a salted PBKDF2-HMAC-SHA256 verifier.
 2. To protect room history on disk, choose a separate history passphrase of at least ten characters. Use a long, unique passphrase and keep a copy in a password manager. It is required whenever you reopen an encrypted room. There is no recovery service.
-3. Under **Invite friends**, set an internet link lifetime of 15 minutes, an hour, a day, a week, or until hosting stops. The host checks expiry when someone joins. Stopping the host expires every internet link. Connected guests stay online after link expiry. Legacy direct address invites have no timer.
+3. Under **Invite friends**, set a lifetime of 15 minutes, an hour, a day, a week or no expiry, a maximum number of uses, and an optional name. The options apply to internet and direct links. The host checks them when someone joins. Stopping the host expires every internet link. People who already joined stay members after a link expires, runs out or is revoked, unless they are kicked or banned. See and revoke links in **Server settings → Invites**.
 4. For private messages, open a member's profile and choose **Private messages**. Compare the displayed security code over a separate trusted channel before sending sensitive information. The code must match on both devices. A changed key blocks sending until you compare the new code, approve it and rejoin.
 
 Private messages use non-exportable per-server P-256 device keys in IndexedDB. Sugar remembers peer keys on first contact. The two clients derive directional AES-256-GCM keys with ECDH and HKDF-SHA-256 and per-connection random values. Numbered messages travel over the WebRTC data channel without plaintext fallback. This implementation has not received an independent security audit. It does not provide forward secrecy at the application layer or verify the person behind a new identity. A dishonest host can misrepresent new members. Verify codes independently. Local DM history, contacts and profile data remain readable in the device profile.
@@ -57,7 +96,9 @@ Optional room encryption uses a separately salted PBKDF2-HMAC-SHA256 key with 60
 
 ### Backups and moving hosts
 
-Stop hosting, then choose **Privacy & backups → Back up** for a saved server. Use a separate backup password. Transfer the encrypted .sugarbackup file privately to the new host. On the destination choose **Restore a backup** and unlock the restored server under **Host again**. Never share a backup with a guest. An unlocked backup grants control of the room. Never run two copies simultaneously. Restoring preserves the certificate, chat, roles and artwork, rotates the direct invitation secret, and refuses to replace an existing server. Prior history and guest passwords remain in effect. Device identities and private conversations are excluded.
+While hosting, **Server settings → Backups** makes encrypted copies on a schedule or on demand, keeps the number you choose and removes older ones from that folder. Automatic backups run while Sugar is open. The password is kept in the system keyring. Without one, enter it again each time Sugar starts.
+
+You can also stop hosting, then choose **Privacy & backups → Back up** for a saved server. Use a separate backup password. Backups made by this version cannot be restored by 0.9.1 or older. Older backups can still be restored here. Transfer the encrypted .sugarbackup file privately to the new host. On the destination choose **Restore a backup** and unlock the restored server under **Host again**. Never share a backup with a guest. An unlocked backup grants control of the room. Never run two copies simultaneously. Restoring preserves the certificate, chat, roles and artwork, rotates the direct invitation secret, and refuses to replace an existing server. Prior history and guest passwords remain in effect. Device identities and private conversations are excluded.
 
 [Standalone Linux server, Docker, VPS and migration guide](HOSTING.md)
 
@@ -89,6 +130,20 @@ Update the host and all guests. Older clients do not understand channel separati
 
 ### Roles and storage
 
+### Managing a server
+
+Owners and moderators open **Server settings** beside the server name.
+
+- **Overview** shows who is connected, uptime, storage and traffic passing through the server. Direct calls, streams and files are not counted.
+- **Channels** renames and deletes channels, sets who can read, post or join, and picks an AFK room. Only the owner can delete channels or change permissions and the AFK room. Deleted channels disappear from Sugar, but their posts remain in the append-only log.
+- **Members**, **Bans** and **Invites** cover kicks, bans from an hour to permanent, and links. A ban covers one Sugar profile. Someone can make a new profile, so also reset the invite links to keep them out. Moderators can only remove members and readers.
+- **Activity** lists the last 200 management actions.
+- **Look** and **Backups** are for the owner and the hosting computer.
+
+Channel read permissions are enforced by the host, and Sugar sends direct copies only to people who can read the channel. Everyone should update first, since 0.9.1 and older send direct copies of a post to all connected members.
+
+New servers can start from a template. Save your own under **Server settings → Channels**.
+
 Select a member as owner to assign a role. Members can post and upload artwork. Moderators can also create channels and manage pins. Readers can read, use voice and exchange private messages, but cannot post to the room, react, or add shared artwork. The normal client also disables sending files for readers. Assignments are per local identity and server. They are useful for trusted groups. A fresh device or deleted profile can join as a new member with the invite.
 
 Sugar saves a random per-server identity in the app data directory. It sends this identifier over pinned TLS to the room host on join. The host can impersonate users, so only join hosts you trust. Contacts, direct chat and profile details are stored in the local browser profile without separate at-rest encryption. The host saves roles, custom channels, message changes, pins and artwork alongside history in a `.social` file. Keep these files private and include them in backups.
@@ -111,7 +166,9 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 - **Games & windows** prioritizes recognizable game titles in the picker. Detection uses a title list and runs only when picking a source. Confirm the thumbnail before sharing. On Windows 11 choose **Selected window process only** to capture the process and its children, which can include several windows. On Linux, play sound before opening the picker and choose an **App** entry for an active PulseAudio stream. This needs pactl and parec with compatible monitor support. Applications may use several streams. If the selected stream changes, share again. No automatic system-audio fallback.
 - **Start camera** shares the selected webcam with all server members, including later arrivals. Stop it from Gaming. Each user can send one camera plus one screen, and watch multiple members at once. Click **PiP** on a playing tile to float it above other apps. Each viewer adds upload traffic.
 - **Request recording** or **Request instant replay** after starting a share. Only your shared video and selected stream audio are captured. Whole-system audio can include calls. Every other member has to agree within 45 seconds. Decline, withdrawal, leaving, a membership change or stopping the share discards unsaved capture. Save before stopping the share. Files already saved remain on disk. This cannot prevent independent capture outside Sugar.
-- **Stop & save** writes WebM to the system Videos folder under Sugar. Recording saves automatically at 512 MiB to bound memory. Replay maintains overlapping in-memory recordings, typically saving the most recent 15–30 seconds after warmup. Saving early or repeatedly can yield shorter clips. Capture adds CPU and memory load.
+- **Stop & save** writes WebM to the system Videos folder under Sugar. Recording saves automatically at 512 MiB to bound memory. Capture adds CPU and memory load.
+- **Instant replay** keeps the last 30, 60, 90 or 120 seconds in memory with one extra video encoder. Choose the length under **Gaming** before requesting it. The request tells everyone the length and that clips may be posted to this server. **Save clip** opens a preview while replay keeps running. Post the clip, save it to Videos/Sugar or discard it. Clips start at a keyframe and can run about two seconds longer than chosen. An optional Ctrl+Alt+C shortcut saves straight to disk from inside a game on Windows and X11.
+- **Clips** posted to the server appear above the message box and under **Gaming**. A clip is only downloaded from its poster when someone presses Play or Save. It disappears when the poster leaves, unless you already loaded it. The poster can remove it from the list for everyone. Copies already saved to disk remain. If someone agreed with an older version, the clip can only be saved. Read-only members cannot post.
 
 ## Connectivity and performance
 
@@ -162,7 +219,7 @@ The public GitHub Pages launcher uses the part after # to open Sugar. That part 
 
 For voice, webcam and screen sharing, WebRTC tries direct paths first. If still connecting after 2.5 seconds, Sugar adds a local IPv4 ICE candidate that forwards encrypted packets through the host's existing room connection. Live performance shows **Via host** for this path. It uses extra host bandwidth, can add delay, and may drop packets under congestion. Both peers and the host need this update. Direct media and the optional TURN settings remain available. No guaranteed frame rate or universal firewall compatibility.
 
-Use this early build with people you trust. Room members may see each other's network addresses. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts or ban lists. Avoid posting invitations publicly.
+Use this early build with people you trust. Room members may see each other's network addresses. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts, and a ban applies to one Sugar profile. Avoid posting invitations publicly.
 
 For rooms without history encryption the host saves plain JSON Lines history and private configuration files under the Electron user data folder, usually `%APPDATA%\-Sugar-\rooms` or `~/.config/-Sugar-/rooms`. The app loads the latest 500 posts across channels on connection. The full log remains on disk. Keep the room folder private, including backups. Uninstalling leaves your data in place.
 
@@ -211,16 +268,20 @@ To package the same Linux build for Nobara, install rpmbuild and run `bash build
 
 The fetch script downloads both Electron archives and checks them against the release checksums. Packages appear under ../output. To run locally after building the Linux core, use `linux/electron app` on a desktop with Chromium sandbox support. No runtime npm install is required.
 
-The source archive includes the FFmpeg 7.1.2 source and encoder header and dispatcher sources for rebuilding the Windows helper. Run `node linux-install-test.js` to check in-app Linux updates with a simulated package manager. Run `node hardware-test.js` and `node matrix-test.js` to check selection and profile settings. For protocol tests run `node core-test.js`. Run `node codec-test.js` for codec preference and bitrate checks with simulated capability data. For the two-window smoke test install `playwright@1.66.1` with npm and run `node test.js` in an isolated Linux test desktop. The test uses simulated devices, separate profiles and a sandbox-disabled Electron test process. Production launchers use the default sandbox. Use `node upgrade-test.js` to check profile compatibility under Linux, or `node pictures.js` to generate UI screenshots with sample users and messages. Test ports 47820, 47837 and 47839 must be free.
+The source archive includes the FFmpeg 7.1.2 source and encoder header and dispatcher sources for rebuilding the Windows helper. Run `node linux-install-test.js` to check in-app Linux updates with a simulated package manager. Run `node hardware-test.js` and `node matrix-test.js` to check selection and profile settings. For protocol tests run `node core-test.js`. Run `node robustness-test.js` to check recovery from damaged history, dead connections, busy password checks and full artwork storage. Run `node codec-test.js` for codec preference and bitrate checks with simulated capability data. For the two-window smoke test install `playwright@1.66.1` with npm and run `node test.js` in an isolated Linux test desktop. The test uses simulated devices, separate profiles and a sandbox-disabled Electron test process. Production launchers use the default sandbox. Use `node upgrade-test.js` to check profile compatibility under Linux, or `node pictures.js` to generate UI screenshots with sample users and messages. Test ports 47820, 47837 and 47839 must be free.
 
 Run `node playback-test.js` in the same isolated test desktop for the sustained playback check. The test verifies viewer opt-in, measures frames submitted for presentation on the viewer, and checks stop and resume. Exit status 2 means at least one sample fell below 1080p60.
 
 Run `node extras-test.js` in an isolated Linux test desktop for all four talk keys, soundboard effects, WAV loading and emoji delivery. Run `node matrix-test.js` and `node consent-test.js` to check stream configurations and source permissions with simulated APIs. For the Linux device tests install Xvfb, Openbox, PulseAudio, pulseaudio-utils, libXtst, Python 3 and Playwright. Run `bash linux-media-test.sh` in an isolated Linux test environment with no desktop on :92. These tests use private virtual devices, an X11 test display and a sample game window. Set EXE to the absolute path of a packaged executable to test it.
 
-On an isolated X11 desktop with ffprobe, Python 3 and libXtst, run `node gaming-test.js` for the overlay, global hold key, camera, concurrent sharing, PiP, replay and consent tests. Use port 47883. The media suite includes two concurrent tones for application isolation.
+On an isolated X11 desktop with ffmpeg, run `node clips-test.js` to trim real recordings. With Openbox, Python 3 and libXtst, run `node clips-ui-test.js` for clip consent, posting, playback and removal between two clients. On an isolated X11 desktop with ffprobe, Python 3 and libXtst, run `node gaming-test.js` for the overlay, global hold key, camera, concurrent sharing, PiP, replay and consent tests. Use port 47883. The media suite includes two concurrent tones for application isolation.
 
 The original app code is MIT licensed. Bundled dependencies carry their own notices. See app/LICENSE, the font and icon licenses, Rust-notices.txt and Electron's bundled license files.
 
+
+### Party tests
+
+Copy the native core into app first. Run `node party-test.js` for the host rules. In an isolated desktop session with Playwright, run `node party-ui-test.js` for three clients using voice, chat, votes and shared sounds. Test ports 47893 and 47894 must be free.
 
 ### Social tests
 

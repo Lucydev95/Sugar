@@ -4,11 +4,11 @@
     <meta charset="utf-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; img-src 'self' data: blob:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'"
     />
     <title>-Sugar-</title>
     <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="appearance.css" /><link rel="stylesheet" href="social.css"/></head>
+  <link rel="stylesheet" href="appearance.css" /><link rel="stylesheet" href="social.css"/><link rel="stylesheet" href="streaming.css"/><link rel="stylesheet" href="party.css"/><link rel="stylesheet" href="server-admin.css"/></head>
   <body>
     <div id="windowControls" role="group" aria-label="Window controls">
       <button id="minWindow" title="Minimize to tray" aria-label="Minimize to tray"></button>
@@ -62,6 +62,7 @@
                   required
               /></label>
             </div>
+            <label id="templateRow">Template<select id="template"></select></label>
           </div>
           <label id="joining" hidden
             >Private invite<input id="url" placeholder="sugar://…"
@@ -95,6 +96,7 @@
           <button id="talk" hidden>Hold to talk</button
           ><button id="deafen" data-i="headphones">Deafen</button>
           <button id="mic" data-i="mic" disabled>Mute mic</button>
+          <button id="goLive" data-i="radio" hidden><span>Go Live</span></button>
           <button id="share" data-i="monitor-up">Share screen</button>
           <button id="sounds" data-i="audio-lines">Soundboard</button>
         </div>
@@ -154,7 +156,19 @@
     <script src="stream.js"></script>
     <script src="hardware.js"></script>
     <script src="media.js"></script>
+    <script src="voice-chain.js"></script>
+    <script src="voice-listen.js"></script>
+    <script src="music-room.js"></script>
     <script src="settings.js"></script>
+    <script src="voice-devices.js"></script>
     <script src="network.js"></script><script src="picker.js"></script>
-  <script src="gaming.js"></script><script src="record.js"></script><script src="appearance.js"></script><script src="social.js"></script><script src="files.js"></script><script src="privacy.js"></script><script src="secure-chat.js"></script><script src="inbox.js"></script></body>
+  <script src="gaming.js"></script><script src="record.js"></script><script src="appearance.js"></script><script src="social.js"></script><script src="files.js"></script><script src="privacy.js"></script><script src="secure-chat.js"></script><script src="inbox.js"></script>
+    <script src="golive.js"></script>
+    <script src="previews.js"></script>
+    <script src="clips.js"></script>
+    <script src="performance.js"></script>
+    <script src="party.js"></script>
+    <script src="server-admin.js"></script>
+    <script src="controller.js"></script>
+  </body>
 </html>

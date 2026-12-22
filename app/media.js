@@ -2,7 +2,6 @@
 let mic = null,
   display = null,
   context,
-  micGuard,
   mix,
   reportTimer,
   muted = false;
@@ -63,6 +62,7 @@ class Peer {
     pc.ondatachannel = ({ channel: c }) => {
       if (c.label === "rally") this.bind(c);
       else if (c.label === "sugar-file") incomingFile(this, c);
+      else if (c.label === "sugar-clip") serveClip(this, c);
       else c.close();
     };
     if (me < user.id) {
@@ -100,9 +100,10 @@ class Peer {
     this.guard.port.postMessage("stop");
     this.guard.disconnect();
     this.remoteSource.disconnect();
+    this.listen.stop();
     this.audio.srcObject?.getTracks().forEach((t) => t.stop());
     this.audio.srcObject = null;
-    this.guard = this.remoteSource = this.guardedTrack = null;
+    this.guard = this.remoteSource = this.guardedTrack = this.listen = null;
     this.indicateCut(false);
   }
   protectVoice() {
@@ -117,10 +118,13 @@ class Peer {
       this.guard = new AudioWorkletNode(context, "voice-cutoff");
       this.guard.port.onmessage = (e) => this.indicateCut(e.data);
       const output = context.createMediaStreamDestination();
-      this.remoteSource.connect(this.guard).connect(output);
+      this.remoteSource.connect(this.guard);
+      this.listen = listenChain(context, this.guard);
+      this.listen.output.connect(output);
       this.audio.srcObject = output.stream;
     }
     this.guard.parameters.get("limit").value = this.shoutLimit;
+    this.listen.update(this);
   }
   levels() {
     this.protectVoice();
@@ -139,6 +143,7 @@ class Peer {
       privateChat.opened(this);
       roster();
       this.state();
+      announceClips(this);
     };
     dc.onclose = () => {
       this.secure = false;
@@ -147,6 +152,7 @@ class Peer {
       endNative(this);
       this.camLive = false;
       this.requested = this.sharing = this.watching = false;
+      clearPreview(this);
       if (this.pc.signalingState !== "closed") this.update();
       roster();
     };
@@ -155,6 +161,7 @@ class Peer {
       try {
         const m = JSON.parse(data);
         if (privateChat.handle(this, m) || socialPacket(this, m)) return;
+        if (clipPacket(this, m)) return;
         handleVideo(this, m);
         if (m.type === "webcam") {
           this.camLive = m.active === true;
@@ -165,6 +172,7 @@ class Peer {
           if (!this.requested) {
             endNative(this);
             syncEncoder();
+            previewSoon();
           }
           this.report = null;
           this.update();
@@ -194,11 +202,14 @@ class Peer {
           if (this.remoteStream !== m.stream || !m.active) {
             startWatch(this, false);
             this.watching = false;
+            clearPreview(this);
           }
+          this.streamAudio = typeof m.audio === "boolean" ? m.audio : null;
           this.remoteStream = m.stream;
           this.sharing = m.active === true;
           this.update();
         }
+        if (m.type === "preview") receivePreview(this, m);
         if (
           m.type === "chat" &&
           typeof m.text === "string" &&
@@ -228,7 +239,13 @@ class Peer {
   }
   state() {
     this.control({ type: "webcam", active: !!camera });
-    this.control({ type: "screen", active: !!display, stream: display?.id });
+    this.control({
+      type: "screen",
+      active: !!display,
+      stream: display?.id,
+      audio: !!display?.getAudioTracks().length,
+    });
+    if (this.previewStream !== display?.id) previewSoon();
   }
   scheduleRoute() {
     clearTimeout(this.routeTimer);
@@ -277,7 +294,7 @@ class Peer {
         }
         const codecs = await acceleration;
         preferVideo(pc, codecs, data.codecs);
-        await pc.setLocalDescription();
+        await describeLocal(pc);
         this.send({ codecs, description: pc.localDescription.toJSON() });
         this.update();
       })
@@ -307,6 +324,7 @@ class Peer {
                   : sameZone(users.find((u) => u.id === this.user.id))
                     ? voiceTrack()
                     : null;
+            if (!video) await limitAudio(sender, this.isGame(t));
             if (sender.track === next) return;
             await sender.replaceTrack(next);
             if (video && next && !this.isCamera(t)) await configure(sender);
@@ -331,6 +349,7 @@ class Peer {
     endNative(this);
     this.camLive = false;
     cameraTile(this);
+    clearPreview(this);
     this.remove?.();
     this.disconnectVoice();
     this.game.srcObject = null;
@@ -388,17 +407,17 @@ function updateMedia() {
   }
   $("share").classList.toggle("active", !!display);
   $("voice").classList.toggle("active", !!mic);
+  goLiveState();
 }
 function hangup() {
-  clearInterval(gateTimer);
+  voiceChain?.stop();
+  voiceChain = null;
+  localLevel = 0;
   mic?.getTracks().forEach((t) => t.stop());
   mic = null;
   registerMute();
   muted = false;
   holding = false;
-  sourceNode = null;
-  if (micGuard) micGuard.port.onmessage = null;
-  micGuard = null;
   $("micCut").hidden = true;
   context?.close();
   context = mix = null;
@@ -415,15 +434,17 @@ async function joinVoice() {
   $("voice").disabled = true;
   let stream, ac;
   try {
+    await loadCleanup();
     stream = await openInput(prefs);
     if (session !== me) {
       tracksOff(stream);
       return;
     }
-    ac = new AudioContext();
+    // RNNoise works on 48 kHz audio, whatever the output device uses.
+    ac = new AudioContext({ sampleRate: 48000 });
     await setOutput(ac, prefs.output);
     await ac.resume();
-    await ac.audioWorklet.addModule("voice-cutoff.js");
+    await prepareVoice(ac);
     if (session !== me) {
       tracksOff(stream);
       ac.close();
@@ -432,12 +453,6 @@ async function joinVoice() {
     context = ac;
     muted = prefs.joinMuted;
     mix = ac.createMediaStreamDestination();
-    micGain = ac.createGain();
-    micGuard = new AudioWorkletNode(ac, "voice-cutoff");
-    micGuard.port.onmessage = (e) => {
-      if (context === ac) $("micCut").hidden = !e.data;
-    };
-    micGain.connect(micGuard).connect(mix);
     boardGain = ac.createGain();
     boardGain.connect(mix);
     boardGain.connect(ac.destination);
@@ -466,6 +481,7 @@ function stopShare() {
   finishRecording(false);
   resetEncoder();
   clearInterval(reportTimer);
+  stopPreviews();
   for (const p of peers.values()) {
     p.requested = false;
     endNative(p);
@@ -492,8 +508,7 @@ function play(buffer) {
   gain.connect(boardGain);
   src.start();
 }
-function effect(notes, wave) {
-  const ctx = context;
+function effect(notes, wave, ctx = context, output = boardGain) {
   notes.forEach((f, i) => {
     const osc = ctx.createOscillator(),
       gain = ctx.createGain(),
@@ -504,7 +519,7 @@ function effect(notes, wave) {
     gain.gain.setValueAtTime(0.12, t);
     gain.gain.exponentialRampToValueAtTime(0.001, t + 0.31);
     osc.connect(gain);
-    gain.connect(boardGain);
+    gain.connect(output);
     osc.start(t);
     osc.stop(t + 0.32);
   });

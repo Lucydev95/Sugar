@@ -34,6 +34,7 @@ function resetSocial() {
   $("zone").replaceChildren();
   $("transfers")?.replaceChildren();
   resetFiles();
+  resetClips();
 }
 function initSocial(data) {
   book = JSON.parse(localStorage["contacts." + me] || "{}");
@@ -42,23 +43,32 @@ function initSocial(data) {
   if (pf.status || pf.avatar || pf.banner) api.send({ type: "profile", ...pf });
 }
 function applyMeta(data) {
-  meta = data;
+  // The host leaves out artwork that did not change.
+  const { assets, icon, background } = meta;
+  meta = { assets, icon, background, ...data };
   channels.splice(0, channels.length, ...meta.text);
-  const current = $("zone").value;
-  $("zone").replaceChildren(...meta.voice.map((x) => new Option(x, x)));
-  if (meta.voice.includes(current)) $("zone").value = current;
+  const current = $("zone").value,
+    party = [...$("zone").querySelectorAll("[data-party]")];
+  $("zone").replaceChildren(
+    ...meta.voice.map((x) => new Option(x, x)),
+    ...party,
+  );
+  if (meta.voice.includes(current) || party.some((o) => o.value === current))
+    $("zone").value = current;
   $("crest").hidden = !safeImg(meta.icon);
   if (safeImg(meta.icon)) $("crest").src = meta.icon;
   $("feed").style.backgroundImage = safeImg(meta.background)
     ? 'linear-gradient(#041526bf,#041526e8),url("' + meta.background + '")'
     : "";
   tabs();
+  roomTypeChanged();
 }
 $("zone").onchange = () => {
   if (mic) voiceCue([494, 740]);
   if (mic) api.send({ type: "voice", active: true, zone: $("zone").value });
   roster();
   updateMedia();
+  roomTypeChanged();
 };
 function drawRooms() {
   $("addVoice").hidden = $("addText").hidden = !manager();
@@ -74,17 +84,21 @@ function drawRooms() {
       name,
       () => {
         if ($("voice").disabled || active) return;
+        if (!serverAdmin.canJoin(name)) return serverAdmin.locked(name);
         $("zone").value = name;
         if (mic) $("zone").onchange();
         else joinVoice();
       },
-      "volume-2",
+      musicRoom(name) ? "music-2" : "volume-2",
     );
     join.className = "voiceRoom";
     join.dataset.room = name;
-    join.title = active ? "Connected" : "Join " + name;
+    join.title =
+      (active ? "Connected" : "Join " + name) +
+      (musicRoom(name) ? " · Music quality (stereo)" : "");
     join.setAttribute("aria-pressed", String(active));
     join.append(el("small", String(occupants.length)));
+    serverAdmin.markVoice(join, name);
     for (const u of occupants) {
       const row = button(root, "", () => openPerson(u.id));
       row.className = "roomMember";
@@ -241,7 +255,7 @@ function openPerson(id) {
       el("p", u.status || "Online"),
       el("small", roleOf(id) + " · " + id.slice(0, 8)),
     );
-    if (roleOf(me) !== "Reader")
+    if (serverAdmin.canPost(channel))
       button(root, "Mention in #" + channel, () => insertMention(u.name));
     const peer = peers.get(id);
     if (peer) {
@@ -262,6 +276,7 @@ function openPerson(id) {
       );
       const mute = toggle(mixer, "localMute", "Mute participant", peer);
       mute.addEventListener("change", () => peer.levels());
+      equalizer(mixer, id);
     }
     button(root, "Copy member ID", () => api.copy(id), "copy");
     function action(title, action, state) {
@@ -285,7 +300,7 @@ function openPerson(id) {
         null,
       );
     else action("Add friend", "request", "sent");
-    if (roleOf(me) === "Owner") {
+    if (roleOf(me) === "Owner" && roleOf(id) !== "Owner") {
       const roles = el("select");
       roles.id = "role";
       for (const r of ["Member", "Moderator", "Reader"])
@@ -295,6 +310,7 @@ function openPerson(id) {
         api.send({ type: "role", key: id, value: roles.value });
       root.append(el("h4", "Server role"), roles);
     }
+    serverAdmin.personActions(root, id, u.name);
   }
   button(root, "Private messages", () => directChat(id), "send");
 }
@@ -495,7 +511,7 @@ $("profile").onclick = () => {
 };
 $("addText").onclick = () => manageRoom("text");
 $("addVoice").onclick = () => manageRoom("voice");
-$("manage").onclick = () => manageRoom();
+$("manage").onclick = () => (manager() ? serverAdmin.open() : manageRoom());
 function manageRoom(kind) {
   const root = modal(kind ? "Create " + kind + " channel" : "Server settings");
   root.append(
@@ -511,6 +527,7 @@ function manageRoom(kind) {
   name.maxLength = 26;
   root.append(name);
   name.focus();
+  const music = musicSwitch(root, kind);
   for (const key of kind ? [kind] : ["text", "voice"])
     button(root, "Create " + key + " channel", () => {
       const value = name.value.trim().replace(/ +/g, "-");
@@ -527,25 +544,10 @@ function manageRoom(kind) {
           name.reportValidity()
         );
       api.send({ type: "channel", key, value });
+      if (key === "voice" && music()) setMusic(value, true);
       $("modal").close();
     });
   name.oninput = () => name.setCustomValidity("");
-  if (!kind && roleOf(me) === "Owner")
-    for (const key of ["icon", "background"]) {
-      upload(root, "server-" + key, "Server " + key, async (f) =>
-        api.send({
-          type: "theme",
-          key,
-          value: await picture(
-            f,
-            ...(key === "icon" ? [100, 100] : [960, 540]),
-          ),
-        }),
-      );
-      button(root, "Clear " + key, () =>
-        api.send({ type: "theme", key, value: "" }),
-      );
-    }
 }
 function clearReply() {
   replyKey = null;
@@ -602,7 +604,7 @@ function decorate(a, d, m) {
     b.title = title;
     b.setAttribute("aria-label", title);
   }
-  if (roleOf(me) !== "Reader") {
+  if (serverAdmin.canPost(m.channel))
     tool("Reply", "reply", () => {
       replyKey = key;
       $("replying").hidden = false;
@@ -612,6 +614,7 @@ function decorate(a, d, m) {
       button($("replying"), "", clearReply, "x");
       $("message").focus();
     });
+  if (roleOf(me) !== "Reader") {
     tool("React", "smile", () => {
       const root = modal("React");
       const grid = el("div", null, "grid emoji");
@@ -622,7 +625,7 @@ function decorate(a, d, m) {
           $("modal").close();
         });
     });
-    if (m.from === me)
+    if (m.from === me && serverAdmin.canPost(m.channel))
       tool("Edit", "pencil", () => {
         const root = modal("Edit message"),
           field = el("textarea");

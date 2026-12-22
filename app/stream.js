@@ -105,7 +105,9 @@ function playback(peer) {
   fig.append(v, caption);
   const close = button(fig, "", () => peer.watch(false), "x");
   close.title = "Stop watching";
+  close.className = "tileClose";
   addPip(fig, v);
+  tileControls(fig, peer);
   $("streams").append(fig);
   $("streams").hidden = false;
   // Count frames actually submitted for presentation. Do not equate decoded
@@ -190,7 +192,7 @@ async function diagnostics() {
 }
 function streamPanel() {
   const panel = $("live");
-  panel.replaceChildren();
+  panel.querySelector(".streamInfo")?.remove();
   if (display) {
     const summary = el("div", null, "streamInfo");
     summary.append(
@@ -223,11 +225,9 @@ function streamPanel() {
       summary.append(line);
       if (!p.native && p.info) summary.append(el("small", p.info));
     }
-    panel.append(summary);
+    panel.prepend(summary);
   }
-  for (const p of peers.values())
-    if (p.sharing && !p.watching) {
-      button(panel, "Watch " + p.user.name, () => p.watch(true), "monitor-up");
-    }
+  streamCards();
+  if (typeof performancePanel === "function") performancePanel(panel);
   panel.hidden = !panel.childElementCount;
 }

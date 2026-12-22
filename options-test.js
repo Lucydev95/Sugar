@@ -57,8 +57,17 @@ async function save(p) {
       .querySelector(".info[role=status]")
       .textContent.includes("refreshed"),
   );
+  // Noise removal covers the browser's filter and would take out test tones.
+  assert(await a.isDisabled("#noise"));
+  assert(await a.isChecked("#noise"));
+  await a.click("#denoise");
+  assert(await a.isDisabled("#clicks"));
   for (const id of ["auto", "echo", "noise", "hotkey", "joinMuted"])
     await a.click("#" + id);
+  await a.click("#micMonitor");
+  await a.click("#spatial");
+  await a.selectOption("#voiceEffect", "robot");
+  await a.selectOption("#voiceEffect", "none");
   for (const name of ["USB_Mic", "Studio_Mic"]) {
     await a.selectOption("#input", { label: name });
     await a.click("#testMic");
@@ -108,6 +117,12 @@ async function save(p) {
         prefs.priority === "motion" &&
         prefs.mbps === 8 &&
         prefs.key === "KeyT" &&
+        !prefs.denoise &&
+        !prefs.noise &&
+        prefs.clicks &&
+        !prefs.micMonitor &&
+        prefs.spatial &&
+        prefs.autoHeadset &&
         !prefs.stats,
     ),
   );
@@ -228,6 +243,9 @@ async function save(p) {
   );
   await openSettings(a);
   await a.click("#reset");
+  assert(await a.isDisabled("#noise"));
+  assert(await a.isEnabled("#clicks"));
+  assert(await a.isDisabled("#key"));
   await save(a);
   assert(
     await a.evaluate(() =>

@@ -91,8 +91,9 @@ async function open(i) {
   await p.click("#focusMode");
   assert(await p.isVisible("aside"));
   await p.click("#invite");
-  await p.fill("#content input", "127.0.0.1");
+  await p.fill("#content [list=addresses]", "127.0.0.1");
   await p.getByText("Copy private invite").click();
+  await p.waitForSelector("#modal", { state: "hidden" });
   const invite = await apps[0].evaluate(({ clipboard }) =>
     clipboard.readText(),
   );
@@ -102,6 +103,9 @@ async function open(i) {
   await b.fill("#url", invite);
   await b.click("#start");
   await b.waitForSelector("#room");
+  // RNNoise removes the fake microphone's beeps.
+  for (const page of [p, b])
+    await page.evaluate(() => (prefs.denoise = false));
   await p.click('[data-room="Lounge"]');
   await b.click('[data-room="Lounge"]');
   await p.waitForFunction(

@@ -1,39 +1,10 @@
 "use strict";
 let camera = null,
   overlayTimer,
-  gateTimer,
   appAudio,
   localLevel = 0;
 function gameTitle(s) {
-  return (
-    s.id.startsWith("window:") &&
-    /\b(orbit run|counter[- ]strike|cs2|valorant|warframe|apex legends|minecraft|fortnite|overwatch|league of legends|rocket league|roblox|dota 2|baldur.s gate|elden ring|cyberpunk 2077|grand theft auto|gta v|pubg|helldivers|call of duty|world of warcraft|battlefield|rust|terraria|path of exile|rainbow six|red dead redemption|the finals)\b/i.test(
-      s.name,
-    )
-  );
-}
-function setupGate() {
-  clearInterval(gateTimer);
-  const analyser = context.createAnalyser(),
-    gate = context.createGain();
-  analyser.fftSize = 1024;
-  const samples = new Float32Array(analyser.fftSize);
-  sourceNode.connect(analyser);
-  sourceNode.connect(gate);
-  gate.connect(micGain);
-  let until = 0;
-  gate.gain.value = prefs.gate ? 0 : 1;
-  gateTimer = setInterval(() => {
-    analyser.getFloatTimeDomainData(samples);
-    let energy = 0;
-    for (const n of samples) energy += n * n;
-    localLevel = Math.sqrt(energy / samples.length);
-    const now = context.currentTime;
-    if (localLevel > 10 ** ((-70 + prefs.gate * 0.5) / 20)) until = now + 0.2;
-    const open = !prefs.gate || now < until;
-    gate.gain.setTargetAtTime(open ? 1 : 0, now, open ? 0.004 : 0.04);
-    if (!open) localLevel = 0;
-  }, 20);
+  return s.id.startsWith("window:") && !!gameName(s.name);
 }
 async function bindGamingKeys() {
   const errors = await api
@@ -133,6 +104,7 @@ function cameraTile(p) {
   v.onclick = () => fig.requestFullscreen().catch(() => {});
   fig.append(v, el("figcaption", p.user.name + " · Camera"));
   addPip(fig, v);
+  tileControls(fig);
   $("streams").append(fig);
   $("streams").hidden = false;
 }
@@ -308,6 +280,7 @@ $("gaming").onclick = () => {
     button(c, "Start camera", () => cameraOn(sel.value)).id = "camera";
   }
   recordingMenu(c);
+  clipMenu(c);
 };
 function cameraOffAndClose() {
   cameraOff();

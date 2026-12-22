@@ -838,6 +838,51 @@ dialog.wide {
 meter::-webkit-meter-optimum-value {
   background: #4ef2db;
 }
+meter.cut::-webkit-meter-optimum-value {
+  background: #ff9d8a;
+}
+.wide .options h4 {
+  margin: 20px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.wide .options h4:first-child {
+  margin-top: 0;
+  padding-top: 0;
+  border: 0;
+}
+.wide .options .switches {
+  margin: 12px 0;
+}
+.wide .switch:has(input:disabled) {
+  opacity: 0.5;
+}
+.switch input:disabled {
+  cursor: default;
+}
+dialog.wide:has(.savebar) {
+  scroll-padding: 70px 0 110px;
+}
+.wide .savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: 14px -24px -20px;
+  padding: 0 24px 14px;
+  background: #102136;
+  border-top: 1px solid var(--line);
+}
+.wide #content .savebar .actions {
+  margin-top: 0;
+  border: 0;
+}
+.wide .savebar .info:not(:empty) {
+  margin: 12px 0 0;
+}
+.wide #testCut {
+  color: #ffb3a4;
+  margin: -4px 0 8px;
+}
 .wide summary {
   cursor: pointer;
   color: var(--aqua);
@@ -981,4 +1026,3 @@ figure .pip{left:10px;right:auto;font-size:12px;padding:6px 10px}
 main header{gap:6px;min-width:0}
 #search{min-width:70px;max-width:28%}
 #gaming.active{color:var(--aqua)}
-#streams:has(figure:nth-child(2)) figure{min-width:48%}

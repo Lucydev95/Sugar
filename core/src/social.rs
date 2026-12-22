@@ -16,8 +16,7 @@ fn image(s: &str) -> bool {
 }
 impl Room {
     pub(super) fn role(&self, uid: &str) -> &str {
-        let u = &self.members[uid].user;
-        if u["host"] == true {
+        if self.members[uid].user["host"] == true {
             return "Owner";
         }
         self.meta["roles"][uid].as_str().unwrap_or("Member")
@@ -40,32 +39,53 @@ impl Room {
             return;
         }
         let mut next = self.meta.clone();
+        let mut log = None;
         let key = field(m, "key");
         let val = field(m, "value");
         match kind {
-            "role"
-                if owner
-                    && matches!(val, "Moderator" | "Member" | "Reader")
-                    && self.members.contains_key(key)
-                    && key != uid =>
-            {
+            "role" => {
+                if !owner
+                    || !matches!(val, "Moderator" | "Member" | "Reader")
+                    || !self.is_member(key)
+                    || key == uid
+                    || self.rank_of(key) == 3
+                {
+                    self.refuse(uid, "You cannot change that role");
+                    return;
+                }
                 next["roles"][key] = json!(val);
+                log = Some(self.audited(uid, "role", key, "", val));
             }
-            "channel"
-                if admin
-                    && matches!(key, "voice" | "text")
-                    && !val.is_empty()
-                    && val.len() <= 26
-                    && val.chars().all(|c| c.is_alphanumeric() || "-_".contains(c)) =>
-            {
+            "channel" if admin && matches!(key, "voice" | "text") && admin::valid_name(val) => {
                 let list = next[key].as_array_mut().unwrap();
                 if list.contains(&json!(val)) || list.len() >= 64 {
                     return;
                 }
                 list.push(json!(val));
+                log = Some(self.audited(uid, "channel.create", &format!("{key}/{val}"), val, ""));
+            }
+            "music"
+                if admin
+                    && m["value"].is_boolean()
+                    && next["voice"]
+                        .as_array()
+                        .is_some_and(|l| l.contains(&json!(key))) =>
+            {
+                if !next["music"].is_object() {
+                    next["music"] = json!({});
+                }
+                let map = next["music"].as_object_mut().unwrap();
+                if m["value"] == true {
+                    map.insert(key.into(), json!(true));
+                } else {
+                    map.remove(key);
+                }
+                let state = if m["value"] == true { "On" } else { "Off" };
+                log = Some(self.audited(uid, "music", &format!("voice/{key}"), key, state));
             }
             "theme" if owner && matches!(key, "icon" | "background") && image(val) => {
-                next[key] = json!(val)
+                next[key] = json!(val);
+                log = Some(self.audited(uid, "theme", key, key, ""));
             }
             "asset"
                 if can_write
@@ -91,10 +111,19 @@ impl Room {
                 else {
                     return;
                 };
-                let id = format!("{}/{}", field(post, "from"), field(post, "id"));
+                let rank = self.rank_of(uid);
+                let channel = field(post, "channel");
+                if !admin::can_view(&self.meta, rank, channel) {
+                    return;
+                }
+                let id = admin::post_key(post);
                 let change = &mut next["changes"][&id];
                 match kind {
-                    "delete" if owner => *change = json!({"deleted":true}),
+                    "delete" if owner => {
+                        *change = json!({"deleted":true});
+                        let (from, name) = (field(post, "from"), field(post, "name"));
+                        log = Some(self.audited(uid, "message.delete", from, name, channel));
+                    }
                     "pin" if admin => {
                         let pin = change["pinned"] != true;
                         change["pinned"] = json!(pin);
@@ -106,6 +135,7 @@ impl Room {
                     }
                     "edit"
                         if can_write
+                            && admin::can_send(&self.meta, rank, channel)
                             && post["from"] == uid
                             && !val.is_empty()
                             && val.chars().count() <= 4000 =>
@@ -122,24 +152,16 @@ impl Room {
             }
             _ => return,
         }
-        let Ok(bytes) = serde_json::to_vec(&next) else {
-            return;
+        let audited = log.is_some();
+        let mut next = admin::Next::new(Some(next), log);
+        // Full artwork storage must not block chat changes, and moderation must always work.
+        next.limit = match kind {
+            "asset" | "theme" => Some(6_000_000),
+            "delete" | "role" => None,
+            _ => Some(12_000_000),
         };
-        let tmp = format!("{}.tmp", self.path);
-        if bytes.len() > 6_000_000
-            || self
-                .vault
-                .seal("social", &bytes)
-                .and_then(|sealed| {
-                    fs::write(&tmp, sealed)?;
-                    fs::rename(tmp, &self.path)?;
-                    Ok(())
-                })
-                .is_err()
-        {
-            let _ = self.members[uid].tx.try_send(Arc::new(
-                json!({"type":"error","message":"Room storage full or unavailable"}).to_string(),
-            ));
+        if let Err(e) = self.apply(next) {
+            self.refuse(uid, &e.to_string());
             return;
         }
         // Only drop the live copy once the durable deletion marker is committed.
@@ -147,7 +169,8 @@ impl Room {
             self.posts
                 .retain(|p| p["from"] != m["from"] || p["id"] != m["id"]);
         }
-        self.meta = next;
-        self.publish(json!({"type":"social","meta":self.meta}));
+        if audited {
+            self.send_admin(uid);
+        }
     }
 }

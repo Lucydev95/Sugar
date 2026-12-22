@@ -1,13 +1,12 @@
 "use strict";
 let activeProfile;
-$("share").onclick = async () => {
-  if (display) return stopShare();
+$("share").onclick = () => (display ? stopShare() : openPicker());
+async function openPicker(kind = "screen") {
   const session = me,
     c = modal("Share your screen"),
     draft = { ...prefs, shareAudio: "" };
   $("modal").className = "wide";
   let selected,
-    kind = "screen",
     all = [],
     loading = false,
     dead = false;
@@ -76,6 +75,8 @@ $("share").onclick = async () => {
             : draft.shareAudio
               ? "This separate audio input stays live even when your voice mic is muted."
               : "Everyone on this server can watch. Audio stays off unless selected.";
+    if (prefs.sharePreviews)
+      warning.textContent += " Members see a small preview before they join.";
   }
   audioHint();
   sound.addEventListener("change", audioHint);
@@ -161,88 +162,97 @@ $("share").onclick = async () => {
       kind = all[0].id.startsWith("window:") ? "window" : "screen";
     switchTo(kind);
   }
-  async function begin() {
+  function begin() {
     if (!selected || !me || dead) return;
-    $("share").disabled = true;
     $("modal").close();
-    let stream, extra;
-    const system = draft.shareAudio === "system";
-    try {
-      await api.select({ id: selected.id, system });
-      const height = draft.size,
-        width = Math.round((height * 16) / 9),
-        fps = draft.fps;
-      const video = {
-        width: { ideal: width, max: width },
-        height: { ideal: height, max: height },
-        frameRate: { ideal: fps, max: fps },
-      };
-      stream = await devices.getDisplayMedia({ video, audio: system });
-      const track = stream.getVideoTracks()[0];
-      if (!system)
-        stream.getAudioTracks().forEach((t) => {
-          t.stop();
-          stream.removeTrack(t);
-        });
-      if (
-        draft.shareAudio === "process" ||
-        draft.shareAudio.startsWith("app:")
-      ) {
-        const id =
-          draft.shareAudio === "process"
-            ? /^window:(\d+)/.exec(selected.id)?.[1]
-            : draft.shareAudio.slice(4);
-        if (!id) throw Error("Choose a game window");
-        stream.addTrack(await startAppSound(id));
-      } else if (draft.shareAudio && !system) {
-        extra = await devices.getUserMedia({
-          audio: {
-            deviceId: { exact: draft.shareAudio },
-            autoGainControl: false,
-            noiseSuppression: false,
-            echoCancellation: false,
-          },
-        });
-        stream.addTrack(extra.getAudioTracks()[0]);
-      }
-      if (draft.shareAudio && !stream.getAudioTracks().length)
-        throw Error("No stream audio");
-      track.contentHint = draft.priority === "game" ? "motion" : draft.priority;
-      await track.applyConstraints(video);
-      if (session !== me || track.readyState !== "live")
-        throw Error("Capture ended");
-      activeProfile = { ...draft, name: selected.name };
-      display = stream;
-      track.onended = () => {
-        if (display === stream) stopShare();
-      };
-      for (const t of stream.getAudioTracks())
-        t.onended = () => {
-          if (display === stream) {
-            stream.removeTrack(t);
-            notice("Stream audio disconnected. Video is still live.");
-            updateMedia();
-          }
-        };
-      const actual = track.getSettings();
-      if (actual.height < height || actual.frameRate < fps - 0.1)
-        notice("Source below your target. Check viewer playback stats.");
-      reportTimer = setInterval(diagnostics, 3000);
-      updateMedia();
-    } catch (e) {
-      endAppSound();
-      console.warn("Capture", e.message);
-      tracksOff(stream);
-      tracksOff(extra);
-      if (display === stream) stopShare();
-      notice(
-        draft.shareAudio
-          ? "Could not share with audio. Check the input or choose video only."
-          : "Capture unavailable. Check the window and screen recording permissions.",
-      );
-    } finally {
-      $("share").disabled = false;
-    }
+    return startShare(selected, draft);
   }
   await load();
-};
+}
+
+// Shared by the source picker and Go Live. Resolves to true once the share is live.
+async function startShare(source, draft) {
+  if (!me || display || $("share").disabled) return false;
+  if (typeof streamProfile === "function") draft = streamProfile(draft);
+  const session = me,
+    system = draft.shareAudio === "system";
+  $("share").disabled = true;
+  let stream, extra;
+  try {
+    await api.select({ id: source.id, system });
+    const height = draft.size,
+      width = Math.round((height * 16) / 9),
+      fps = draft.fps;
+    const video = {
+      width: { ideal: width, max: width },
+      height: { ideal: height, max: height },
+      frameRate: { ideal: fps, max: fps },
+    };
+    stream = await devices.getDisplayMedia({ video, audio: system });
+    if (typeof processCapture === "function")
+      stream = await processCapture(stream, draft);
+    const track = stream.getVideoTracks()[0];
+    if (!system)
+      stream.getAudioTracks().forEach((t) => {
+        t.stop();
+        stream.removeTrack(t);
+      });
+    if (draft.shareAudio === "process" || draft.shareAudio.startsWith("app:")) {
+      const id =
+        draft.shareAudio === "process"
+          ? /^window:(\d+)/.exec(source.id)?.[1]
+          : draft.shareAudio.slice(4);
+      if (!id) throw Error("Choose a game window");
+      stream.addTrack(await startAppSound(id));
+    } else if (draft.shareAudio && !system) {
+      extra = await devices.getUserMedia({
+        audio: {
+          deviceId: { exact: draft.shareAudio },
+          autoGainControl: false,
+          noiseSuppression: false,
+          echoCancellation: false,
+        },
+      });
+      stream.addTrack(extra.getAudioTracks()[0]);
+    }
+    if (draft.shareAudio && !stream.getAudioTracks().length)
+      throw Error("No stream audio");
+    track.contentHint = draft.priority === "game" ? "motion" : draft.priority;
+    await track.applyConstraints(video);
+    if (session !== me || track.readyState !== "live")
+      throw Error("Capture ended");
+    activeProfile = { ...draft, name: source.name };
+    display = stream;
+    track.onended = () => {
+      if (display === stream) stopShare();
+    };
+    for (const t of stream.getAudioTracks())
+      t.onended = () => {
+        if (display === stream) {
+          stream.removeTrack(t);
+          notice("Stream audio disconnected. Video is still live.");
+          updateMedia();
+        }
+      };
+    const actual = track.getSettings();
+    if (actual.height < height || actual.frameRate < fps - 0.1)
+      notice("Source below your target. Check viewer playback stats.");
+    reportTimer = setInterval(diagnostics, 3000);
+    updateMedia();
+    return true;
+  } catch (e) {
+    endAppSound();
+    console.warn("Capture", e.message);
+    tracksOff(stream);
+    tracksOff(extra);
+    if (display === stream) stopShare();
+    notice(
+      draft.shareAudio
+        ? "Could not share with audio. Check the input or choose video only."
+        : "Capture unavailable. Check the window and screen recording permissions.",
+    );
+    return false;
+  } finally {
+    $("share").disabled = false;
+  }
+}
