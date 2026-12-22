@@ -233,7 +233,8 @@ async function sample(clients) {
   });
   const ram = { all: 0 };
   for (const pids of after)
-    for (const [k, v] of Object.entries(memory(pids))) ram[k] = (ram[k] || 0) + v;
+    for (const [k, v] of Object.entries(memory(pids)))
+      ram[k] = (ram[k] || 0) + v;
   return { cpu, ram };
 }
 
@@ -271,7 +272,9 @@ const scenes = {
   async "voice, both muted"(open) {
     const both = await voice(open);
     for (const c of both)
-      await c.page('$("mic").getAttribute("aria-pressed") !== "true" && $("mic").click()');
+      await c.page(
+        '$("mic").getAttribute("aria-pressed") !== "true" && $("mic").click()',
+      );
     return both;
   },
   async "voice, both talking"(open) {
@@ -294,7 +297,9 @@ async function host(open) {
 async function pair(open) {
   const a = await host(open),
     b = await open();
-  const link = await a.page('host.invite.replace(/\\/\\/[^:]+/, "//127.0.0.1")');
+  const link = await a.page(
+    'host.invite.replace(/\\/\\/[^:]+/, "//127.0.0.1")',
+  );
   await b.page(
     `$("nickname").value = "Nova"; $("join").click(); $("url").value = ${JSON.stringify(link)}; $("start").click()`,
   );
@@ -308,7 +313,8 @@ async function voice(open) {
     await c.page(
       `prefs.denoise = false; document.querySelector('[data-room="Lounge"]').click()`,
     );
-  for (const c of both) await c.until("!!mic && !![...peers.values()][0].guard");
+  for (const c of both)
+    await c.until("!!mic && !![...peers.values()][0].guard");
   return both;
 }
 // Members and posts arrive the way the room sends them, without 30 real people.
@@ -341,7 +347,9 @@ const show = (a) =>
     : (a[0] ?? NaN).toFixed(0);
 function table(title, head, rows) {
   console.log("\n" + title);
-  const wide = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
+  const wide = head.map((h, i) =>
+    Math.max(h.length, ...rows.map((r) => r[i].length)),
+  );
   for (const r of [head, ...rows])
     console.log(r.map((x, i) => x.padEnd(wide[i])).join("  "));
 }
@@ -365,11 +373,24 @@ async function startup() {
         r.blank ??= [];
         r.blank.push(Math.max(0, c.marks.painted - c.marks.shown));
       }
-  const keys = ["js", "created", "page", "shown", "painted", "scripts", "usable", "blank", "work"];
+  const keys = [
+    "js",
+    "created",
+    "page",
+    "shown",
+    "painted",
+    "scripts",
+    "usable",
+    "blank",
+    "work",
+  ];
   table(
     `Startup, ms after the process starts. Median (lowest-highest) of ${runs}`,
     ["profile / version", ...keys],
-    Object.entries(results).map(([k, r]) => [k, ...keys.map((x) => show(r[x]))]),
+    Object.entries(results).map(([k, r]) => [
+      k,
+      ...keys.map((x) => show(r[x])),
+    ]),
   );
   return results;
 }
@@ -401,7 +422,9 @@ async function prepare(app, profile) {
 }
 async function idle() {
   const wanted = process.env.SCENES?.split(",").map((s) => s.trim());
-  const names = Object.keys(scenes).filter((s) => !wanted || wanted.includes(s));
+  const names = Object.keys(scenes).filter(
+    (s) => !wanted || wanted.includes(s),
+  );
   const results = {};
   for (const name of names)
     for (let i = 0; i < rounds; i++)
@@ -426,7 +449,10 @@ async function idle() {
         }
       }
   for (const [what, title] of [
-    ["cpu", `Processor time, ms used per second over ${secs} s (1000 = one full core)`],
+    [
+      "cpu",
+      `Processor time, ms used per second over ${secs} s (1000 = one full core)`,
+    ],
     ["ram", "Memory, MB (PSS)"],
   ]) {
     const kinds = ["all", "main", "page", "draw", "other", "room"];
@@ -435,13 +461,15 @@ async function idle() {
       ["scene / version", ...kinds],
       Object.entries(results).map(([k, list]) => [
         k,
-        ...kinds.map((x) => list.map((r) => r[what][x] || 0)).map((a) =>
-          what === "cpu"
-            ? a.length > 1
-              ? `${median(a).toFixed(1)} (${Math.min(...a).toFixed(1)}-${Math.max(...a).toFixed(1)})`
-              : a[0].toFixed(1)
-            : show(a),
-        ),
+        ...kinds
+          .map((x) => list.map((r) => r[what][x] || 0))
+          .map((a) =>
+            what === "cpu"
+              ? a.length > 1
+                ? `${median(a).toFixed(1)} (${Math.min(...a).toFixed(1)}-${Math.max(...a).toFixed(1)})`
+                : a[0].toFixed(1)
+              : show(a),
+          ),
       ]),
     );
   }
@@ -455,18 +483,30 @@ const cleanUp = async () => {
 module.exports = { launch, scenes, sample, tree, cleanUp, root, wait };
 if (require.main === module)
   (async () => {
-  console.log("Load before:", os.loadavg().map((n) => n.toFixed(1)).join(" "));
-  const start = runs ? await startup() : null;
-  const scene = rounds && process.env.SCENES !== "" ? await idle() : null;
-  console.log("Load after:", os.loadavg().map((n) => n.toFixed(1)).join(" "));
-  if (process.env.JSON_OUT)
-    fs.writeFileSync(process.env.JSON_OUT, JSON.stringify({ start, scene }));
-})()
-  .catch((e) => {
-    console.error(e);
-    process.exitCode = 1;
-  })
-  .finally(async () => {
-    await cleanUp();
-    process.exit();
-  });
+    console.log(
+      "Load before:",
+      os
+        .loadavg()
+        .map((n) => n.toFixed(1))
+        .join(" "),
+    );
+    const start = runs ? await startup() : null;
+    const scene = rounds && process.env.SCENES !== "" ? await idle() : null;
+    console.log(
+      "Load after:",
+      os
+        .loadavg()
+        .map((n) => n.toFixed(1))
+        .join(" "),
+    );
+    if (process.env.JSON_OUT)
+      fs.writeFileSync(process.env.JSON_OUT, JSON.stringify({ start, scene }));
+  })()
+    .catch((e) => {
+      console.error(e);
+      process.exitCode = 1;
+    })
+    .finally(async () => {
+      await cleanUp();
+      process.exit();
+    });

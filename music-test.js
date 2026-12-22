@@ -372,7 +372,7 @@ const settled = (p, music) =>
   });
   const shared = await a.evaluate(async () => {
     const p = [...peers.values()][0],
-      stream = p.game.srcObject;
+      stream = new MediaStream([p.gameInput]);
     await new Promise((r) => setTimeout(r, 1000));
     const source = context.createMediaStreamSource(stream);
     return {

@@ -91,6 +91,13 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
   win.on("maximize", updateSize);
   win.on("unmaximize", updateSize);
   win.webContents.on("did-finish-load", updateSize);
+  function updateShown() {
+    if (!win.isDestroyed())
+      win.webContents.send("window-shown", win.isVisible());
+  }
+  win.on("show", updateShown);
+  win.on("hide", updateShown);
+  win.webContents.on("did-finish-load", updateShown);
   ipcMain.on("window-action", (event, action) => {
     if (
       win.isDestroyed() ||
