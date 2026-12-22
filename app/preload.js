@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld("bridge", {
       "stageUpdate",
       "installLinux",
       "cancelUpdate",
+      "restoreUpdate",
+      "updateNotice",
       "archive",
       "backupPlan",
       "setBackupPlan",

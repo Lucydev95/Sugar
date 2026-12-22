@@ -56,6 +56,7 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
     { label: "Quit Sugar", click: quit },
   ]);
   try {
+    if (app.commandLine?.hasSwitch("self-test")) throw Error("Self-test");
     const icon = nativeImage.createFromPath(path.join(__dirname, "sugar.png"));
     if (icon.isEmpty()) throw Error("Missing Sugar icon");
     tray = new Tray(icon.resize({ width: 32, height: 32 }));

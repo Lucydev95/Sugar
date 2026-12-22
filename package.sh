@@ -49,13 +49,8 @@ chmod -R a+rX "$stage/deb"
 chmod 4755 "$stage"/deb/opt/sugar-chat/chrome-sandbox
 dpkg-deb -Zzstd -z3 --root-owner-group --build "$stage/deb" ../output/Sugar-0.9.1-amd64.deb &
 pid=$!
-cp setup.nsi wizard.bmp sugar.ico "$stage/"
+cp setup.nsi swap.nsh list-files.py wizard.bmp sugar.ico "$stage/"
 cd "$stage"
-python3 - <<'PY' 
-from pathlib import Path
-with open('remove.nsh','w') as f:
- for p in sorted(Path('windows').rglob('*'),reverse=True):
-  print(('RMDir' if p.is_dir() else 'Delete')+' "$INSTDIR\\'+str(p.relative_to('windows')).replace('/','\\')+'"',file=f)
-PY
+python3 list-files.py
 makensis -V2 setup.nsi
 wait "$pid"
