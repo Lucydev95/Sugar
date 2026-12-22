@@ -4,10 +4,8 @@ on:
     branches: [claude/project-thread-wzi15d]
 permissions:
   contents: read
-  actions: read
 jobs:
   build:
-    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -18,7 +16,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: out, path: out, compression-level: 0, retention-days: 3}
   nobara:
-    if: false
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -32,7 +29,6 @@ jobs:
         with: {name: out, path: out}
       - run: docker run --privileged --shm-size=2g -e NOBARA=${{ matrix.nobara }} -v "$PWD:/w" -w /w fedora:44 bash ci/nobara.sh
   debian:
-    if: false
     needs: build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -46,16 +42,17 @@ jobs:
           npm install --ignore-scripts --no-audit --no-save playwright@1.66.1
           bash ci/ui.sh DEB out/Sugar-1.0.1-amd64.deb
   windows-tests:
+    needs: build
     runs-on: windows-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: {part: [again]}
+      matrix: {part: [logic, ui1, ui2, ui3, ui4, slow]}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: out, path: out, run-id: 51128028121, github-token: '${{ github.token }}'}
+        with: {name: out, path: out}
       - shell: pwsh
         run: |
           choco install ffmpeg -y --no-progress | Select-Object -Last 3
@@ -66,12 +63,9 @@ jobs:
           $dir = "$env:LOCALAPPDATA\Programs\-Sugar-"
           Copy-Item "$dir\resources\app\*.exe" .\app\ -Force
           $env:EXE = "$dir\-Sugar-.exe"
-          node ci/note.js
-          Copy-Item app\*.js,app\*.css,app\*.html "$dir\resources\app\" -Force
           node ci/win.js ${{ matrix.part }}
           exit $LASTEXITCODE
   windows:
-    if: false
     needs: build
     runs-on: windows-latest
     timeout-minutes: 45
@@ -239,7 +233,6 @@ jobs:
           Write-Host 'Wizard shortcut and launch opt-out passed'
 
   windows-update:
-    if: false
     needs: build
     runs-on: windows-latest
     timeout-minutes: 45
@@ -279,3 +272,35 @@ jobs:
           Copy-Item ci\player\* .\player\resources\app\
           node ci/win-social.js
           exit $LASTEXITCODE
+  server:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: out, path: out}
+      - run: |
+          mkdir host && tar -xzf out/Sugar-1.0.0-server-linux-x64.tar.gz -C host && cd host && ls -lR . | head -30
+          docker compose up --build -d
+          for i in $(seq 60); do docker compose exec -T sugar test -s /data/internet.invite && break; sleep 2; done
+          docker compose exec -T sugar sh -c 'wc -c < /data/internet.invite; wc -c < /data/direct.invite'
+          docker compose logs sugar | sed 's#sugar://.*#(link)#; s#https://.*#(link)#'
+          docker compose exec -T sugar test -s /data/internet.invite
+          docker compose stop && docker compose up -d && sleep 5 && docker compose ps | grep -q Up
+  draft:
+    needs: [nobara, debian, windows-tests, windows, windows-update, windows-social, server]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions: {contents: write}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: out, path: out}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          mkdir rel
+          cp out/Sugar-1.0.0-Setup-x64.exe out/Sugar-1.0.0-amd64.deb out/sugar-chat-1.0.0-1.x86_64.rpm out/Sugar-1.0.0-server-linux-x64.tar.gz rel/
+          git archive --format=zip -o rel/Sugar-1.0.0-source.zip HEAD ':(exclude)ci' ':(exclude).github'
+          cd rel && sha256sum * > ../SHA256SUMS.txt && mv ../SHA256SUMS.txt . && cat SHA256SUMS.txt
+          gh release create v1.0.0 --repo "$GITHUB_REPOSITORY" --draft --target main --title 'Sugar 1.0.0' --notes 'Draft' *

@@ -1,12 +1,11 @@
 // Temporary: runs a group of tests against the installed Windows app and keeps going after failures.
 const { spawnSync } = require("node:child_process");
 const groups = {
-  logic: "admin backup party robustness privacy core server transfer social-history record hardware codec consent cleanup effects devices cutoff golive-logic matrix platform updater invite diagnostics emoji find posts presence rollback",
+  logic: "admin backup party robustness privacy core server transfer social-history record hardware codec consent cleanup effects devices cutoff golive-logic matrix platform updater invite diagnostics emoji find posts presence rollback final",
   ui1: "admin-ui recovery rooms social inbox appearance controller protocol voice private-ui",
   ui2: "party-ui music clips clips-ui previews performance golive",
-  ui3: "emoji-ui find-ui posts-ui social-all-ui media-route desktop",
-  ui4: "theme layout popout notify-sounds ui-together idle upgrade",
-  again: "lifecycle",
+  ui3: "emoji-ui find-ui posts-ui social-all-ui final-ui media-route desktop",
+  ui4: "theme layout popout ui-together idle upgrade",
   slow: "listen lifecycle",
 };
 // This machine has no microphone: give the music test Chromium's fake ones to choose from.

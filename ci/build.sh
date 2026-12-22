@@ -13,7 +13,7 @@ linux(){ v=$1
   d=w/deb$v; dpkg-deb -R w/a.deb $d
   cp -r app/. $d/opt/sugar-chat/resources/app/
   cp core/target/release/rally-core $d/opt/sugar-chat/resources/app/
-  sed -i "s/\"0.9.1\"/\"$v\"/" $d/opt/sugar-chat/resources/app/package.json
+  sed -i "s/\"1.0.0\"/\"$v\"/" $d/opt/sugar-chat/resources/app/package.json
   sed -i "s/^Version: .*/Version: $v/" $d/DEBIAN/control
   chmod -R a+rX $d; chmod 4755 $d/opt/sugar-chat/chrome-sandbox
   dpkg-deb -Zzstd -z3 --root-owner-group --build $d out/Sugar-$v-amd64.deb
@@ -28,9 +28,9 @@ cp -r app/. w/win/resources/app/
 cp core/target-win/x86_64-pc-windows-gnu/release/rally-core.exe w/win/resources/app/
 windows(){ v=$1; s=w/s$v/stage
   mkdir -p $s w/output; cp -r w/win $s/windows
-  sed -i "s/\"0.9.1\"/\"$v\"/" $s/windows/resources/app/package.json
+  sed -i "s/\"1.0.0\"/\"$v\"/" $s/windows/resources/app/package.json
   cp setup.nsi swap.nsh list-files.py wizard.bmp sugar.ico $s/
-  sed -i "s/VERSION \"0.9.1\"/VERSION \"$v\"/" $s/setup.nsi
+  sed -i "s/VERSION \"1.0.0\"/VERSION \"$v\"/" $s/setup.nsi
   # 1.0.2 does not start. 1.0.3 stops like a power cut, with all files moved but the journal still there.
   [ $v != 1.0.2 ] || sed -i '1i throw Error("Broken on purpose");' $s/windows/resources/app/main.js
   [ $v != 1.0.3 ] || sed -i "s|^  !insertmacro SugarFiles SwapFile|&\n  System::Call 'kernel32::TerminateProcess(p -1, i 9)'|" $s/setup.nsi
@@ -40,4 +40,13 @@ windows(){ v=$1; s=w/s$v/stage
 pids=(); for v in 1.0.0 1.0.1; do linux $v & pids+=($!); done; for p in "${pids[@]}"; do wait $p; done
 pids=(); for v in 1.0.0 1.0.1 1.0.2 1.0.3; do windows $v & pids+=($!); done; for p in "${pids[@]}"; do wait $p; done
 [ $(ls out | wc -l) = 8 ]
+# The server for Linux without a desktop: no graphics libraries.
+CARGO_TARGET_DIR=$root/core/target-headless cargo build --manifest-path core/Cargo.toml --release --locked --features headless
+mkdir -p w/srv/app
+cp compose.yaml server.js Dockerfile HOSTING.md .dockerignore w/srv/
+for f in archive.js backups.js room.js internet.js LICENSE Rust-notices.txt Link-notices.txt; do cp app/$f w/srv/app/; done
+cp core/target-headless/release/rally-core w/deb1.0.0/opt/sugar-chat/resources/app/sugar-link w/srv/app/
+chmod 755 w/srv/app/rally-core w/srv/app/sugar-link
+objdump -T w/srv/app/rally-core | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1; ldd w/srv/app/rally-core
+tar -czf out/Sugar-1.0.0-server-linux-x64.tar.gz --owner=0 --group=0 -C w/srv .
 ls -l out; sha256sum out/*
