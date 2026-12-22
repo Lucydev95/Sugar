@@ -1,3 +1,10 @@
+# Separate windows checks (unreleased)
+
+- `popout-test.js` runs two desktop clients under X11. It pops out a shared screen and the chat, and checks moving video, playback reports, volume, full screen, always on top, themes, two streams at once, messages both ways, replies, reactions, edits, GIFs, deletes, roles, unread marks and drafts. It also covers the tray, a stream ending, leaving, a lost connection, reload, quitting, remembered positions and refused windows.
+- Not tested: Windows, Wayland and several real monitors. On Wayland, Sugar cannot place windows or keep them on top, so it hides that button.
+
+---
+
 # Bug run checks (unreleased)
 
 - `recovery-test.js` drives two desktop clients through a failed join, a lost connection the host has not noticed, notices over dialogs, a muted party switch, the global talk key with a dialog open, a channel deleted behind a party, inbox updates and removing an offline friend.

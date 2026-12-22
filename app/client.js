@@ -431,14 +431,27 @@ function showChannel(key) {
     : "No text channels are open to your role.";
 }
 function draw(m) {
-  m = { ...m, text: visibleText(m) };
   if (
-    m.channel !== channel ||
-    !(m.name + " " + m.text)
+    m.channel === channel &&
+    (m.name + " " + visibleText(m))
       .toLowerCase()
       .includes($("search").value.toLowerCase())
   )
-    return;
+    $("posts").append(postRow(m));
+}
+// What a message row needs from the window it is shown in. popout.js has its own.
+const mainView = {
+  modal: (text) => modal(text),
+  close: () => $("modal").close(),
+  jump: (key) => jump(key),
+  reply: (m) => startReply(m),
+  person: (id) => openPerson(id),
+  get box() {
+    return $("message");
+  },
+};
+function postRow(m, view = mainView) {
+  m = { ...m, text: visibleText(m) };
   const a = el("article"),
     d = el("div"),
     date = new Date(m.time);
@@ -459,13 +472,13 @@ function draw(m) {
   for (const target of [face, d.firstElementChild])
     target.oncontextmenu = (e) => {
       e.preventDefault();
-      if (member(m.from)) openPerson(m.from);
+      if (member(m.from)) view.person(m.from);
     };
   if (mentionsMe(m)) a.classList.add("mentioned");
-  decorate(a, d, m);
+  decorate(a, d, m, view);
   d.firstElementChild.style.color = face.style.backgroundColor || "var(--aqua)";
   a.append(face, d);
-  $("posts").append(a);
+  return a;
 }
 function bottom() {
   $("feed").scrollTop = $("feed").scrollHeight;
@@ -518,14 +531,13 @@ $("compose").onsubmit = (e) => {
   if (!text || !me) return;
   if (!serverAdmin.canPost(channel))
     return notice("Your role can't post in this channel.");
-  const m = {
-    type: "chat",
-    channel,
-    id: crypto.randomUUID(),
-    text,
-    reply: replyKey,
-  };
+  sendPost(channel, text, replyKey);
   clearReply();
+  $("message").value = "";
+  $("message").focus();
+};
+function sendPost(channel, text, reply) {
+  const m = { type: "chat", channel, id: crypto.randomUUID(), text, reply };
   const direct = [];
   for (const [id, p] of peers)
     if (p.dc?.readyState === "open" && serverAdmin.canView(channel, id)) {
@@ -535,29 +547,28 @@ $("compose").onsubmit = (e) => {
       } catch {}
     }
   api.send({ ...m, direct });
-  $("message").value = "";
-  $("message").focus();
-};
+}
 $("message").onkeydown = (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
     $("compose").requestSubmit();
   }
 };
-$("smile").onclick = () => {
+$("smile").onclick = () => emojiPicker();
+function emojiPicker(view = mainView) {
   const g = el("div", null, "grid emoji");
-  modal("Emoji").append(g);
+  view.modal("Emoji").append(g);
   for (const emoji of "😀 😃 😁 😂 🤣 😊 😇 🥰 😍 🤩 😎 🥳 🙃 😉 😜 🤪 🫡 🤔 😬 😭 😤 🤯 😱 🥶 🤡 💀 👻 👾 👍 👎 👏 🙌 🤝 💪 ✌️ ❤️ 💜 🔥 💯 ✨ 🎉 🏆 🎮 🚀 ⚡ 🍕 🍿 🐱 🐸".split(
     " ",
   ))
     button(g, emoji, () => {
-      const t = $("message");
+      const t = view.box;
       if (t.value.length + emoji.length <= 4000)
         t.setRangeText(emoji, t.selectionStart, t.selectionEnd, "end");
-      $("modal").close();
+      view.close();
       t.focus();
     });
-};
+}
 api.listen((m) => {
   if (serverAdmin.event(m)) return;
   if (m.type === "denied") {

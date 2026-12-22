@@ -109,6 +109,7 @@ function playback(peer) {
   close.className = "tileClose";
   addPip(fig, v);
   tileControls(fig, peer);
+  popouts.tile(fig, peer);
   $("streams").append(fig);
   $("streams").hidden = false;
   // Count frames actually submitted for presentation. Do not equate decoded

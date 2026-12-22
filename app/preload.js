@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld("bridge", {
   onSound: (fn) => ipc.on("soundKey", (_, v) => fn(v)),
   onClip: (fn) => ipc.on("clipKey", () => fn()),
   onPCM: (fn) => ipc.on("pcm", (_, v) => fn(v)),
+  popout: (name, action) => ipc.send("popout", name, action),
+  onPopout: (fn) => ipc.on("popout", (_, name, state) => fn(name, state)),
   windows: process.platform === "win32",
   ...Object.fromEntries(
     [

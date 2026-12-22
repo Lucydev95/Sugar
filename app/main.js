@@ -93,18 +93,20 @@ app.whenReady().then(() => {
   require("./encoder").install(ipcMain, win, app);
   win.removeMenu();
   desktop = require("./desktop").install(win, require("electron"));
-  win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  // Only Sugar's own pop-out windows may open. Everything else is denied.
+  const popouts = require("./popout-main").install(win, require("electron"));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
   win.webContents.on("did-start-loading", stop);
   session.defaultSession.setPermissionRequestHandler((wc, p, cb) =>
     cb(
-      wc === win.webContents &&
+      (wc === win.webContents &&
         [
           "media",
           "display-capture",
           "speaker-selection",
           "fullscreen",
-        ].includes(p),
+        ].includes(p)) ||
+        (p === "fullscreen" && popouts.has(wc)),
     ),
   );
   session.defaultSession.setDisplayMediaRequestHandler((req, cb) => {
@@ -155,7 +157,7 @@ app.whenReady().then(() => {
       !process.env.WAYLAND_DISPLAY
     )
       screens = await enumerate({ width: 0, height: 0 });
-    choices = screens || [];
+    choices = (screens || []).filter((x) => !popouts.captures(x.id));
     return choices.map(({ id, name, thumbnail }) => {
       let thumb = "";
       try {

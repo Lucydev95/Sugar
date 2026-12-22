@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="server-admin.css"/>
   <link rel="stylesheet" href="layout.css"/>
   <link rel="stylesheet" href="notify-sounds.css"/>
+  <link rel="stylesheet" href="popout.css"/>
   </head>
   <body>
     <div id="windowControls" role="group" aria-label="Window controls">
@@ -117,7 +118,7 @@
         <header>
           <i data-i="hash"></i><b id="channel"></b>
           <div class="grow"></div>
-          <button id="gaming" data-i="gamepad-2">Gaming</button><button id="health" title="Live performance" data-i="audio-lines">Stats</button><input id="search" type="search" placeholder="Search channel" />
+          <button id="popChat" data-i="external-link" title="Open chat in its own window" aria-label="Open chat in its own window"></button><button id="gaming" data-i="gamepad-2">Gaming</button><button id="health" title="Live performance" data-i="audio-lines">Stats</button><input id="search" type="search" placeholder="Search channel" />
         </header>
         <div id="consent" hidden></div><div id="live" hidden></div>
         <div id="streams" hidden></div>
@@ -178,6 +179,7 @@
     <script src="notify-sounds.js"></script>
     <script src="party.js"></script>
     <script src="server-admin.js"></script>
+    <script src="popout.js"></script>
     <script src="controller.js"></script>
   </body>
 </html>
