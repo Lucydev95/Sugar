@@ -895,8 +895,10 @@ const partyMode = (() => {
       live,
       on.map((id) => ({ id })),
       ({ id }) => {
-        const row = el("div", null, "partyStream");
-        row.append(el("b"));
+        const row = el("div", null, "partyStream"),
+          info = el("span", null, "partyInfo");
+        info.append(el("b"), el("small"));
+        row.append(thumbnail(), info);
         if (id !== me)
           button(row, "", () => {
             const p = peers.get(id);
@@ -905,8 +907,14 @@ const partyMode = (() => {
         return row;
       },
       (row, { id }) => {
-        face(row, id);
+        const seen = peers.get(id)?.preview;
+        setThumbnail(row.firstChild, seen?.image || "");
         put(row.querySelector("b"), id === me ? "You are sharing" : nameOf(id));
+        put(
+          row.querySelector("small"),
+          (id === me ? gameOf(activeProfile?.name || "") : seen?.game) ||
+            "Sharing a screen",
+        );
         const b = row.querySelector("button");
         if (!b) return;
         const watching = !!peers.get(id).watching;
@@ -918,7 +926,135 @@ const partyMode = (() => {
       },
     );
     noStreams.hidden = !!on.length;
+    // Live streams go first, where they can be seen without scrolling.
+    if (on.length ? side.firstChild !== streams : side.firstChild === streams)
+      if (on.length) side.prepend(streams);
+      else reel.before(streams);
     shareRow.hidden = !!display;
+  }
+
+  // Highlight reel. The host lists clip IDs, and the clips stay with members.
+  const [reel] = card("Highlights");
+  const reelRows = make(reel, "div", "partyReel"),
+    noReel = make(
+      reel,
+      "p",
+      "partyNoReel",
+      "Clips that members post during the party show up here.",
+    ),
+    reelRow = make(reel, "div", "", null, "partyRowOf");
+  press(reelRow, "partyPlayReel", "Play all", playReel, "monitor-up");
+  press(
+    reelRow,
+    "partyAddClips",
+    "",
+    () => {
+      for (const c of spareClips()) send("highlight", { id: c.id });
+    },
+    "plus",
+  );
+  const ownClips = new Set();
+  const reelClips = () =>
+    party.reel
+      .map(
+        ({ id, by }) => sharedClips.get(id)?.from === by && sharedClips.get(id),
+      )
+      .filter(Boolean);
+  const spareClips = () =>
+    [...sharedClips.values()].filter(
+      (c) => c.from === me && !party.reel.some((x) => x.id === c.id),
+    );
+  function drawReel() {
+    const list = reelClips(),
+      spare = reader() ? 0 : spareClips().length;
+    keyed(
+      reelRows,
+      list,
+      (c) => {
+        const row = el("div", null, "partyClip"),
+          info = el("span", null, "partyInfo");
+        row.dataset.highlight = c.id;
+        info.append(el("b", nameOf(c.from)), el("small"));
+        row.append(info);
+        button(row, "Play", () => openClip(c.id), "monitor-up");
+        const x = button(row, "", () => send("unhighlight", { id: c.id }), "x");
+        x.className = "partyRemove";
+        x.title = "Remove from highlights";
+        x.setAttribute("aria-label", x.title);
+        return row;
+      },
+      (row, c) => {
+        put(
+          row.querySelector("small"),
+          clipTime(c.seconds) + " · " + (c.game || "Shared screen"),
+        );
+        row.lastChild.hidden = !(boss() || c.from === me);
+      },
+    );
+    noReel.hidden = !!list.length;
+    $("partyPlayReel").hidden = list.length < 2;
+    $("partyAddClips").hidden = !spare;
+    relabel(
+      $("partyAddClips"),
+      spare === 1 ? "Add my posted clip" : "Add my " + spare + " posted clips",
+      "plus",
+    );
+  }
+  function clipsMoved() {
+    for (const id of ownClips)
+      if (!sharedClips.has(id)) {
+        ownClips.delete(id);
+        if (party) send("unhighlight", { id });
+      }
+    for (const c of sharedClips.values()) {
+      if (c.from !== me || ownClips.has(c.id)) continue;
+      ownClips.add(c.id);
+      if (party && !reader()) send("highlight", { id: c.id });
+    }
+    if (party) drawReel();
+  }
+  function playReel() {
+    const queue = reelClips().map((c) => c.id),
+      root = modal("Highlights"),
+      title = make(root, "p", "partyReelTitle"),
+      stage = make(root, "div", "partyReelStage");
+    let at = -1,
+      turn = 0,
+      view;
+    const stop = () => {
+      turn++;
+      view?.release();
+      view = null;
+    };
+    cleanup = stop;
+    async function next() {
+      stop();
+      const now = turn,
+        clip = sharedClips.get(queue[++at]);
+      if (at >= queue.length) return $("modal").close();
+      if (!clip) return next();
+      put(
+        title,
+        at +
+          1 +
+          " of " +
+          queue.length +
+          " · " +
+          clipTitle(clip) +
+          " · Loading…",
+      );
+      stage.replaceChildren();
+      const blob = await fetchClip(clip.id).catch(() => null);
+      if (now !== turn) return;
+      if (!blob) return next();
+      put(title, at + 1 + " of " + queue.length + " · " + clipTitle(clip));
+      view = clipVideo(stage, blob);
+      view.v.muted = deaf;
+      view.v.autoplay = true;
+      view.v.onended = view.v.onerror = next;
+    }
+    press(root, "partyReelNext", "Next clip", next, "arrow-right");
+    next();
   }
 
   // Voice
@@ -1020,6 +1156,7 @@ const partyMode = (() => {
     drawVote();
     drawSounds();
     drawStreams();
+    drawReel();
   }
   function show(focus) {
     if (!party) return;
@@ -1057,7 +1194,7 @@ const partyMode = (() => {
     newest = true;
     empty.hidden = false;
     text.value = game.value = "";
-    for (const list of [faces, answers, games, pads, live])
+    for (const list of [faces, answers, games, pads, live, reelRows])
       list.replaceChildren();
     clearTimeout(fetchTimer);
     clearTimeout(uploadTimer);
@@ -1099,6 +1236,9 @@ const partyMode = (() => {
       const option = new Option(party.title, party.zone);
       option.dataset.party = party.id;
       $("zone").append(option);
+      // A reconnect loses my earlier clips, so take them off the list.
+      for (const { id, by } of party.reel)
+        if (by === me && !sharedClips.has(id)) send("unhighlight", { id });
       const intent = wanted;
       wanted = null;
       if (intent?.show) show(!$("modal").open);
@@ -1180,6 +1320,8 @@ const partyMode = (() => {
   const media = new MutationObserver(drawStreams);
   for (const id of ["live", "streams"])
     media.observe($(id), { childList: true });
+  window.addEventListener("sugar:streams", drawStreams);
+  window.addEventListener("sugar:clips", clipsMoved);
   // Settings can change the mic wording. Cancelling a reconnect also ends it.
   $("modal").addEventListener("close", () => {
     if (!lastInvite) lost = null;

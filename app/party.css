@@ -189,6 +189,7 @@ nav .partyRow[aria-current="true"] {
 #partyActions button,
 .partyRowOf button,
 .partyStream button,
+.partyClip button,
 #partyPropose {
   font-size: 12px;
   padding: 8px 11px;
@@ -535,25 +536,25 @@ nav .partyRow[aria-current="true"] {
   margin: 6px 0 0;
   accent-color: var(--aqua);
 }
-.partyStream {
+.partyStream,
+.partyClip {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 4px 0;
   font-size: 13px;
 }
-.partyStream b {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.partyStream .thumb {
+  width: 96px;
 }
-.partyStream .avatar {
-  width: 26px;
-  height: 26px;
-  border-radius: 9px;
-  font-size: 12px;
+#partyReelStage {
+  min-height: 200px;
+}
+/* The party has its own lists of streams and clips. */
+.partyOpen #live .streamCard,
+.partyOpen #live:not(:has(> :not(.streamCard))),
+.partyOpen #clipStrip {
+  display: none;
 }
 @container (min-width: 1050px) {
   #partyBody {
@@ -600,6 +601,7 @@ nav .partyRow[aria-current="true"] {
 .evil #partyActions button:not(#partyTalk),
 .evil .partyRowOf button:not([aria-pressed="true"]),
 .evil .partyStream button,
+.evil .partyClip button,
 .evil #partyPropose,
 .evil #partyCompose {
   background: #35202a;

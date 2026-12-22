@@ -401,6 +401,10 @@ function wav(seconds = 2.5, rate = 44100) {
   const watch = b.locator("#partyStreams button");
   await watch.waitFor();
   assert((await b.innerText("#partyStreams")).includes("Mira"));
+  await b.waitForSelector("#partyStreams .thumb img[src^='data:image/webp']");
+  assert(await b.isHidden("#live"));
+  if (process.env.SHOT)
+    await b.screenshot({ path: process.env.SHOT.replace(".png", "-live.png") });
   await watch.click();
   await until(
     b,
@@ -412,7 +416,58 @@ function wav(seconds = 2.5, rate = 44100) {
   });
   await watch.waitFor({ state: "detached" });
   assert(await b.isVisible("#partyView"));
-  console.log("Party stream list, watch and stop passed");
+  console.log("Party stream previews, watch and stop passed");
+
+  // Posting a clip during the party adds it to the reel.
+  const film = (p) =>
+    p.evaluate(async () => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 320;
+      canvas.height = 180;
+      const ctx = canvas.getContext("2d"),
+        rec = new MediaRecorder(canvas.captureStream(20)),
+        parts = [];
+      const paint = setInterval(() => {
+        ctx.fillStyle = "hsl(" + (Date.now() % 360) + " 80% 50%)";
+        ctx.fillRect(0, 0, 320, 180);
+      }, 50);
+      rec.ondataavailable = (e) => parts.push(e.data);
+      rec.start();
+      await new Promise((r) => setTimeout(r, 1200));
+      await new Promise((r) => {
+        rec.onstop = r;
+        rec.stop();
+      });
+      clearInterval(paint);
+      postClip({ blob: new Blob(parts, { type: "video/webm" }), seconds: 1 });
+      return [...sharedClips.keys()].at(-1);
+    });
+  const shown = (id) => `#partyReel [data-highlight="${id}"]`;
+  const first = await film(a),
+    second = await film(b);
+  for (const p of [a, b])
+    for (const id of [first, second]) await p.waitForSelector(shown(id));
+  assert.equal(await c.locator("#partyReel > *").count(), 0);
+  if (process.env.SHOT) {
+    await b.locator("#partyPlayReel").scrollIntoViewIfNeeded();
+    await b.screenshot({ path: process.env.SHOT.replace(".png", "-reel.png") });
+  }
+  await b.click("#partyPlayReel");
+  await b.waitForFunction(() =>
+    $("partyReelTitle").textContent.startsWith("2 of 2"),
+  );
+  await b.waitForSelector("#modal", { state: "hidden" });
+  assert(await b.evaluate((id) => sharedClips.get(id).blob.size > 0, first));
+  // Mira is the server owner, so she can take anyone's clip off the reel.
+  assert(await b.isHidden(shown(first) + " .partyRemove"));
+  await a.click(shown(second) + " .partyRemove");
+  await b.waitForSelector(shown(second), { state: "detached" });
+  await b.click("#partyAddClips");
+  await a.waitForSelector(shown(second));
+  await a.evaluate((id) => removeClip(id), first);
+  await b.waitForSelector(shown(first), { state: "detached" });
+  await until(b, () => !document.querySelector("#partyPlayReel:not([hidden])"));
+  console.log("Highlight reel, play all, remove and add back passed");
 
   await a.click("#partyLeave");
   await a.waitForSelector("#partyView", { state: "hidden" });

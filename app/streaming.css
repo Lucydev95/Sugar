@@ -1,0 +1,443 @@
+/* go live */
+nav > .tools #goLive {
+  grid-column: span 2;
+  min-width: 0;
+  justify-content: center;
+  min-height: 34px;
+  background: var(--tint);
+  color: var(--aqua);
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--accent) 38%, transparent);
+}
+nav > .tools #goLive.detected {
+  background: var(--accent);
+  color: #05273a;
+}
+#goLive span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#goLive.detected img {
+  filter: none;
+}
+#content .gameChoice {
+  width: 100%;
+  justify-content: flex-start;
+  margin: 6px 0;
+  background: var(--tint);
+}
+.gameChoice small {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* end go live */
+
+/* previews and stream tiles */
+.liveBadge {
+  background: #d92c48;
+  color: white;
+  border-radius: 5px;
+  padding: 1px 5px;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1.5;
+  letter-spacing: 0.06em;
+  flex: none;
+}
+.roomMember > .liveBadge {
+  margin-left: auto;
+}
+#members .person {
+  position: relative;
+}
+#members .liveBadge {
+  position: absolute;
+  left: 10px;
+  bottom: 1px;
+}
+.thumb {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  aspect-ratio: 16/9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(140deg, var(--tint), #051522);
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: none;
+}
+.thumb .noPreview {
+  width: 24px;
+  height: 24px;
+  filter: invert(0.85);
+  opacity: 0.5;
+}
+.thumb .liveBadge {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+}
+#live .streamInfo {
+  width: 100%;
+}
+#live .streamCard {
+  flex: 1 1 215px;
+  max-width: 290px;
+  padding: 7px;
+  gap: 11px;
+  justify-content: flex-start;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--deep);
+  color: inherit;
+}
+#live .streamCard:hover {
+  background: var(--tint);
+}
+#live .streamCard:focus-visible {
+  border-color: var(--aqua);
+}
+.streamCard .thumb {
+  width: 119px;
+}
+.streamText {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.streamText b,
+.streamText small,
+#streamPeek b,
+#streamPeek small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.streamText small,
+#streamPeek small {
+  color: var(--muted);
+  font-weight: 500;
+}
+.watchLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--aqua);
+}
+.watchLabel img {
+  width: 14px;
+}
+#streamPeek {
+  position: fixed;
+  z-index: 15;
+  width: 236px;
+  display: grid;
+  gap: 3px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 8px 28px #0007;
+  pointer-events: none;
+}
+#streamPeek .thumb {
+  margin-bottom: 4px;
+}
+
+/* :where keeps the gaming mode height in charge. */
+#streams {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: minmax(92px, 1fr);
+  gap: 4px;
+  overflow: hidden auto;
+}
+#streams:not([hidden]) ~ #feed {
+  min-height: 110px;
+}
+#streams:where(:has(> :nth-child(3))) {
+  height: 44vh;
+}
+#streams:has(> :nth-child(2)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#streams:has(> :nth-child(5)) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#streams > figure {
+  margin: 0;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  overflow: hidden;
+  container-type: inline-size;
+}
+#streams > figure:nth-child(3):last-child {
+  grid-column: 1/-1;
+}
+#streams > figure > video {
+  position: absolute;
+  inset: 0;
+}
+#streams.focused {
+  grid-template-columns: minmax(0, 4fr) repeat(var(--sides), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--rows), minmax(0, 1fr));
+  grid-auto-rows: 0;
+}
+#streams.focused > figure {
+  grid-column: auto;
+}
+#streams.focused > .large {
+  grid-column: 1;
+  grid-row: 1/-1;
+}
+#streams.focused > figure:not(.large) :is(.pip, .tileVolume) {
+  display: none;
+}
+#streams figure > button img {
+  display: block;
+  width: 17px;
+}
+#streams .tileClose ~ .tileLarge {
+  right: 42px;
+}
+#streams > :only-child .tileLarge,
+figure:fullscreen .tileLarge {
+  display: none;
+}
+.tileLarge[aria-pressed="true"] {
+  color: var(--aqua);
+  box-shadow: inset 0 0 0 1px var(--aqua);
+}
+#streams figcaption {
+  max-width: calc(100% - 20px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tileVolume {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px 2px 2px;
+  border-radius: 8px;
+  background: #0a1828e6;
+  opacity: 0;
+}
+figure:is(:hover, :focus-within) .tileVolume {
+  opacity: 1;
+}
+.tileVolume button {
+  position: static;
+  padding: 5px;
+  background: none;
+}
+.tileVolume input {
+  width: 78px;
+  height: 15px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+figure:is(:hover, :focus-within):has(.tileVolume:not([hidden])) figcaption {
+  max-width: calc(100% - 150px);
+}
+@container (max-width: 270px) {
+  figure:is(:hover, :focus-within) .tileVolume:not([hidden]) {
+    left: 8px;
+  }
+  figure:is(:hover, :focus-within):has(.tileVolume:not([hidden])) figcaption {
+    opacity: 0;
+  }
+  .tileVolume input {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/* end previews and stream tiles */
+
+/* clips */
+.clipList {
+  display: flex;
+  gap: 6px;
+  font-size: 12px;
+}
+.clipList h4 {
+  margin: 0;
+  align-self: center;
+}
+.clipList section {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 3px 4px 3px 10px;
+  border-radius: 10px;
+  background: var(--tint);
+}
+.clipList span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.clipList small {
+  color: var(--aqua);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#room .clipList button,
+#content .clipList button {
+  width: auto;
+  margin: 0;
+  padding: 5px 8px;
+  background: none;
+  color: #dcf6f7;
+}
+#room .clipList button:hover,
+#content .clipList button:hover {
+  background: #ffffff18;
+}
+.clipList button img {
+  width: 14px;
+}
+#clipStrip {
+  margin: 0 22px;
+  overflow-x: auto;
+  flex-shrink: 0;
+}
+#clipStrip section {
+  flex: none;
+}
+#clipStrip span {
+  max-width: 190px;
+}
+#clipMenu {
+  flex-direction: column;
+  margin-top: 14px;
+}
+#clipMenu h4 {
+  align-self: start;
+}
+#clipOptions select {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  color: inherit;
+  background: var(--deep);
+  font: inherit;
+}
+#clipOptions .switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+#content #clipPost {
+  background: var(--aqua);
+  color: #05273a;
+}
+.clipVideo {
+  display: block;
+  height: auto;
+  max-height: 50vh;
+  margin-bottom: 10px;
+  border-radius: 10px;
+  background: #000;
+  cursor: default;
+}
+#clipProgress {
+  width: 100%;
+  accent-color: var(--aqua);
+}
+
+/* end clips */
+
+/* performance */
+.saving {
+  --solid: 96% !important;
+}
+.saving *,
+.saving *::before,
+.saving *::after {
+  animation: none !important;
+  transition: none !important;
+  backdrop-filter: none !important;
+}
+#hdrAdjust {
+  margin-top: 6px;
+}
+.hdrCompare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.hdrCompare figure {
+  margin: 0;
+}
+.hdrCompare canvas {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  background: var(--base);
+}
+/* end performance */
+
+/* controller */
+.controller :focus:focus {
+  outline: 3px solid var(--accent);
+  outline-offset: 1px;
+  scroll-margin: 12px;
+}
+.controller dialog.wide :focus {
+  scroll-margin-top: 70px;
+}
+.controller .primary:focus:focus {
+  outline-color: white;
+  box-shadow: 0 0 0 5px var(--accent);
+}
+/* A controller cannot hover, so show what the mouse would reveal. */
+.controller figure:not(:fullscreen) :is(button, figcaption, :has(button)),
+.controller
+  figure:fullscreen:focus-within:not(:has(video:focus))
+  :is(button, figcaption, :has(button)),
+.controller figure :focus:not(video) {
+  opacity: 1;
+}
+.padMap {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 7px 18px;
+  margin: 0 0 16px;
+  line-height: 1.4;
+}
+.padMap dt {
+  font-weight: 700;
+  color: var(--aqua);
+}
+.padMap dd {
+  margin: 0;
+}
+
+/* end controller */

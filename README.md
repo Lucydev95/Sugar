@@ -12,11 +12,23 @@ Click **Start party** in the sidebar to open a temporary space for a gaming sess
 - **Ready check** gives everyone 60 seconds to answer.
 - **Game vote** lets each member vote for every game they would play. The leader picks the winner, and ties are broken at random.
 - **Party sounds** play on each member's own device, outside the voice mix, with a volume control for yourself. Members can add up to 12 sounds of 500 KB and 30 seconds each.
-- **Streams** lists party members who are sharing a screen.
+- **Streams** shows a small picture of what party members are sharing, with one click to watch.
+- **Highlights** collects the clips members post during the party. Add clips you posted earlier, or play the whole reel in order. Clips are also posted to the server, and they need the poster to stay connected until you have opened them.
 
 A party closes when the last member leaves. If the last member loses their connection, it waits 60 seconds for them to return. The leader, the server owner and moderators can end it for everyone. Readers can join, talk, vote and play sounds, but cannot start parties, chat, or add games and sounds. A server can run 8 parties at once.
 
-The host keeps party chat, votes and sounds in memory only. They are never written to its disk.
+The host keeps party chat, votes, sounds and the highlight list in memory only. Clips go directly between members. They are never written to its disk.
+
+## Go Live and streaming · next release
+
+- **Go Live** appears in the sidebar. When Sugar recognizes an open game it names it, and one click starts the stream with your saved quality. With no game found, or on Wayland, it opens the source picker. The game's own sound is included where Sugar can match it, never other apps. Turn that off under **Settings → Screen sharing**.
+- **Previews** show members a small picture of a stream, about every 10 seconds, before they join. The person streaming can turn this off under **Screen sharing**.
+- Watched streams and cameras sit in a grid. Enlarge one, or set its volume on the tile without changing voice volume.
+- **Performance mode** caps new shares at 1080p, 30 fps and 15 Mbps, reduces Sugar's own effects while sharing, and lowers the frame rate to 24 or 20 fps when the GPU is saturated. GPU load is only available for NVIDIA cards and some Linux drivers.
+- **HDR correction** adjusts washed-out captures. Sugar receives 8-bit frames, so this corrects contrast and color and is not true HDR tone mapping.
+- **Controllers** with a standard layout can navigate Sugar while its window is focused. Press Select for the button map. Options are under **Appearance**.
+
+Tests: `golive-logic-test.js`, `golive-test.js`, `previews-test.js`, `performance-test.js` and `controller-test.js`. The desktop tests need an isolated X11 display and Playwright. Windows capture, real GPUs, HDR displays and physical controllers have not been tested.
 
 ## Window and tray controls in 0.9.1
 
@@ -125,7 +137,9 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 - **Games & windows** prioritizes recognizable game titles in the picker. Detection uses a title list and runs only when picking a source. Confirm the thumbnail before sharing. On Windows 11 choose **Selected window process only** to capture the process and its children, which can include several windows. On Linux, play sound before opening the picker and choose an **App** entry for an active PulseAudio stream. This needs pactl and parec with compatible monitor support. Applications may use several streams. If the selected stream changes, share again. No automatic system-audio fallback.
 - **Start camera** shares the selected webcam with all server members, including later arrivals. Stop it from Gaming. Each user can send one camera plus one screen, and watch multiple members at once. Click **PiP** on a playing tile to float it above other apps. Each viewer adds upload traffic.
 - **Request recording** or **Request instant replay** after starting a share. Only your shared video and selected stream audio are captured. Whole-system audio can include calls. Every other member has to agree within 45 seconds. Decline, withdrawal, leaving, a membership change or stopping the share discards unsaved capture. Save before stopping the share. Files already saved remain on disk. This cannot prevent independent capture outside Sugar.
-- **Stop & save** writes WebM to the system Videos folder under Sugar. Recording saves automatically at 512 MiB to bound memory. Replay maintains overlapping in-memory recordings, typically saving the most recent 15–30 seconds after warmup. Saving early or repeatedly can yield shorter clips. Capture adds CPU and memory load.
+- **Stop & save** writes WebM to the system Videos folder under Sugar. Recording saves automatically at 512 MiB to bound memory. Capture adds CPU and memory load.
+- **Instant replay** keeps the last 30, 60, 90 or 120 seconds in memory with one extra video encoder. Choose the length under **Gaming** before requesting it. The request tells everyone the length and that clips may be posted to this server. **Save clip** opens a preview while replay keeps running. Post the clip, save it to Videos/Sugar or discard it. Clips start at a keyframe and can run about two seconds longer than chosen. An optional Ctrl+Alt+C shortcut saves straight to disk from inside a game on Windows and X11.
+- **Clips** posted to the server appear above the message box and under **Gaming**. A clip is only downloaded from its poster when someone presses Play or Save. It disappears when the poster leaves, unless you already loaded it. The poster can remove it from the list for everyone. Copies already saved to disk remain. If someone agreed with an older version, the clip can only be saved. Read-only members cannot post.
 
 ## Connectivity and performance
 
@@ -231,7 +245,7 @@ Run `node playback-test.js` in the same isolated test desktop for the sustained 
 
 Run `node extras-test.js` in an isolated Linux test desktop for all four talk keys, soundboard effects, WAV loading and emoji delivery. Run `node matrix-test.js` and `node consent-test.js` to check stream configurations and source permissions with simulated APIs. For the Linux device tests install Xvfb, Openbox, PulseAudio, pulseaudio-utils, libXtst, Python 3 and Playwright. Run `bash linux-media-test.sh` in an isolated Linux test environment with no desktop on :92. These tests use private virtual devices, an X11 test display and a sample game window. Set EXE to the absolute path of a packaged executable to test it.
 
-On an isolated X11 desktop with ffprobe, Python 3 and libXtst, run `node gaming-test.js` for the overlay, global hold key, camera, concurrent sharing, PiP, replay and consent tests. Use port 47883. The media suite includes two concurrent tones for application isolation.
+On an isolated X11 desktop with ffmpeg, run `node clips-test.js` to trim real recordings. With Openbox, Python 3 and libXtst, run `node clips-ui-test.js` for clip consent, posting, playback and removal between two clients. On an isolated X11 desktop with ffprobe, Python 3 and libXtst, run `node gaming-test.js` for the overlay, global hold key, camera, concurrent sharing, PiP, replay and consent tests. Use port 47883. The media suite includes two concurrent tones for application isolation.
 
 The original app code is MIT licensed. Bundled dependencies carry their own notices. See app/LICENSE, the font and icon licenses, Rust-notices.txt and Electron's bundled license files.
 

@@ -46,6 +46,8 @@ struct Party {
     tied: bool,
     games: Vec<Game>,
     clips: Vec<Clip>,
+    // Clip ID and poster. The video itself stays with the members.
+    reel: Vec<(String, String)>,
     uploads: HashMap<String, Upload>,
     played: HashMap<String, Instant>,
 }
@@ -84,7 +86,12 @@ impl Party {
             .iter()
             .map(|c| json!({"id":c.id,"name":c.name,"by":c.by,"size":c.size}))
             .collect();
-        json!({"type":"party","party":{"id":self.id,"title":self.title,"zone":self.zone(),"leader":self.members.first(),"members":self.members,"check":check,"vote":{"open":self.open,"winner":self.winner,"tied":self.tied,"games":games},"clips":clips}})
+        let reel: Vec<_> = self
+            .reel
+            .iter()
+            .map(|(id, by)| json!({"id":id,"by":by}))
+            .collect();
+        json!({"type":"party","party":{"id":self.id,"title":self.title,"zone":self.zone(),"leader":self.members.first(),"members":self.members,"check":check,"vote":{"open":self.open,"winner":self.winner,"tied":self.tied,"games":games},"clips":clips,"reel":reel}})
     }
 }
 pub(super) struct Parties {
@@ -254,6 +261,7 @@ impl Room {
                     tied: false,
                     games: Vec::new(),
                     clips: Vec::new(),
+                    reel: Vec::new(),
                     uploads: HashMap::new(),
                     played: HashMap::new(),
                 });
@@ -466,6 +474,24 @@ impl Room {
                 p.clips
                     .retain(|c| m["clip"] != c.id.as_str() || !(boss || c.by == uid));
                 if p.clips.len() == count {
+                    return;
+                }
+            }
+            "highlight" if can_write => {
+                let Some(key) = uuid(m) else { return };
+                if p.reel.iter().any(|(id, _)| *id == key) {
+                    return;
+                }
+                if p.reel.len() >= 50 {
+                    return self.refuse(uid, "The highlight reel is full");
+                }
+                p.reel.push((key, uid.to_owned()));
+            }
+            "unhighlight" => {
+                let count = p.reel.len();
+                p.reel
+                    .retain(|(id, by)| m["id"] != id.as_str() || !(boss || by == uid));
+                if p.reel.len() == count {
                     return;
                 }
             }

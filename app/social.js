@@ -34,6 +34,7 @@ function resetSocial() {
   $("zone").replaceChildren();
   $("transfers")?.replaceChildren();
   resetFiles();
+  resetClips();
 }
 function initSocial(data) {
   book = JSON.parse(localStorage["contacts." + me] || "{}");

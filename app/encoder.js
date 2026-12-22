@@ -26,7 +26,7 @@ function args({ codec, driver, w, h, fps, mbps, format }) {
       (n) => Number.isInteger(n) && n >= 64 && n <= 4096 && !(n % 2),
     ) ||
     w * h > 4096 * 2160 ||
-    ![15, 30, 60, 120].includes(fps) ||
+    ![15, 20, 24, 30, 60, 120].includes(fps) ||
     ![4, 8, 15, 30, 50].includes(mbps) ||
     !Object.hasOwn(formats, format)
   )

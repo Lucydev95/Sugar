@@ -2,6 +2,65 @@
 const path = require("node:path"),
   { spawn, execFile } = require("node:child_process");
 const windows = process.platform === "win32";
+const run = require("node:util").promisify(execFile);
+const fs = require("node:fs");
+async function windowPid(id) {
+  const number = /^window:(\d+)/.exec(id)?.[1];
+  if (!number) return 0;
+  try {
+    const { stdout } = await run("xprop", ["-id", number, "_NET_WM_PID"], {
+      timeout: 1500,
+    });
+    const pid = Number(/= (\d+)/.exec(stdout)?.[1]) || 0;
+    // A sandboxed game reports a number that means another process here.
+    // Those are low and belong to the system rather than this user.
+    return pid && fs.statSync("/proc/" + pid).uid === process.getuid()
+      ? pid
+      : 0;
+  } catch {
+    return 0;
+  }
+}
+function parentPid(pid) {
+  try {
+    const stat = fs.readFileSync("/proc/" + pid + "/stat", "utf8");
+    return Number(stat.slice(stat.lastIndexOf(")") + 2).split(" ")[1]) || 0;
+  } catch {
+    return 0;
+  }
+}
+// Finds the playing app that is certainly this game, or nothing. With a known
+// process, only it and its children count. Otherwise the full name must match.
+function matchSound(apps, pid, names, parent) {
+  const belongs = (p) => {
+    for (let i = 0; p > 1 && i < 32; i++, p = parent(p))
+      if (p === pid) return true;
+    return false;
+  };
+  const plain = (s) =>
+    String(s)
+      .toLowerCase()
+      .replace(/\.exe$/, "")
+      .replace(/[^\p{L}\p{N}]/gu, "");
+  const wanted = names.map(plain).filter(Boolean);
+  const found = apps.filter((x) =>
+    pid ? belongs(x.pid) : wanted.includes(plain(x.app)),
+  );
+  if (!pid && new Set(found.map((x) => x.pid)).size > 1) return null;
+  return found.find((x) => !x.paused) || found[0] || null;
+}
+// Chromium captures windows, and monitors from Windows 11 24H2 (build 26100),
+// with Windows Graphics Capture, where Windows converts HDR to 8-bit SDR.
+// Older monitor capture copies the desktop without a proper conversion.
+function captureColor(display, platform, release) {
+  const hdr =
+    platform === "win32" &&
+    !!display &&
+    (display.depthPerComponent > 8 ||
+      /PQ|2084|HLG|B67|HDR|SCRGB|80_NITS/i.test(display.colorSpace || ""));
+  const converted = Number(String(release).split(".")[2]) >= 26100;
+  return { hdr, correct: hdr && !converted };
+}
 function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
   let talk,
     audio,
@@ -9,8 +68,10 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
     hud,
     shortcuts = [],
     allowed = new Map(),
+    clipBound = false,
     windowId;
   const saves = new Map();
+  const clipKey = "CommandOrControl+Alt+C";
   handle("saveVideo", async ({ id, mode, chunk, done }) => {
     const fs = require("node:fs/promises");
     if (!id) {
@@ -85,9 +146,24 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
     if (dot === w && !w.isDestroyed()) w.showInactive();
   });
   let sharedScreen;
+  handle("clipKey", (enabled) => {
+    if (clipBound) globalShortcut.unregister(clipKey);
+    clipBound =
+      !!enabled && globalShortcut.register(clipKey, () => send("clipKey"));
+    return clipBound || !enabled;
+  });
+  handle("captureColor", () =>
+    captureColor(
+      windowId ? null : sharedScreen || screen.getPrimaryDisplay(),
+      process.platform,
+      require("node:os").release(),
+    ),
+  );
   function stop() {
     hideDot();
     release();
+    if (clipBound) globalShortcut.unregister(clipKey);
+    clipBound = false;
     endAudio();
     hud?.destroy();
     hud = null;
@@ -163,17 +239,12 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
     }
     hud.webContents.send("speakers", lines);
   });
-  handle("audioApps", async () => {
+  async function playing() {
     if (windows) return [];
     const list = async (kind) =>
       JSON.parse(
-        (
-          await require("node:util").promisify(execFile)(
-            "pactl",
-            ["-f", "json", "list", kind],
-            { timeout: 2500 },
-          )
-        ).stdout,
+        (await run("pactl", ["-f", "json", "list", kind], { timeout: 2500 }))
+          .stdout,
       );
     const [inputs, sinks] = await Promise.all([
       list("sink-inputs"),
@@ -192,10 +263,22 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
         id: String(x.index),
         monitor: monitor(x),
         name: x.properties["application.name"] + " · " + x.index,
+        app: x.properties["application.name"],
+        pid: Number(x.properties["application.process.id"]) || 0,
+        paused: x.corked === true,
       }));
     allowed = new Map(items.map((x) => [x.id, x.monitor]));
     return items;
-  });
+  }
+  handle("audioApps", async () =>
+    (await playing()).map(({ id, monitor, name }) => ({ id, monitor, name })),
+  );
+  async function gameSound(id, names) {
+    if (windows) return "process";
+    const [apps, pid] = await Promise.all([playing(), windowPid(id)]);
+    const match = matchSound(apps, pid, names, parentPid);
+    return match ? "app:" + match.id : "";
+  }
   handle("appSound", (id) => {
     endAudio();
     if (!id) return;
@@ -226,6 +309,7 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
   });
   return {
     stop,
+    gameSound,
     select(id, displayId) {
       sharedScreen =
         displayId &&
@@ -234,4 +318,4 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
     },
   };
 }
-module.exports = { install };
+module.exports = { install, matchSound, captureColor };

@@ -162,6 +162,41 @@ app.whenReady().then(() => {
     });
   });
   let choices = [];
+  // Titles only. Listing windows on Wayland would open the system picker.
+  async function openWindows() {
+    if (
+      process.platform === "linux" &&
+      (process.env.WAYLAND_DISPLAY ||
+        process.env.XDG_SESSION_TYPE === "wayland")
+    )
+      return null;
+    const number = (id) => id.split(":")[1];
+    const own = new Set(
+      BrowserWindow.getAllWindows().map((w) => number(w.getMediaSourceId())),
+    );
+    const list = await desktopCapturer.getSources({
+      types: ["window"],
+      thumbnailSize: { width: 0, height: 0 },
+    });
+    return list.filter(
+      (x) => x.id.startsWith("window:") && !own.has(number(x.id)),
+    );
+  }
+  handle("windowTitles", async () => {
+    const list = await openWindows();
+    return list && list.map(({ id, name }) => ({ id, name }));
+  });
+  // Offers one open window to "select", as if picked from "sources".
+  handle("pickWindow", async ({ id, game, sound }) => {
+    const video = (await openWindows())?.find((x) => x.id === id);
+    if (!video) return null;
+    const audio =
+      sound === true
+        ? await gaming.gameSound(id, [game, video.name]).catch(() => "")
+        : "";
+    choices = [video];
+    return { id, name: video.name, sound: audio };
+  });
   handle("select", ({ id, system }) => {
     const video = choices.find((x) => x.id === id);
     if (!video) throw Error("Source no longer available");

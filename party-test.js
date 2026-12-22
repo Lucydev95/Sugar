@@ -273,6 +273,17 @@ const clip = (c, id, name, pieces) =>
       sound.slice(180000),
     ];
   const horn = randomUUID();
+  // Highlights are only IDs. The clips themselves travel between members.
+  const best = randomUUID();
+  b.act("highlight", { id: "nope" });
+  b.act("highlight", { id: best });
+  b.act("highlight", { id: best });
+  const reel = (await c.state((p) => p.reel.length)).reel;
+  assert.deepEqual(reel, [{ id: best, by: b.id }]);
+  d.act("unhighlight", { id: best });
+  await settle(b, c, d);
+  b.act("unhighlight", { id: best });
+  await c.state((p) => !p.reel.length);
   clip(b, horn, "Horn", pieces);
   const clips = (await c.state((p) => p.clips.length)).clips;
   assert.deepEqual(clips, [{ id: horn, name: "Horn", by: b.id, size: 150000 }]);
@@ -334,7 +345,7 @@ const clip = (c, id, name, pieces) =>
 
   // Malformed input, from a member and an outsider
   const actions =
-    "start join leave end say check answer propose vote drop pick revote clip unclip fetch play none"
+    "start join leave end say check answer propose vote drop pick revote clip unclip highlight unhighlight fetch play none"
       .split(" ")
       .filter((x) => x !== "leave");
   const junk = [

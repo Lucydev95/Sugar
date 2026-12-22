@@ -291,6 +291,7 @@ function roster() {
     $("members").append(item);
     if (u.id === me) $("me").replaceChildren(portrait(u), el("span", u.name));
   }
+  liveBadges();
 }
 function tabs() {
   $("channels").replaceChildren();
@@ -509,6 +510,7 @@ api.listen((m) => {
     $("home").hidden = true;
     $("status").textContent = joining ? "●  Connected" : "●  Hosting locally";
     select("general");
+    goLiveState();
     return;
   }
   if (!me) return;
