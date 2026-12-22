@@ -7,3 +7,5 @@ for os in linux win32; do
  grep -F "*$file" sums | sha256sum -c -
  unzip -qo "$file" -d "$os"
 done
+# Names the Windows program while packaging.
+npm ci --prefix branding --ignore-scripts --no-audit --no-fund

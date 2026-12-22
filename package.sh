@@ -9,6 +9,8 @@ cp -r linux/. "$stage"/deb/opt/sugar-chat/
 cp -r win32/. "$stage"/windows/
 mv -f "$stage"/windows/electron.exe "$stage"/windows/-Sugar-.exe
 cp sugar.ico "$stage"/windows/
+# Windows shows the name and icon stored in the program, not its file name.
+node branding/brand.js "$stage"/windows/-Sugar-.exe "$(node -p 'require("./app/package.json").version')"
 for dir in "$stage"/deb/opt/sugar-chat "$stage/windows";do
  mv -f "$dir/resources/default_app.asar" default_app.asar
  mkdir -p "$dir/resources/app"
