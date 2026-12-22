@@ -115,6 +115,21 @@ Turn on **Settings → Startup → Start Sugar when I sign in**. It is off by de
 - **Check my connection** finds out what works and what to do about the rest. Find it in **Settings → Network & updates** or in **Stats**. It contacts github.com, two STUN servers (Google and Cloudflare), the Iroh relays and your TURN relay if you set one, and only when you press the button.
 - **Diagnostic report** shows technical details you can read, save or copy. Names, addresses, invites and messages are left out, and Sugar never sends it anywhere.
 
+## Rules, reports and privacy
+
+**Settings → Rules and privacy** shows the [rules](docs/rules.html) and opens the [privacy policy](docs/privacy.html). Choose the flag on a message, or **Report** in someone's profile, to tell the owner of the server in a private message. You choose whether the message is included. The makers of Sugar have no access to servers, so an email to them is only the second choice.
+
+## Microsoft Store version
+
+The Store version is called SugarChat. It is the same app with these differences:
+
+- The Store installs and updates it, so Sugar's own updater is off.
+- It has its own data folder. Servers and chats from the normal version do not appear in it. Move a server with **Privacy & backups**.
+- Removing it also removes its data folder. Back up your servers first.
+- It needs Windows 10 version 2004 or later.
+
+The package is built from `store/`: draw the logos with `node store/logos.js`, then run `store/build.ps1` on an unpacked Windows build. `store/screenshots.js` takes the pictures for the listing. Tests: `store-test.js` and `rules-ui-test.js`.
+
 ## Window and tray controls in 0.9.1
 
 Drag the welcome artwork or an empty part of the room header to move Sugar. The top-right buttons minimize to tray, maximize or restore, and close to tray. X and minimize keep your room, microphone, camera and screen share running. Stop sharing or mute first if you want privacy.
