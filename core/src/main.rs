@@ -15,7 +15,7 @@ use std::{
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
     net::{TcpListener, TcpStream},
-    sync::mpsc,
+    sync::{mpsc, Notify},
     time::timeout,
 };
 use tokio_rustls::{
@@ -36,6 +36,16 @@ fn field<'a>(m: &'a V, k: &str) -> &'a str {
 struct Peer {
     user: V,
     tx: mpsc::Sender<Arc<String>>,
+    // Identifies one connection. Notify it to end that connection.
+    stop: Arc<Notify>,
+}
+impl Peer {
+    // A member who misses a room update must reconnect and reload, not stay out of date.
+    fn deliver(&self, line: Arc<String>) {
+        if self.tx.try_send(line).is_err() {
+            self.stop.notify_one();
+        }
+    }
 }
 struct Room {
     vault: privacy::Vault,
@@ -46,6 +56,8 @@ struct Room {
     path: String,
     members: HashMap<String, Peer>,
     log: File,
+    // The log ends in an unfinished line, so the next post must start a new one.
+    torn: bool,
     posts: VecDeque<V>,
     title: String,
 }
@@ -53,8 +65,16 @@ impl Room {
     fn publish(&self, m: V) {
         let line = Arc::new(m.to_string());
         for p in self.members.values() {
-            let _ = p.tx.try_send(line.clone());
+            p.deliver(line.clone());
         }
+    }
+    fn save_post(&mut self, post: &V) -> Result<()> {
+        let line = self.vault.seal("post", post.to_string().as_bytes())?;
+        let start = if self.torn { "\n" } else { "" };
+        self.torn = true;
+        self.log.write_all(format!("{start}{line}\n").as_bytes())?;
+        self.torn = false;
+        Ok(())
     }
     fn roster(&self) {
         self.publish(json!({"type":"users","users":self.members.values().map(|p|&p.user).collect::<Vec<_>>()}))
@@ -111,7 +131,7 @@ impl Room {
                         .any(|p| p["from"] == uid && p["id"] == m["id"])
                     || self.meta["changes"][format!("{}/{}", uid, field(&m, "id"))]["deleted"]
                         == true
-                    || Uuid::parse_str(field(&m, "id")).is_err()
+                    || !Uuid::parse_str(field(&m, "id")).is_ok_and(|id| m["id"] == id.to_string())
                 {
                     return;
                 }
@@ -119,12 +139,7 @@ impl Room {
                 if let Some(reply) = m["reply"].as_str().filter(|v| v.len() < 120) {
                     post["reply"] = json!(reply);
                 }
-                if self
-                    .vault
-                    .seal("post", post.to_string().as_bytes())
-                    .and_then(|line| Ok(writeln!(self.log, "{}", line)?))
-                    .is_err()
-                {
+                if self.save_post(&post).is_err() {
                     self.publish(json!({"type":"error","message":"Host could not save a message"}));
                     return;
                 }
@@ -147,7 +162,7 @@ impl Room {
                     let direct = m["direct"]
                         .as_array()
                         .is_some_and(|ids| ids.iter().any(|v| v == key.as_str()));
-                    let _ = p.tx.try_send(if direct {
+                    p.deliver(if direct {
                         receipt.clone()
                     } else {
                         full.clone()
@@ -207,7 +222,8 @@ async fn serve(
     );
     if !auth.is_null() && !is_owner {
         let pass = hello["password"].as_str().unwrap_or("").to_string();
-        let permit = attempts.try_acquire_owned()?;
+        // Wait for a turn, but answer before the client's 12 second limit.
+        let permit = timeout(Duration::from_secs(8), attempts.acquire_owned()).await??;
         let valid = tokio::task::spawn_blocking(move || {
             let _guard = permit;
             privacy::verify(&auth, &pass)
@@ -230,9 +246,16 @@ async fn serve(
         id()
     };
     let (tx, mut rx) = mpsc::channel::<Arc<String>>(256);
+    let stop = Arc::new(Notify::new());
     {
         let mut r = room.lock().unwrap();
-        ensure!(!r.members.contains_key(&uid), "Already joined");
+        // The identity is secret, so this is the same person. The old connection is usually dead.
+        if let Some(old) = r.members.remove(&uid) {
+            let _ = old
+                .tx
+                .try_send(Arc::new(json!({"type":"replaced"}).to_string()));
+            old.stop.notify_one();
+        }
         tx.try_send(Arc::new(
             json!({"type":"welcome","meta":r.meta,"id":uid,"title":r.title,"history":r.posts})
                 .to_string(),
@@ -241,6 +264,7 @@ async fn serve(
             uid.clone(),
             Peer {
                 tx,
+                stop: stop.clone(),
                 user: json!({"id":uid,"name":name,"gaming":hello["gaming"]==true,"voice":false,"host":is_owner}),
             },
         );
@@ -250,6 +274,8 @@ async fn serve(
         while let Some(out) = rx.recv().await {
             write.write_all(out.as_bytes()).await?;
             write.write_all(b"\n").await?;
+            // TLS can hold back the end of a message until the next write.
+            write.flush().await?;
         }
         Ok::<_, anyhow::Error>(())
     };
@@ -279,18 +305,43 @@ async fn serve(
                 credit -= 1.;
                 ensure!(credit >= 0., "too much traffic");
             }
-            room.lock().unwrap().dispatch(&uid, m)
+            let mut r = room.lock().unwrap();
+            if !r
+                .members
+                .get(&uid)
+                .is_some_and(|p| Arc::ptr_eq(&p.stop, &stop))
+            {
+                break;
+            }
+            r.dispatch(&uid, m)
         }
         Ok::<_, anyhow::Error>(())
     };
-    tokio::select! {_=output=>{},_=input=>{}}
+    let stopped = async {
+        stop.notified().await;
+        // Let queued messages out if the connection still works.
+        tokio::time::sleep(Duration::from_secs(2)).await;
+    };
+    tokio::select! {_=output=>{},_=input=>{},_=stopped=>{}}
     let mut r = room.lock().unwrap();
-    r.members.remove(&uid);
-    r.roster();
+    if r.members
+        .get(&uid)
+        .is_some_and(|p| Arc::ptr_eq(&p.stop, &stop))
+    {
+        r.members.remove(&uid);
+        r.roster();
+    }
     Ok(())
 }
 #[tokio::main]
-async fn main() -> Result<()> {
+async fn main() {
+    if let Err(e) = run().await {
+        eprintln!("Error: {e:?}");
+        // Returning would wait for the open stdin read, and the host would never see an exit.
+        std::process::exit(1);
+    }
+}
+async fn run() -> Result<()> {
     #[cfg(not(feature = "headless"))]
     if std::env::args().nth(1).as_deref() == Some("--talk") {
         talk::run();
@@ -355,6 +406,7 @@ async fn main() -> Result<()> {
     log.seek(SeekFrom::Start(start))?;
     let mut bytes = Vec::new();
     log.read_to_end(&mut bytes)?;
+    let torn = bytes.last().is_some_and(|c| *c != 10);
     let mut posts = VecDeque::new();
     for line in bytes
         .split(|c| *c == 10)
@@ -365,11 +417,13 @@ async fn main() -> Result<()> {
         .filter(|s| !s.is_empty())
         .take(500)
     {
-        let clear = vault.open("post", line)?;
-        match serde_json::from_slice(&clear) {
+        // The passphrase is already verified. A failed write can leave a damaged line behind.
+        match vault
+            .open("post", line)
+            .and_then(|clear| Ok(serde_json::from_slice(&clear)?))
+        {
             Ok(v) => posts.push_front(v),
-            Err(e) if vault.encrypted() => return Err(e.into()),
-            Err(_) => {}
+            Err(_) => eprintln!("Skipped a damaged message in the history"),
         }
     }
     let path = format!("{uid}.social");
@@ -401,6 +455,7 @@ async fn main() -> Result<()> {
         meta,
         path,
         log,
+        torn,
         posts,
         title: field(&r, "title").into(),
         members: HashMap::new(),
@@ -427,7 +482,11 @@ async fn main() -> Result<()> {
              println!("{}",json!({"ticket":token}));
           }
          },
-         connection=listener.accept()=>{let(socket,_)=connection?;tokio::spawn(serve(socket,tls.clone(),room.clone(),secret.clone(),session_token.clone(),owner.clone()));}
+         connection=listener.accept()=>{match connection{
+          Ok((socket,_))=>{tokio::spawn(serve(socket,tls.clone(),room.clone(),secret.clone(),session_token.clone(),owner.clone()));}
+          // For example, too many open files. Keep the room running for its members.
+          Err(e)=>{eprintln!("Could not accept a connection: {e}");tokio::time::sleep(Duration::from_millis(200)).await;}
+         }}
         }
     }
     Ok(())

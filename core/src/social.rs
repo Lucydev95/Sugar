@@ -126,7 +126,13 @@ impl Room {
             return;
         };
         let tmp = format!("{}.tmp", self.path);
-        if bytes.len() > 6_000_000
+        // Full artwork storage must not block chat changes, and moderation must always work.
+        let limit = match kind {
+            "asset" | "theme" => 6_000_000,
+            "delete" | "role" => usize::MAX,
+            _ => 12_000_000,
+        };
+        if bytes.len() > limit
             || self
                 .vault
                 .seal("social", &bytes)

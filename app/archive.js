@@ -22,7 +22,7 @@ async function key(pass, salt) {
     maxmem: 128 * 1024 * 1024,
   });
 }
-async function save(root, id, file, pass) {
+async function save(root, id, file, pass, replace = false) {
   const base = rootFile(root, id),
     salt = crypto.randomBytes(16),
     iv = crypto.randomBytes(12);
@@ -59,7 +59,8 @@ async function save(root, id, file, pass) {
       content(),
       fs.createWriteStream(tmp, { flags: "wx", mode: 0o600 }),
     );
-    await fs.promises.copyFile(tmp, file, fs.constants.COPYFILE_EXCL);
+    if (replace) await fs.promises.rename(tmp, file);
+    else await fs.promises.copyFile(tmp, file, fs.constants.COPYFILE_EXCL);
   } finally {
     await fs.promises.unlink(tmp).catch(() => {});
   }
@@ -154,7 +155,8 @@ async function dialogAction(root, win, dialog, { id, pass }) {
       filters: [{ name: "Sugar backup", extensions: ["sugarbackup"] }],
     });
     if (res.canceled) return false;
-    await save(root, id, res.filePath, pass);
+    // The save dialog already asked before replacing a file.
+    await save(root, id, res.filePath, pass, true);
   } else {
     const res = await dialog.showOpenDialog(win, {
       properties: ["openFile"],

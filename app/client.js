@@ -138,9 +138,44 @@ async function start(opts, retry = false) {
     $("secureHint").textContent = "";
     $("invite").hidden = !host;
   } catch (e) {
+    if (retry && reconnect()) return;
     notice(e.message.split("Error: ").pop());
     leave();
   }
+}
+function reconnect() {
+  const invite = lastInvite,
+    password = lastPassword,
+    canRetry = invite && (me || retryCount) && retryCount < 6;
+  leave();
+  if (!canRetry) return false;
+  lastInvite = invite;
+  lastPassword = password;
+  const delay = Math.min(30, 2 ** retryCount++);
+  const c = modal("Reconnecting…");
+  c.append(
+    el(
+      "p",
+      "Retrying in " +
+        delay +
+        " seconds. Microphone and screen sharing will stay off.",
+    ),
+  );
+  button(c, "Cancel", () => $("modal").close());
+  let pending = true;
+  retryTimer = setTimeout(() => {
+    if (!pending || !$("modal").open) return;
+    pending = false;
+    $("modal").close();
+    start({ invite, password }, true);
+  }, delay * 1000);
+  cleanup = () => {
+    if (pending) {
+      clearTimeout(retryTimer);
+      lastInvite = null;
+    }
+  };
+  return true;
 }
 function leave() {
   clearTimeout(retryTimer);
@@ -393,6 +428,12 @@ function add(m) {
   if (meta?.changes?.[keyOf(m)]?.deleted || seen.has(keyOf(m))) return;
   seen.add(keyOf(m));
   posts.push(m);
+  // The server keeps 500 posts and forgets edits to older ones.
+  if (posts.length > 500) {
+    const old = keyOf(posts.shift());
+    pendingPosts.delete(old);
+    [...$("posts").children].find((a) => a.dataset.post === old)?.remove();
+  }
   if (m.channel !== channel) {
     if (m.from !== me) pendingPosts.add(keyOf(m));
     tabs();
@@ -460,39 +501,14 @@ api.listen((m) => {
     $("joinPassword").focus();
     return;
   }
-  if (m.type === "closed") {
-    const invite = lastInvite,
-      password = lastPassword,
-      canRetry = invite && (me || retryCount) && retryCount < 6;
+  if (m.type === "replaced") {
     leave();
-    if (canRetry) {
-      lastInvite = invite;
-      lastPassword = password;
-      const delay = Math.min(30, 2 ** retryCount++);
-      const c = modal("Reconnecting…");
-      c.append(
-        el(
-          "p",
-          "Retrying in " +
-            delay +
-            " seconds. Microphone and screen sharing will stay off.",
-        ),
-      );
-      button(c, "Cancel", () => $("modal").close());
-      let pending = true;
-      retryTimer = setTimeout(() => {
-        if (!pending || !$("modal").open) return;
-        pending = false;
-        $("modal").close();
-        start({ invite, password }, true);
-      }, delay * 1000);
-      cleanup = () => {
-        if (pending) {
-          clearTimeout(retryTimer);
-          lastInvite = null;
-        }
-      };
-    } else notice("Disconnected. Check the invite, host and firewall.");
+    notice("You joined this server from another device.");
+    return;
+  }
+  if (m.type === "closed") {
+    if (!reconnect())
+      notice("Disconnected. Check the invite, host and firewall.");
     return;
   }
   if (m.type === "welcome") {

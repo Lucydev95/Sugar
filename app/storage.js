@@ -30,14 +30,24 @@ async function transfer(win, dialog, { op, id, name, size, chunk }) {
   if (op === "save") {
     const session = generation;
     if (!Number.isSafeInteger(size) || size < 0) throw Error("Invalid size");
-    const safe = String(name)
-      .replace(/[^a-zA-Z0-9_. -]/g, "_")
-      .slice(0, 160);
-    const { filePath, canceled } = await dialog.showSaveDialog(win, {
+    const safe = [
+      ...String(name).replace(/[\p{C}\p{Zl}\p{Zp}<>:"/\\|?*]/gu, "_"),
+    ].slice(0, 160);
+    // File systems limit names to 255 bytes.
+    while (Buffer.byteLength(safe.join("")) > 200) safe.pop();
+    let { filePath, canceled } = await dialog.showSaveDialog(win, {
       title: "Save file from Sugar",
-      defaultPath: "Sugar-" + safe,
+      defaultPath: "Sugar-" + safe.join(""),
     });
     if (session !== generation || canceled || !filePath) return null;
+    // The dialog can't warn about a file that is still arriving.
+    const { dir, name: base, ext } = path.parse(filePath);
+    for (
+      let n = 2;
+      [...active.values()].some((j) => j.filePath === filePath);
+      n++
+    )
+      filePath = path.join(dir, base + " (" + n + ")" + ext);
     const token = crypto.randomUUID(),
       tmp = path.join(path.dirname(filePath), ".sugar-" + token + ".part");
     const file = await fs.promises.open(tmp, "wx", 0o600);

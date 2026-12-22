@@ -1,4 +1,5 @@
 "use strict";
+addEventListener("hashchange",()=>location.reload());
 const token=location.hash.slice(1);
 if (/^[A-Za-z0-9_-]{130}$/.test(token)){
  const $=id=>document.getElementById(id);

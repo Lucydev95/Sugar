@@ -146,7 +146,8 @@ function beginRecording() {
   r.live = true;
   function start() {
     try {
-      const rec = new MediaRecorder(display, {
+      // Use a separate stream: removing a track from a recorded one loses the recording.
+      const rec = new MediaRecorder(new MediaStream(display.getTracks()), {
         mimeType: "video/webm;codecs=vp8,opus",
         videoBitsPerSecond: 6000000,
       });

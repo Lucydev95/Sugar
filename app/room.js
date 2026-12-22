@@ -10,11 +10,14 @@ function wire(s, receive, max = 100000) {
   let buffer = "";
   s.setEncoding("utf8");
   s.on("data", (d) => {
+    // Search only new data. Rescanning a large partial message blocks the app.
+    let from = buffer.length,
+      i;
     buffer += d;
-    let i;
-    while ((i = buffer.indexOf("\n")) >= 0) {
+    while ((i = buffer.indexOf("\n", from)) >= 0) {
       const line = buffer.slice(0, i);
       buffer = buffer.slice(i + 1);
+      from = 0;
       try {
         if (i > max) throw Error();
         receive(JSON.parse(line));
