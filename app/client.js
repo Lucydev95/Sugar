@@ -107,7 +107,11 @@ function mode(join) {
 }
 // Joining needs every script, and the first ones run before the page is complete.
 $("start").disabled = true;
-addEventListener("load", () => ($("start").disabled = false));
+addEventListener("load", () => {
+  $("start").disabled = false;
+  // A saved server that is clicked earlier would not open.
+  saved();
+});
 $("create").onclick = () => mode(false);
 $("join").onclick = () => mode(true);
 async function saved() {
@@ -126,7 +130,6 @@ async function saved() {
       "server",
     );
 }
-saved();
 $("setup").onsubmit = (e) => {
   e.preventDefault();
   start(
