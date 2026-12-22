@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0
 
 - **Channel menu:** right-click a text channel to mark it as read, mute it, open its notification settings, rename or delete it. Right-click a voice room to join, leave, rename or delete it (`app/channel-menu.js`). Renaming and deleting show only for the owner and moderators. Test: `channel-menu-test.js`.
 - **Moderators can delete channels:** before, only the owner could (`core/src/admin.rs`, `app/server-admin.js`). Channels hidden from moderators stay out of their reach. The host has to update: it announces `moderator-delete` in its welcome message (`core/src/extra.rs`), and without that Sugar hides Delete from moderators.

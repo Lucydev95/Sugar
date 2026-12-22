@@ -1,0 +1,36 @@
+# Publishes a release. It never starts by itself: open Actions, choose this
+# workflow and press "Run workflow". It takes the installers of one finished
+# test run and refuses anything that differs from the checksums below.
+name: Publish Sugar
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency: release
+env:
+  VERSION: 1.1.0
+  TEST_RUN: ""
+  SUMS: |
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          set -eu
+          [ "$(node -p 'require("./app/package.json").version')" = "$VERSION" ]
+          gh run download "$TEST_RUN" --repo "$GITHUB_REPOSITORY" -n out -D out
+          mkdir rel
+          printf '%s' "$SUMS" > sums
+          [ "$(wc -l < sums)" = 4 ]
+          (cd out && sha256sum -c ../sums)
+          while read -r _ file; do mv "out/$file" rel/; done < sums
+          git archive --format=zip -o "rel/Sugar-$VERSION-source.zip" HEAD
+          (cd rel && sha256sum -- * > ../SHA256SUMS.txt && mv ../SHA256SUMS.txt . && cat SHA256SUMS.txt)
+          gh release create "v$VERSION" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Sugar $VERSION" --notes-file .github/release-notes.md --latest rel/*
