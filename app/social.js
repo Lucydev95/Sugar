@@ -57,9 +57,7 @@ function applyMeta(data) {
     $("zone").value = current;
   $("crest").hidden = !safeImg(meta.icon);
   if (safeImg(meta.icon)) $("crest").src = meta.icon;
-  $("feed").style.backgroundImage = safeImg(meta.background)
-    ? 'linear-gradient(#041526bf,#041526e8),url("' + meta.background + '")'
-    : "";
+  wallpaper.refresh();
   tabs();
   roomTypeChanged();
 }
@@ -632,7 +630,7 @@ function decorate(a, d, m) {
       $("replying").replaceChildren(
         el("span", "Replying to " + m.name + " · " + m.text.slice(0, 55)),
       );
-      button($("replying"), "", clearReply, "x");
+      button($("replying"), "", clearReply, "x").title = "Cancel reply";
       $("message").focus();
     });
   if (roleOf(me) !== "Reader") {

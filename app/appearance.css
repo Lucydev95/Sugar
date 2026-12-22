@@ -134,8 +134,8 @@ article:hover .avatar {
 @keyframes speak {
   to {
     box-shadow:
-      0 0 0 3px #54efd4,
-      0 0 16px #32edce80;
+      0 0 0 3px var(--accent),
+      0 0 16px color-mix(in srgb, var(--accent) 50%, transparent);
     transform: scale(1.05);
   }
 }
@@ -197,21 +197,14 @@ dialog[open],
   backdrop-filter: none;
   background: var(--deep);
 }
-.quiet * {
+.quiet *,
+.quiet *::before,
+.quiet *::after {
   animation: none !important;
   transition: none !important;
 }
 .quiet .avatar {
   transform: none !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  * {
-    animation: none !important;
-    transition: none !important;
-  }
-  .avatar {
-    transform: none !important;
-  }
 }
 .person{border-radius:11px}
 #members .person{padding-inline:7px}

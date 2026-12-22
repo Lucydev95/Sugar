@@ -385,8 +385,11 @@ function tabs() {
       () => select(key),
       "hash",
     );
-    if (channel === key) b.className = "selected";
-    else if (drafts.has(key)) b.append(el("small", "Draft", "draftLabel"));
+    if (counts.has(key)) b.classList.add("unread");
+    if (channel === key) {
+      b.classList.add("selected");
+      b.setAttribute("aria-current", "true");
+    } else if (drafts.has(key)) b.append(el("small", "Draft", "draftLabel"));
     if (tags.has(key)) b.classList.add("tagged");
     serverAdmin.markText(b, key);
   }
