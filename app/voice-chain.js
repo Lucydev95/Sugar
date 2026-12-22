@@ -1,7 +1,7 @@
 "use strict";
 // Outgoing microphone path, shared by calls and the local mic test:
 // source > cleanup (RNNoise, clicks, leveling) > gate > gain > effect > cutoff
-let cleanupBinary,
+let cleanupModule,
   cleanupBroken = false;
 const cleansVoice = (p) => p.denoise && !cleanupBroken;
 async function prepareVoice(ac) {
@@ -12,10 +12,10 @@ async function prepareVoice(ac) {
   ]);
 }
 async function loadCleanup() {
-  if (cleanupBinary || cleanupBroken) return;
+  if (cleanupModule || cleanupBroken) return;
   try {
     const file = await fetch("rnnoise.wasm");
-    cleanupBinary = await file.arrayBuffer();
+    cleanupModule = await WebAssembly.compile(await file.arrayBuffer());
   } catch (e) {
     cleanupBroken = true;
     console.warn("Noise removal", e.message);
@@ -44,10 +44,10 @@ function micChain(ac, stream, p, { music = false, onLevel, onCut } = {}) {
   const samples = new Float32Array(analyser.fftSize);
   guard.port.onmessage = (e) => onCut?.(e.data);
   if (!music) {
-    if (cleanupBinary)
+    if (cleanupModule)
       cleaner = new AudioWorkletNode(ac, "voice-cleanup", {
         ...mono,
-        processorOptions: { wasm: cleanupBinary, ...cleanupOptions(p) },
+        processorOptions: { module: cleanupModule, ...cleanupOptions(p) },
       });
     effect = new AudioWorkletNode(ac, "voice-effect", {
       ...mono,
