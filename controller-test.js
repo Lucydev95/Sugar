@@ -443,6 +443,8 @@ let app;
   await tick();
   await tick();
   assert.equal(await live(), false, "still held after refocus");
+  // Readings from the first moment after coming back do not count.
+  await p.waitForTimeout(150);
   await set(B.lt, false);
   await tick();
   await set(B.lt, true);
@@ -504,6 +506,7 @@ let app;
   });
   assert.equal(await open(), false, "held Start ignored");
   assert.equal(await at(), "message", "held direction ignored");
+  await p.waitForTimeout(150);
   await p.evaluate(() => {
     pad.set(9, false);
     pad.set(13, false);

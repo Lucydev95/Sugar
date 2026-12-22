@@ -84,19 +84,19 @@ function appearanceFields(c, d) {
 }
 const talkingUntil = new Map();
 let talkingTick = 0;
-setInterval(() => {
+function clearTalking() {
+  talkingUntil.clear();
+  document
+    .querySelectorAll(".speaking")
+    .forEach((n) => n.classList.remove("speaking"));
+}
+function showTalking() {
   if (
     ++talkingTick % 2 &&
     document.documentElement.classList.contains("saving")
   )
     return;
-  if (!me || !mic) {
-    talkingUntil.clear();
-    document
-      .querySelectorAll(".speaking")
-      .forEach((n) => n.classList.remove("speaking"));
-    return;
-  }
+  if (!me || !mic) return clearTalking();
   const now = performance.now();
   for (const user of users) {
     if (!sameZone(user)) continue;
@@ -115,9 +115,11 @@ setInterval(() => {
     if (talking) talkingUntil.set(user.id, now + 320);
   }
   for (const [id, end] of talkingUntil) if (end < now) talkingUntil.delete(id);
+  if (tucked) return;
   document
     .querySelectorAll("[data-speaker]")
     .forEach((n) =>
       n.classList.toggle("speaking", talkingUntil.has(n.dataset.speaker)),
     );
-}, 120);
+}
+duringCall(120, showTalking, clearTalking);

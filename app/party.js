@@ -414,8 +414,11 @@ const partyMode = (() => {
     () => send("answer", { ready: false }),
     "x",
   );
+  let clockTimer = 0;
   function tick() {
     const running = party?.check && !party.check.done;
+    if (running) clockTimer ||= setInterval(tick, 250);
+    else clockTimer = clearInterval(clockTimer) || 0;
     const left = Math.max(0, Math.ceil((checkEnds - performance.now()) / 1000));
     put(
       clock,
@@ -425,9 +428,6 @@ const partyMode = (() => {
     );
     clock.classList.toggle("soon", !!running && left <= 10);
   }
-  setInterval(() => {
-    if (party?.check && !party.check.done) tick();
-  }, 250);
   function drawCheck() {
     const c = party.check,
       running = !!c && !c.done,

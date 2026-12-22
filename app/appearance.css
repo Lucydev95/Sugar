@@ -27,6 +27,12 @@ dialog {
   backdrop-filter: blur(22px) saturate(125%);
   border-color: var(--line);
 }
+/* Only a smooth gradient lies behind these two, so a blur changes nothing you
+   can see, but it was redone for every frame of a speaking animation. */
+nav,
+aside {
+  backdrop-filter: saturate(125%);
+}
 main {
   background: color-mix(in srgb, var(--panel) var(--solid), transparent);
 }
@@ -196,6 +202,12 @@ dialog[open],
 .focusGame dialog {
   backdrop-filter: none;
   background: var(--deep);
+}
+/* Paused, not removed, so nothing replays when the window comes back. */
+.tucked *,
+.tucked *::before,
+.tucked *::after {
+  animation-play-state: paused !important;
 }
 .quiet * {
   animation: none !important;
