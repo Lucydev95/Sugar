@@ -178,7 +178,8 @@ function beginRecording() {
   r.live = true;
   const replay = r.mode === "Replay";
   try {
-    const rec = new MediaRecorder(display, {
+    // Use a separate stream: removing a track from a recorded one loses the recording.
+    const rec = new MediaRecorder(new MediaStream(display.getTracks()), {
       mimeType: "video/webm;codecs=vp8,opus",
       videoBitsPerSecond: 6000000,
       ...(replay && { videoKeyFrameIntervalDuration: 2000 }),
