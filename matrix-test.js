@@ -54,6 +54,7 @@ const env = {
   prefs: {},
   display: null,
   updateMedia() {},
+  inviteChooser: () => ({ send() {} }),
   console,
 };
 vm.createContext(env);

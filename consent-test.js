@@ -77,7 +77,9 @@ function gamingFor(platform) {
                   ? { rooms: () => ({}) }
                   : x === "./gaming-main"
                     ? gamingFor(platform)
-                    : x === "./platform" || x === "./presence-main"
+                    : ["./platform", "./presence-main", "./notify-main"].includes(
+                          x,
+                        )
                       ? { install() {} }
                       : x === "./encoder"
                         ? require("./app/encoder")
