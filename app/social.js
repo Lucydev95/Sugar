@@ -178,13 +178,26 @@ function tellPeer(id, data) {
   p.control(data);
   return true;
 }
+// Friends removed while they were offline hear about it when they return.
+function tellRemoved(p) {
+  const c = book?.[p.user.id];
+  if (!c?.removed) return;
+  p.control({ type: "friend", action: "remove" });
+  delete c.removed;
+  persistContacts();
+}
 function socialPacket(p, m, authenticated = false) {
   if (m.type === "private" && !authenticated) return true;
   if (!["friend", "private"].includes(m.type)) return false;
   const id = p.user.id,
     c = contact(id);
   if (m.type === "friend") {
-    if (m.action === "request" && c.state !== "friends") {
+    // The other side can miss an answer while offline, so repeat it.
+    if (m.action === "request" && c.state === "friends")
+      p.control({ type: "friend", action: "accept" });
+    else if (m.action === "accept" && !c.state)
+      p.control({ type: "friend", action: "remove" });
+    else if (m.action === "request") {
       if (c.state === "sent") {
         c.state = "friends";
         p.control({ type: "friend", action: "accept" });
@@ -244,6 +257,19 @@ function openPerson(id) {
   const u = member(id),
     c = contact(id),
     root = modal(u?.name || c.name);
+  const endings = {
+    sent: "Cancel request",
+    incoming: "Decline",
+    friends: "Remove friend",
+  };
+  function unfriend() {
+    c.state = null;
+    c.removed = true;
+    const peer = peers.get(id);
+    if (peer?.dc?.readyState === "open") tellRemoved(peer);
+    saveBook();
+    openPerson(id);
+  }
   if (safeImg(u?.banner)) {
     const pic = el("img", null, "banner");
     pic.src = u.banner;
@@ -283,22 +309,14 @@ function openPerson(id) {
       button(root, title, () => {
         if (tellPeer(id, { type: "friend", action })) {
           c.state = state;
+          delete c.removed;
           saveBook();
           openPerson(id);
         }
       });
     }
     if (c.state === "incoming") action("Accept friend", "accept", "friends");
-    if (c.state)
-      action(
-        {
-          sent: "Cancel request",
-          incoming: "Decline",
-          friends: "Remove friend",
-        }[c.state],
-        "remove",
-        null,
-      );
+    if (c.state) button(root, endings[c.state], unfriend);
     else action("Add friend", "request", "sent");
     if (roleOf(me) === "Owner" && roleOf(id) !== "Owner") {
       const roles = el("select");
@@ -311,7 +329,7 @@ function openPerson(id) {
       root.append(el("h4", "Server role"), roles);
     }
     serverAdmin.personActions(root, id, u.name);
-  }
+  } else if (c.state) button(root, endings[c.state], unfriend);
   button(root, "Private messages", () => directChat(id), "send");
 }
 function drawDM(id) {
@@ -388,10 +406,13 @@ function syncConversation() {
     name = contact(chatWith).name;
   $("heading").textContent = name + " · Private";
   $("dmText").placeholder = "Message " + name;
-  $("verifyChange")?.remove();
-  if (peer?.changed) {
+  // Keep a code that is being typed until this connection ends.
+  const typed = $("verifyChange");
+  if (typed && !(peer?.changed && typed.peer === peer)) typed.remove();
+  if (peer?.changed && !$("verifyChange")) {
     const row = el("section");
     row.id = "verifyChange";
+    row.peer = peer;
     const code = el("input");
     code.placeholder = "Enter your friend’s code from a separate call";
     row.append(code);

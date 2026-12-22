@@ -49,6 +49,8 @@ function updateInbox() {
   if ($("inboxResults") && $("modal").open) listInbox();
   return { counts, tags };
 }
+// Rows shown so far. New messages redraw the list without shrinking it.
+let inboxLimit = 40;
 function openInbox() {
   const root = modal("Server inbox");
   const query = el("input");
@@ -70,14 +72,23 @@ function openInbox() {
     tabs();
   });
   root.append(query, filters, results);
-  query.oninput = mode.onchange = () => listInbox();
+  query.oninput = mode.onchange = () => {
+    inboxLimit = 40;
+    listInbox();
+  };
+  inboxLimit = 40;
   listInbox();
   query.focus();
 }
-function listInbox(limit = 40) {
+function listInbox() {
+  const limit = inboxLimit;
   const query = $("inboxQuery").value.trim().toLowerCase();
   const mode = $("inboxMode").value;
-  const results = $("inboxResults");
+  const results = $("inboxResults"),
+    focused = results.contains(document.activeElement)
+      ? document.activeElement
+      : null,
+    top = $("modal").scrollTop;
   results.replaceChildren();
   let total = 0;
   for (let i = posts.length - 1; i >= 0; i--) {
@@ -104,6 +115,7 @@ function listInbox(limit = 40) {
       jump(key);
     });
     b.className = "inboxResult";
+    b.dataset.post = key;
     b.append(
       el(
         "small",
@@ -127,7 +139,21 @@ function listInbox(limit = 40) {
           : "No matching messages.",
       ),
     );
-  if (total > limit) button(results, "Show more", () => listInbox(limit + 40));
+  if (total > limit)
+    button(results, "Show more", () => {
+      inboxLimit += 40;
+      listInbox();
+      results.children[limit]?.focus();
+    }).id = "inboxMore";
+  if (focused) {
+    const same = [...results.children].find((e) =>
+      focused.id
+        ? e.id === focused.id
+        : e.dataset.post === focused.dataset.post,
+    );
+    (same || $("inboxQuery")).focus({ preventScroll: true });
+  }
+  $("modal").scrollTop = top;
 }
 $("inbox").onclick = openInbox;
 document.addEventListener("keydown", (e) => {

@@ -15,13 +15,18 @@ async function bindGamingKeys() {
     .catch(() => ["Gaming shortcuts unavailable"]);
   if (errors.length) notice(errors.join(", "));
 }
+let globalHold = false;
 api.onTalk((down) => {
+  // The key also works while a dialog is open behind a game.
+  globalHold = !!down;
+  if (down) serverAdmin.present();
   if (!mic || prefs.mode !== "Hold" || !prefs.globalTalk) return;
   if (down === null) notice("Global talk key unavailable");
-  holding = !!down && !$("modal").open;
+  holding = globalHold;
   applyVoice();
 });
 api.onSound((i) => {
+  serverAdmin.present();
   if (!context || !prefs.boardKeys) return;
   if (i <= effects.length) effect(...effects[i - 1].slice(1));
   else {

@@ -370,6 +370,7 @@ async function saveReplay() {
   previewClip(r, clip);
 }
 api.onClip(async () => {
+  serverAdmin.present();
   if (!replaying() || !prefs.clipKey || clipBusy) return;
   clipBusy = true;
   const clip = await takeClip(request).catch(() => null);

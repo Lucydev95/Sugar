@@ -11,6 +11,8 @@ const partyMode = (() => {
     shown = false,
     unread = 0,
     wanted = null,
+    // Switching parties closes the mic for a moment. It must come back muted.
+    quiet = false,
     lost = null,
     feedAt,
     checkEnds = 0,
@@ -1098,9 +1100,9 @@ const partyMode = (() => {
       if (party?.id !== home) return;
       $("zone").value = party.zone;
       if (mic) $("zone").onchange();
-      else await joinVoice();
+      else await joinVoice(quiet);
     } finally {
-      connecting = false;
+      connecting = quiet = false;
       if (party?.id !== home) dropVoice();
       else if (!mic) $("zone").selectedIndex = 0;
       drawVoice();
@@ -1115,7 +1117,10 @@ const partyMode = (() => {
       (o) => o.dataset.party !== party?.id,
     );
     if (!option) return;
-    if (mic && $("zone").value === option.value) hangup();
+    if (mic && $("zone").value === option.value) {
+      quiet = muted && !!(wanted?.voice || wanted?.after);
+      hangup();
+    }
     option.remove();
     if (me) roster();
   }
@@ -1183,6 +1188,11 @@ const partyMode = (() => {
     $("feed").scrollTop = feedAt ?? $("feed").scrollHeight;
     drawList();
   }
+  // Whether the party covers a channel that is about to change underneath it.
+  function cover() {
+    if (shown) feedAt = null;
+    return shown;
+  }
   function forget() {
     if (!party) return;
     const focused = view.contains(document.activeElement);
@@ -1241,6 +1251,7 @@ const partyMode = (() => {
         if (by === me && !sharedClips.has(id)) send("unhighlight", { id });
       const intent = wanted;
       wanted = null;
+      if (!intent?.voice) quiet = false;
       if (intent?.show) show(!$("modal").open);
       if (intent?.voice) {
         if (connecting) wanted = { after: party.id };
@@ -1282,6 +1293,7 @@ const partyMode = (() => {
     if (party && lastInvite) lost = { id: party.id, show: shown };
     if (!lastInvite) lost = null;
     wanted = list = null;
+    quiet = false;
     forget();
     drawList();
   }
@@ -1335,7 +1347,12 @@ const partyMode = (() => {
   for (const name of ["jump", "insertMention"]) {
     const run = window[name];
     window[name] = (...args) => {
-      hide();
+      if (shown) {
+        hide();
+        for (const m of posts)
+          if (m.channel === channel) pendingPosts.delete(keyOf(m));
+        tabs();
+      }
       return run(...args);
     };
   }
@@ -1349,5 +1366,5 @@ const partyMode = (() => {
     pendingPosts.add(keyOf(m));
     tabs();
   };
-  return { hide };
+  return { hide, cover };
 })();

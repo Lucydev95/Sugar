@@ -6,9 +6,12 @@ let roomMusic = false,
   inputSync = null;
 const inputStale = () =>
   !!mic && (mic.music !== musicRoom() || voiceChain.music !== musicRoom());
-const processed = (stream) => {
-  const s = stream.getAudioTracks()[0].getSettings();
-  return s.echoCancellation || s.noiseSuppression || s.autoGainControl;
+// Chromium can hand out a mic that is already open with its old processing.
+const processedWrong = (stream, wanted) => {
+  const got = stream.getAudioTracks()[0].getSettings();
+  return ["echoCancellation", "noiseSuppression", "autoGainControl"].some(
+    (k) => typeof got[k] === "boolean" && got[k] !== wanted[k],
+  );
 };
 // Reopen the mic until it fits the current room. Everything is checked again
 // after each await, because people switch rooms faster than devices open.
@@ -31,9 +34,12 @@ async function reopenInput() {
         tracksOff(next);
         continue;
       }
-      if (next && music && processed(next) && current.music !== null) {
-        // Chromium can hand out the open mic again with its old processing.
-        // Close it first. The null mark makes sure that a new one is opened.
+      if (
+        next &&
+        current.music !== null &&
+        processedWrong(next, audioOptions(prefs))
+      ) {
+        // Close the open mic first. The null mark makes sure that a new one is opened.
         tracksOff(next);
         tracksOff(current);
         current.music = null;
@@ -115,8 +121,7 @@ async function describeLocal(pc) {
   }
 }
 async function limitAudio(sender, stream) {
-  const rate =
-    audioRates[stream ? "stream" : musicRoom() ? "music" : "voice"];
+  const rate = audioRates[stream ? "stream" : musicRoom() ? "music" : "voice"];
   try {
     const p = sender.getParameters();
     if (!p.encodings?.length || p.encodings.every((e) => e.maxBitrate === rate))

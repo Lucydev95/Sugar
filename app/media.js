@@ -7,6 +7,31 @@ let mic = null,
   muted = false;
 const voiceTrack = () => mix?.stream.getAudioTracks()[0] || null;
 const screenTrack = () => display?.getVideoTracks()[0] || null;
+// Rooms close connections that send too much at once, so joining a full room
+// spreads its connection setup out.
+const signals = {
+  queue: [],
+  credit: 100,
+  last: 0,
+  timer: null,
+  send(peer, data) {
+    this.queue.push({ peer, data });
+    if (!this.timer) this.drain();
+  },
+  drain() {
+    this.timer = null;
+    const now = performance.now();
+    this.credit = Math.min(100, this.credit + (now - this.last) * 0.04);
+    this.last = now;
+    while (this.queue.length && this.credit >= 1) {
+      const { peer, data } = this.queue.shift();
+      if (peer.pc.signalingState === "closed") continue;
+      this.credit--;
+      api.send({ type: "signal", to: peer.user.id, data });
+    }
+    if (this.queue.length) this.timer = setTimeout(() => this.drain(), 100);
+  },
+};
 class Peer {
   constructor(user) {
     this.user = user;
@@ -135,12 +160,13 @@ class Peer {
     this.game.volume = (prefs.streamVolume * this.streamLevel) / 10000;
   }
   send(data) {
-    api.send({ type: "signal", to: this.user.id, data });
+    signals.send(this, data);
   }
   bind(dc) {
     this.dc = dc;
     dc.onopen = () => {
       privateChat.opened(this);
+      tellRemoved(this);
       roster();
       this.state();
       announceClips(this);
@@ -284,8 +310,11 @@ class Peer {
         if (!local) {
           await pc.setRemoteDescription(data.description);
           this.scheduleRoute();
-          for (const ice of this.ice) await pc.addIceCandidate(ice);
-          this.ice = [];
+          // A leftover from an earlier connection must not stop this one.
+          for (const ice of this.ice.splice(0))
+            await pc
+              .addIceCandidate(ice)
+              .catch((e) => console.warn("Peer address", e.message));
           if (data.description.type === "answer") {
             this.update();
             return;
@@ -417,7 +446,7 @@ function hangup() {
   mic = null;
   registerMute();
   muted = false;
-  holding = false;
+  holding = globalHold = false;
   $("micCut").hidden = true;
   context?.close();
   context = mix = null;
@@ -428,7 +457,7 @@ function hangup() {
 $("voice").onclick = () => {
   if (mic) hangup();
 };
-async function joinVoice() {
+async function joinVoice(quiet = false) {
   if (mic || $("voice").disabled) return;
   const session = me;
   $("voice").disabled = true;
@@ -451,7 +480,7 @@ async function joinVoice() {
       return;
     }
     context = ac;
-    muted = prefs.joinMuted;
+    muted = prefs.joinMuted || quiet === true;
     mix = ac.createMediaStreamDestination();
     boardGain = ac.createGain();
     boardGain.connect(mix);

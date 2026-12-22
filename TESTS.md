@@ -1,3 +1,12 @@
+# Bug run checks (unreleased)
+
+- `recovery-test.js` drives two desktop clients through a failed join, a lost connection the host has not noticed, notices over dialogs, a muted party switch, the global talk key with a dialog open, a channel deleted behind a party, inbox updates and removing an offline friend.
+- `admin-test.js` also covers hidden channels in the activity log, roles after a ban, connection setup bursts, edited messages after a channel is deleted, and moving a server to a new host profile.
+- Checked by hand-run scripts on Linux: eight guests joining at once with three network addresses, vanished members leaving the list, microphone processing after changing settings in a call, and resizing a shared window.
+- Not tested: these fixes on Windows, real microphones, and a physical controller.
+
+---
+
 # Server management checks (unreleased)
 
 - `node admin-test.js` runs the room server directly. It checks kicks, temporary and permanent bans across restarts, moderator limits, invite uses with simultaneous joins, revocation and link resets, channel permissions, history access, renames and deletions across restarts, voice moves, the activity log, invalid commands, snapshots, templates and the headless owner.

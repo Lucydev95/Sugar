@@ -102,11 +102,17 @@ impl Room {
                 }
             }
             "signal" => {
-                if let Some(p) = self.members.get(field(&m, "to")) {
+                // Leave room for chat and control messages, as media does.
+                let to = self.members.get(field(&m, "to"));
+                if let Some(p) = to.filter(|p| p.tx.capacity() > 48) {
                     let _ = p.tx.try_send(Arc::new(
                         json!({"type":"signal","from":uid,"data":m["data"]}).to_string(),
                     ));
                 }
+            }
+            "ping" => {
+                let pong = Arc::new(json!({"type":"pong"}).to_string());
+                let _ = self.members[uid].tx.try_send(pong);
             }
             "voice" => self.voice(uid, &m),
             "chat" => {
@@ -184,6 +190,14 @@ async fn serve(
 ) -> Result<()> {
     let local = socket.peer_addr()?.ip().is_loopback();
     socket.set_nodelay(true)?;
+    // Notice computers that vanished without closing the connection.
+    let link = socket2::SockRef::from(&socket);
+    let probe = socket2::TcpKeepalive::new()
+        .with_time(Duration::from_secs(15))
+        .with_interval(Duration::from_secs(5));
+    let _ = link.set_tcp_keepalive(&probe);
+    #[cfg(target_os = "linux")]
+    let _ = link.set_tcp_user_timeout(Some(Duration::from_secs(45)));
     let (read, mut write) =
         tokio::io::split(timeout(Duration::from_secs(10), tls.accept(socket)).await??);
     let mut reader = BufReader::new(read);
@@ -241,6 +255,8 @@ async fn serve(
             if let Some(old) = r.members.remove(&uid) {
                 let _ = old.bye.send(Some(json!({"type":"replaced"}).to_string()));
                 r.leave_party(&uid, true);
+                // Everyone must see the member leave, or they keep their dead direct connections.
+                r.roster();
             }
             r.sessions += 1;
             let session = r.sessions;
@@ -257,7 +273,7 @@ async fn serve(
                 },
             );
             let rank = r.rank_of(&uid);
-            r.tell(&uid, json!({"type":"welcome","meta":r.view(rank),"id":uid,"title":r.title,"history":r.visible(rank)}));
+            r.tell(&uid, json!({"type":"welcome","ping":true,"meta":r.view(rank),"id":uid,"title":r.title,"history":r.visible(rank)}));
             r.tell(&uid, r.parties.summary());
             r.roster();
             Ok((session, r.stats.total.clone()))
@@ -297,6 +313,8 @@ async fn serve(
     let input = async {
         let mut credit = 150.;
         let mut media = 512_000.;
+        // Direct connections to a full room are set up in one burst.
+        let (mut signals, mut signal_bytes) = (1000., 4_000_000.);
         let mut last = Instant::now();
         loop {
             line.clear();
@@ -311,6 +329,8 @@ async fn serve(
             let elapsed = last.elapsed().as_secs_f64();
             credit = (credit + elapsed * 50.).min(150.);
             media = (media + elapsed * 6_000_000.).min(512_000.);
+            signals = (signals + elapsed * 200.).min(1000.);
+            signal_bytes = (signal_bytes + elapsed * 1_000_000.).min(4_000_000.);
             last = Instant::now();
             ensure!(line.len() <= 100000, "too much traffic");
             let m: V = serde_json::from_str(&line)?;
@@ -321,9 +341,18 @@ async fn serve(
                     continue;
                 }
                 media -= cost;
+            } else if field(&m, "type") == "signal" {
+                let cost = line.len() as f64;
+                if signals < 1. || signal_bytes < cost {
+                    continue;
+                }
+                signals -= 1.;
+                signal_bytes -= cost;
             } else {
                 credit -= 1.;
-                ensure!(credit >= 0., "too much traffic");
+                // Closing the host's own connection would stop the server for everyone.
+                ensure!(credit >= 0. || is_owner, "too much traffic");
+                credit = credit.max(0.);
             }
             let mut r = admin::lock(&room);
             if r.members.get(&uid).is_some_and(|p| p.session == session) {

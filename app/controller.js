@@ -180,8 +180,12 @@ if (typeof window !== "undefined")
     }
     function land(area) {
       if (recover(area)) return;
+      const list = focusables(area),
+        home = [$("message"), $("partyText")].find((e) => list.includes(e));
       focusTo(
-        area === document.body && me ? $("message") : focusables(area)[0],
+        (area === document.body && me && home) ||
+          list.find((e) => e.matches("nav .selected")) ||
+          list[0],
       );
     }
 
@@ -332,7 +336,8 @@ if (typeof window !== "undefined")
       if (!me) return;
       if (replyKey) {
         clearReply();
-        return focusTo($("message"));
+        if (focusables(area).includes($("message")))
+          return focusTo($("message"));
       }
       const side = document.querySelector("nav");
       if (!side.contains(document.activeElement))
@@ -497,6 +502,7 @@ if (typeof window !== "undefined")
         if (!e) recover(area);
         else if (e !== noted) remember(area);
       }
+      if (down.size) serverAdmin.present();
       const pressed = [...down].filter((name) => !held.has(name));
       held = down;
       for (const name of pressed) if (actions[name]) press(name);

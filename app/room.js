@@ -226,17 +226,34 @@ function connect(invite, name, receive, closed, owner, identity, password) {
       });
     },
   );
+  // TCP alone can take many minutes to notice that the host is gone.
+  let silent = 0,
+    beat;
+  s.on("data", () => (silent = 0));
   const send = wire(
     s,
     (m) => {
-      if (m.type === "welcome") s.setTimeout(0);
+      if (m.type === "pong") return;
+      if (m.type === "welcome") {
+        s.setTimeout(0);
+        clearInterval(beat);
+        // Older hosts do not answer.
+        if (m.ping === true)
+          beat = setInterval(() => {
+            if (++silent > 3) return s.destroy();
+            send({ type: "ping" });
+          }, 15000);
+      }
       receive(m);
     },
     24000000,
   );
   s.setTimeout(12000, () => s.destroy());
   s.setKeepAlive(true, 15000);
-  s.on("close", closed);
+  s.on("close", () => {
+    clearInterval(beat);
+    closed();
+  });
   return { send, close: () => s.destroy() };
 }
 module.exports = { rooms, connect };

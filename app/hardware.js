@@ -11,14 +11,21 @@ const codecNames = { h264: "H.264", av1: "AV1" };
 let probeCache,
   job,
   tried = new Set(),
-  hardwareStatus = "";
+  hardwareStatus = "",
+  // The size of real frames, which track settings can be late to report.
+  seenSize = null,
+  resizeTimer;
 const probeVideo = () => (probeCache ??= api.encoders().catch(() => []));
 // Supply frames directly to Chromium where supported. This avoids copying
 // every uncompressed pixel through IPC. Explicit driver modes use FFmpeg.
+function sourceSize(track) {
+  const s = seenSize?.track === track ? seenSize : track.getSettings();
+  return { width: s.width & ~1, height: s.height & ~1 };
+}
 async function directCandidates(profile, track, software = false) {
   if (profile.encoder !== "auto" || typeof VideoEncoder === "undefined")
     return [];
-  const { width, height } = track.getSettings();
+  const { width, height } = sourceSize(track);
   const out = [];
   for (const codec of ["h264", "av1"]) {
     if (software && codec !== "h264") continue;
@@ -200,6 +207,8 @@ function endNative(p) {
 }
 function resetEncoder() {
   tried.clear();
+  clearTimeout(resizeTimer);
+  resizeTimer = null;
   hardwareStatus = "";
   const old = job;
   job = null;
@@ -210,10 +219,7 @@ function resetEncoder() {
     api.encodeStop(old.id).catch(() => {});
   }
 }
-function failEncoder(j) {
-  if (j !== job) return;
-  const failures = new Set(tried);
-  failures.add(j.driver + j.codec);
+function standardVideo() {
   for (const p of peers.values())
     if (p.sending) {
       p.control({
@@ -225,6 +231,27 @@ function failEncoder(j) {
       p.info = "";
       p.update();
     }
+}
+// Viewers read the picture size once, so a new size needs a new start. They
+// watch the standard video until the size has settled.
+function resized(j, width, height) {
+  if (j !== job) return;
+  const failures = new Set(tried);
+  standardVideo();
+  resetEncoder();
+  tried = failures;
+  seenSize = { track: screenTrack(), width, height };
+  hardwareStatus = "Source resized · restarting";
+  resizeTimer = setTimeout(() => {
+    resizeTimer = null;
+    syncEncoder();
+  }, 600);
+}
+function failEncoder(j) {
+  if (j !== job) return;
+  const failures = new Set(tried);
+  failures.add(j.driver + j.codec);
+  standardVideo();
   resetEncoder();
   tried = failures;
   hardwareStatus = "Encoder unavailable · WebRTC fallback";
@@ -248,7 +275,24 @@ async function syncEncoder() {
     if (job) resetEncoder();
     return;
   }
-  if (job) return;
+  if (job || resizeTimer) return;
+  // Viewers refuse direct video outside these limits. Look again later.
+  const { width, height } = sourceSize(screenTrack());
+  if (
+    width &&
+    height &&
+    (Math.min(width, height) < 64 ||
+      Math.max(width, height) > 4096 ||
+      width * height > 4096 * 2160)
+  ) {
+    seenSize = null;
+    hardwareStatus = "WebRTC automatic";
+    resizeTimer = setTimeout(() => {
+      resizeTimer = null;
+      syncEncoder();
+    }, 2000);
+    return;
+  }
   if (typeof MediaStreamTrackProcessor === "undefined") return;
   const direct = await directCandidates(activeProfile, screenTrack());
   let available = direct;
@@ -334,6 +378,10 @@ async function syncEncoder() {
           }
           j.w = j.config.width;
           j.h = j.config.height;
+          if (j.w !== (f.displayWidth & ~1) || j.h !== (f.displayHeight & ~1)) {
+            resized(j, f.displayWidth, f.displayHeight);
+            continue;
+          }
           j.encoder.encode(f, {
             keyFrame: j.forceKey || j.submitted % activeProfile.fps === 0,
           });
@@ -364,8 +412,11 @@ async function syncEncoder() {
             mbps: activeProfile.mbps,
           });
         }
-        if (j.w !== rect.width || j.h !== rect.height || j.format !== format)
-          throw Error("Source resized");
+        if (j.w !== rect.width || j.h !== rect.height) {
+          resized(j, f.displayWidth, f.displayHeight);
+          continue;
+        }
+        if (j.format !== format) throw Error("Source format changed");
         const bytes = new Uint8Array(f.allocationSize(copy));
         await f.copyTo(bytes, copy);
         if (job !== j) break;

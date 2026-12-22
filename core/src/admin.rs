@@ -339,14 +339,14 @@ pub(super) fn history(
         if trail.mark(&post) {
             continue;
         }
+        // Every message counts, also in deleted channels. Older ones have lost their edits.
+        seen += 1;
         let Some(channel) = trail.resolve(field(&post, "channel")) else {
             continue;
         };
         if !has(meta, "text", &channel) {
             continue;
         }
-        // Removed messages keep their place in the window, as they do in a running room.
-        seen += 1;
         if meta["changes"][post_key(&post)]["deleted"] != true {
             post["channel"] = json!(channel);
             posts.push_front(post);
@@ -387,6 +387,19 @@ fn audit(admin: &mut V, by: &Actor, action: &str, target: (&str, &str), detail: 
         let extra = list.len().saturating_sub(1000);
         list.drain(..extra);
     }
+}
+// Text channels that an activity entry names.
+fn channels_in(e: &V) -> Vec<&str> {
+    let mut found = Vec::new();
+    if field(e, "action") == "message.delete" {
+        found.push(field(e, "detail"));
+    } else if let Some(name) = field(e, "target").strip_prefix("text/") {
+        found.push(name);
+        if field(e, "action") == "channel.rename" {
+            found.push(field(e, "detail"));
+        }
+    }
+    found
 }
 #[derive(Default)]
 pub(super) struct Next {
@@ -841,11 +854,17 @@ impl Room {
                 let via = via.trim_end().to_owned();
                 audit(&mut next, &who, "member.join", (uid, name), via);
             }
-            let mut entry = json!({"name":name,"first":first.unwrap_or_else(now),"last":now()});
-            if host {
-                entry["host"] = json!(true);
-            }
+            let entry = json!({"name":name,"first":first.unwrap_or_else(now),"last":now()});
             next["known"][uid] = entry;
+            if host {
+                // Only one profile hosts. The one from a previous computer loses its rank.
+                for (_, other) in next["known"].as_object_mut().into_iter().flatten() {
+                    if let Some(o) = other.as_object_mut() {
+                        o.remove("host");
+                    }
+                }
+                next["known"][uid]["host"] = json!(true);
+            }
             self.evict(&mut next, uid);
         }
         let mut change = Next::new(None, Some(next));
@@ -900,7 +919,7 @@ impl Room {
     }
     pub(super) fn send_admin(&mut self, uid: &str) {
         if self.members.contains_key(uid) && self.rank_of(uid) >= 2 {
-            let state = self.state();
+            let state = self.state(self.rank_of(uid));
             self.tell(uid, state);
         }
     }
@@ -963,6 +982,14 @@ impl Room {
                 }
                 if let Some(known) = admin["known"].as_object_mut() {
                     known.remove(key);
+                }
+                // Nobody returns as a moderator. Readers stay readers.
+                if self.meta["roles"][key] == "Moderator" {
+                    let mut meta = self.meta.clone();
+                    if let Some(roles) = meta["roles"].as_object_mut() {
+                        roles.remove(key);
+                    }
+                    next.meta = Some(meta);
                 }
                 audit(&mut admin, &by, action, (key, &name), detail);
                 if action == "ban" && owner && m["reset"] == true {
@@ -1105,6 +1132,17 @@ impl Room {
                     _ => bail!("Unknown request"),
                 };
                 audit(&mut admin, &by, log, (&target, key), detail);
+                // Once the old name is gone, permissions can no longer tell that it was hidden.
+                if kind == "text"
+                    && matches!(action, "renameChannel" | "deleteChannel")
+                    && !can_view(&self.meta, 2, key)
+                {
+                    for e in admin["audit"].as_array_mut().into_iter().flatten() {
+                        if channels_in(e).contains(&key) {
+                            e["private"] = json!(true);
+                        }
+                    }
+                }
                 if matches!(action, "renameChannel" | "deleteChannel") {
                     next.moved = Some(Moved {
                         kind: kind.into(),
@@ -1118,7 +1156,7 @@ impl Room {
         next.admin = Some(admin);
         self.apply(next)
     }
-    fn state(&mut self) -> V {
+    fn state(&mut self, rank: u8) -> V {
         self.prune();
         let time = now();
         let list = |v: &V, count: usize| -> Vec<V> {
@@ -1142,6 +1180,28 @@ impl Room {
             }
         }
         invites.reverse();
+        // Moderators do not learn about text channels that are hidden from them.
+        let hidden = |e: &V| {
+            e["private"] == true
+                || channels_in(e)
+                    .iter()
+                    .any(|c| has(&self.meta, "text", c) && !can_view(&self.meta, rank, c))
+        };
+        let audit: Vec<V> = self.admin["audit"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .rev()
+            .filter(|e| rank == 3 || !hidden(e))
+            .take(200)
+            .cloned()
+            .map(|mut e| {
+                if let Some(e) = e.as_object_mut() {
+                    e.remove("private");
+                }
+                e
+            })
+            .collect();
         let mut members = Vec::new();
         for (k, v) in self.admin["known"].as_object().into_iter().flatten() {
             members.push(json!({"id":k,"name":v["name"],"first":v["first"],"last":v["last"],"online":self.members.contains_key(k),"role":self.role_of(k)}));
@@ -1169,7 +1229,7 @@ impl Room {
             .flat_map(|ext| fs::metadata(format!("{}.{ext}", self.id)))
             .map(|m| m.len())
             .sum();
-        json!({"type":"admin","bans":bans,"invites":invites,"audit":list(&self.admin["audit"],200),"members":members,
+        json!({"type":"admin","bans":bans,"invites":invites,"audit":audit,"members":members,
             "stats":{"uptime":self.stats.started.elapsed().as_secs(),"connected":self.members.len(),
                 "bytesIn":current.traffic.0,"bytesOut":current.traffic.1,
                 "rateIn":rate(current.traffic.0,first.0),"rateOut":rate(current.traffic.1,first.1),

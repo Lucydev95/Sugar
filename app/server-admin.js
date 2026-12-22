@@ -1473,7 +1473,7 @@ const serverAdmin = (() => {
     }
     if (channel === from) {
       if (gone) {
-        select(firstChannel());
+        select(firstChannel(), true);
         notice("#" + from + " was deleted.");
       } else {
         channel = to;
@@ -1527,7 +1527,7 @@ const serverAdmin = (() => {
     if (channel ? !channels.includes(channel) : channels.length) {
       const lost = channel;
       if (lost && $("message").value) drafts.set(lost, $("message").value);
-      select(firstChannel());
+      select(firstChannel(), true);
       if (lost) notice("#" + lost + " is no longer open to you.");
     }
     composer();
@@ -1621,6 +1621,7 @@ const serverAdmin = (() => {
   return {
     open,
     event,
+    present,
     synced,
     composer,
     firstChannel,
