@@ -532,6 +532,8 @@ async function invites(a, b) {
   await start();
   await b.waitForSelector(".inviteCard");
   const card = await b.innerText(".inviteCard");
+  // One card in Sugar, never a second one from the notifications.
+  assert.deepEqual(await b.locator(".alertCard").allInnerTexts(), []);
   assert.match(card, /Mira invites you to watch/);
   assert.match(card, /Orbit Run/);
   await b.waitForFunction(

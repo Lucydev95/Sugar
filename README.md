@@ -31,7 +31,7 @@ The host needs this version. Older apps show voice messages and polls as plain t
 
 Backups include all of this. Backups made by this version need this version to restore, and older ones still work. Tests: `posts-test.js` and `posts-ui-test.js`.
 
-## Search, bookmarks and notifications
+## Search, bookmarks and notifications · next release
 
 - **Search the full history** with **Inbox** or **Ctrl+K**. Use words in any order or "a phrase", and narrow by channel, person, dates or links. The host reads its history, so it must run this version. With an older host, Sugar searches the newest 500 messages and says so. Open an older result to read the messages around it. Hidden channels, deleted messages and replaced text are never shown. One limit: a message that was edited **before** the host updated, and is older than the newest 500, still shows its original text, because older hosts forgot the edit.
 - **Private messages** in the Inbox menu searches your private chats on this device only.
@@ -44,7 +44,7 @@ Backups include all of this. Backups made by this version need this version to r
 Click your name at the bottom of the sidebar to choose a status. Sugar remembers it for each server. The host needs this version too. With an older host everyone stays online.
 
 - **Online** turns to **Idle** after 10 minutes without input anywhere on your computer, or when you lock it. It stays online during calls and while you share.
-- **Do Not Disturb** can end by itself after 30 minutes, 1 hour or 8 hours.
+- **Do Not Disturb** stops alerts and can end by itself after 30 minutes, 1 hour or 8 hours. Event reminders and stream invitations then show only inside Sugar.
 - **Invisible** makes you look as if you had left, from the first moment you connect. The host keeps you out of the member list and closes your direct connections, so voice, sharing, parties, private messages, files and friend requests need you to be visible. Sugar asks before anything makes you visible again. The owner and moderators still see you in **Server settings**, and your name stays on what you post, edit or react to.
 - **Show the game I'm playing** shares only the name of a game Sugar recognizes and how long it has been open. Other window titles never leave your computer, and you can hide single games. It does not work on Wayland.
 - **Show the song I'm listening to** reads the artist and title from the Spotify app on your computer, without an account. Click a member to open their song in your own Spotify.
@@ -53,7 +53,7 @@ Both activity switches are off until you turn them on. The host keeps status and
 
 Tests: `presence-test.js` and `presence-ui-test.js`. The desktop test also needs `dbus-daemon`, `busctl` and Python with the dbus and gi modules. Reading Spotify on Windows has not been tested.
 
-## Animated emojis and stream invitations
+## Animated emojis and stream invitations · next release
 
 - **One picker** holds recent emojis, this server's emojis, the Unicode set, stickers and GIFs, with search, arrow keys and skin tones. In a message, type `:` and two letters for suggestions. Messages with one to six emojis show them larger.
 - **Manage** in the picker adds animated GIF, WebP and APNG files or still pictures. Sugar scales them down on your computer, drops frames when needed, and shows the result and its size first. Members can rename and delete their own, moderators all of them. Deleting frees the 6 MB of shared storage. Older messages then show the `:name:` as text.
@@ -61,7 +61,7 @@ Tests: `presence-test.js` and `presence-ui-test.js`. The desktop test also needs
 - Emojis stand still in gaming mode, with reduced motion and while the window is hidden. Point at one to play it.
 - **Invite to watch** is in the source picker, the panel of your running stream and member profiles. **Ask to share their screen** is in member profiles. The other person gets a card, and nothing is shared until they choose a source. Invitations go directly between the two members, end after two minutes or with the stream, and can be muted per person until you quit.
 
-Hosts need this version for new reactions and for renaming and deleting. Members on older versions see new pictures, but no invitations. Tests: `emoji-test.js` and `emoji-ui-test.js`.
+Hosts need this version for new reactions and for renaming and deleting. Members on older versions see new pictures, but no invitations. Tests: `emoji-test.js` and `emoji-ui-test.js`. `social-all-ui-test.js` covers how all of these features work together.
 
 ## Go Live and streaming · next release
 

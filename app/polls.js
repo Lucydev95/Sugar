@@ -97,7 +97,7 @@ function drawPoll(text, m) {
   box.setAttribute("role", "group");
   box.setAttribute("aria-label", "Poll: " + poll.question);
   box.append(
-    el("b", poll.question),
+    smallEmojis(el("b", poll.question)),
     el(
       "small",
       (poll.many ? "Choose one or more" : "Choose one") +
@@ -124,7 +124,7 @@ function drawPoll(text, m) {
     b.append(
       fill,
       el("span", "", "pollMark"),
-      el("span", title, "pollText"),
+      smallEmojis(el("span", title, "pollText")),
       share,
     );
     return { b, fill, share, title };
@@ -204,11 +204,11 @@ function drawPoll(text, m) {
 }
 function showVoters(poll, s) {
   const root = modal("Votes");
-  root.append(el("p", poll.question));
+  root.append(smallEmojis(el("p", poll.question)));
   poll.options.forEach((title, i) => {
     const names = s.who[i] || [];
     root.append(
-      el("h4", title + " · " + names.length),
+      smallEmojis(el("h4", title + " · " + names.length)),
       el("p", names.join(", ") || "Nobody yet"),
     );
   });

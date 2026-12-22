@@ -104,6 +104,7 @@
   min-height: 20px;
 }
 .activityText {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -238,6 +239,7 @@ button.activityWatch {
   margin: 0;
 }
 #content .presenceStatus button {
+  background: var(--tint);
   width: auto;
   margin: 0;
 }
@@ -283,4 +285,11 @@ button.activityWatch {
   margin: 8px 0;
   border-radius: 14px;
   background: var(--tint);
+}
+/* The status text is a sentence, not a label like OWNER. */
+#members .who > small {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: normal;
 }

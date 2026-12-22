@@ -177,11 +177,21 @@ const bursts = new Map(),
   alertClicks = new Map();
 let alertCount = 0,
   recentAlerts = [];
-function alertUser({ kind, title, body = "", channel: name, from, onClick }) {
+// With `card`, the caller already shows its own card inside Sugar.
+function alertUser({
+  kind,
+  title,
+  body = "",
+  channel: name,
+  from,
+  onClick,
+  card,
+}) {
   const s = me ? alertSettings() : { preview: true };
   const quiet = quietMode() === "dnd";
   if (quiet ? kind !== "event" : !shouldNotify(kind, { channel: name, from }))
     return false;
+  if (card && (windowFocused || quiet)) return true;
   if (!s.preview && ["message", "mention", "dm"].includes(kind))
     body = kind === "mention" ? "You were mentioned" : "";
   const item = {
@@ -192,6 +202,7 @@ function alertUser({ kind, title, body = "", channel: name, from, onClick }) {
     onClick,
     // Reminders stay inside Sugar during Do Not Disturb.
     inside: quiet,
+    card,
   };
   const group = [kind, name || from || title].join(" ");
   item.group = group;
@@ -203,7 +214,13 @@ function alertUser({ kind, title, body = "", channel: name, from, onClick }) {
   }
   recentAlerts = recentAlerts.filter((t) => Date.now() - t < 15000);
   if (recentAlerts.length >= 5 && kind !== "event") {
-    const rest = { ...item, group: "many", place: "", kind: "many" };
+    const rest = {
+      ...item,
+      group: "many",
+      place: "",
+      kind: "many",
+      card: false,
+    };
     if (bursts.has("many")) {
       bursts.get("many").count++;
       bursts.get("many").latest = rest;
@@ -253,7 +270,7 @@ async function showAlert(item) {
   const shown = await api
     .alert({ id, group: item.group, title: item.title, body: item.body })
     .catch(() => false);
-  if (!shown && session === me) alertCard(item);
+  if (!shown && session === me && !item.card) alertCard(item);
 }
 api.onAlertClick((id) => {
   const open = alertClicks.get(id);
@@ -295,21 +312,27 @@ new MutationObserver(placeCards).observe($("modal"), {
   attributes: true,
   attributeFilter: ["open"],
 });
-function alertCard({ title, body, onClick }) {
+// What the cards were about is on screen now.
+function dropCards(kind) {
+  for (const card of [...alertCards.children])
+    if (card.dataset.kind === kind) card.drop();
+}
+function alertCard({ kind, title, body, onClick }) {
   while (alertCards.children.length > 2) alertCards.firstChild.remove();
   const card = el("div", null, "alertCard");
-  const drop = () => {
+  card.dataset.kind = kind;
+  const drop = (card.drop = () => {
     clearTimeout(card.timer);
     card.remove();
     placeCards();
-  };
+  });
   const open = button(card, "", () => {
     drop();
     onClick?.();
   });
   open.className = "alertOpen";
   open.append(el("b", title));
-  if (body) open.append(el("span", body));
+  if (body) open.append(smallEmojis(el("span", body)));
   const x = button(card, "", drop, "x");
   x.title = "Dismiss";
   x.setAttribute("aria-label", "Dismiss");

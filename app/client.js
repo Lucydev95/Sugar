@@ -475,13 +475,36 @@ function draw(m) {
 function bottom() {
   $("feed").scrollTop = $("feed").scrollHeight;
 }
+// Every reaction, pin and channel change draws the posts again. The keyboard stays
+// on the same control of the same post.
+function focusedPart() {
+  const at = document.activeElement,
+    post = at?.closest("#posts article"),
+    parts = (a) => [...a.querySelectorAll("button, [tabindex]")];
+  if (!post || at.matches(".reaction")) return;
+  const n = parts(post).indexOf(at),
+    name = at.getAttribute("aria-label") || at.textContent;
+  return () => {
+    const now = [...$("posts").children].find(
+      (a) => a.dataset.post === post.dataset.post,
+    );
+    if (!now) return;
+    const list = parts(now),
+      same = (b) => (b.getAttribute("aria-label") || b.textContent) === name;
+    (list[n]?.className === at.className ? list[n] : list.find(same))?.focus({
+      preventScroll: true,
+    });
+  };
+}
 function render(preserve = false) {
   const feed = $("feed"),
     top = feed.scrollTop;
   const reading =
     preserve === true && feed.scrollHeight - top - feed.clientHeight > 45;
+  const back = focusedPart();
   $("posts").replaceChildren();
   posts.forEach(draw);
+  back?.();
   $("intro").hidden = !!$("search").value;
   if (reading) feed.scrollTop = top;
   else bottom();

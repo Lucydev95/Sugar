@@ -351,7 +351,7 @@ if (typeof window !== "undefined")
     function emoji() {
       if (!me || scope() !== document.body) return;
       $("smile").click();
-      focusTo($("content").querySelector("button"));
+      focusTo($("content").querySelector(".cell, button"));
     }
     function help() {
       const c = modal("Controller"),

@@ -4,6 +4,14 @@
   max-width: 78px;
   object-fit: contain;
 }
+img.lineArt {
+  height: 1.5em;
+  width: auto;
+  max-width: 4.5em;
+  object-fit: contain;
+  vertical-align: middle;
+  filter: none;
+}
 .jumbo {
   font-size: 42px;
   line-height: 1.25;
@@ -103,6 +111,7 @@ dialog.emojiModal {
   margin: 0;
 }
 #content .emojiHead button {
+  background: var(--tint);
   width: 46px;
   margin: 0;
   padding: 0;

@@ -616,6 +616,7 @@ function decorate(a, d, m) {
       () => jump(m.reply),
     );
     b.className = "quote";
+    smallEmojis(b);
     text.before(b);
   }
   const special = postExtras(text, m);
@@ -635,7 +636,9 @@ function decorate(a, d, m) {
       replyKey = key;
       $("replying").hidden = false;
       $("replying").replaceChildren(
-        el("span", "Replying to " + m.name + " · " + m.text.slice(0, 55)),
+        smallEmojis(
+          el("span", "Replying to " + m.name + " · " + m.text.slice(0, 55)),
+        ),
       );
       button($("replying"), "", clearReply, "x");
       $("message").focus();
@@ -689,7 +692,7 @@ $("pins").onclick = () => {
   for (const c of Object.values(meta.changes)) {
     const p = c.snapshot;
     if (!c.pinned || p?.channel !== channel) continue;
-    const entry = el("section");
+    const entry = el("section", null, "pinned");
     entry.append(el("small", p.name), emojiText(el("p"), visibleText(p)));
     postExtras(entry.lastChild, p);
     if (posts.some((m) => keyOf(m) === keyOf(p)))

@@ -212,6 +212,23 @@ function emojiText(target, text) {
   return target;
 }
 
+// Puts server emojis into finished text, such as quotes and search results.
+function smallEmojis(root) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT),
+    nodes = [];
+  while (walk.nextNode()) nodes.push(walk.currentNode);
+  for (const node of nodes) {
+    if (!node.data.includes(":")) continue;
+    const parts = node.data.split(/(:[a-zA-Z0-9_-]{1,28}:)/).map((part) => {
+      const name = bareName(part),
+        art = name && artOf(name);
+      return art?.kind === "emoji" ? artImage(name, art, "lineArt") : part;
+    });
+    if (parts.some((p) => typeof p !== "string")) node.replaceWith(...parts);
+  }
+  return root;
+}
+
 /* ---- Reactions ---- */
 const reactorsOf = (who) =>
   who && typeof who === "object"

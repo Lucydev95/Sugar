@@ -133,6 +133,11 @@ function openBookmarks() {
 function drawBookmarks() {
   const root = $("bookmarkList"),
     terms = searchTerms($("bookmarkQuery").value);
+  // A note that is being typed is kept when the list changes.
+  const typing = document.activeElement?.matches("#bookmarkList input")
+    ? document.activeElement
+    : null;
+  typing?.onchange();
   root.replaceChildren();
   for (const b of [...bookmarks()].reverse()) {
     const key = keyOf(b),
@@ -185,6 +190,13 @@ function drawBookmarks() {
     x.setAttribute("aria-label", x.title);
     row.append(foot);
     root.append(row);
+  }
+  if (typing) {
+    const key = typing.closest(".bookmark").dataset.post,
+      next = [...root.children].find((r) => r.dataset.post === key);
+    const field = next?.querySelector("input");
+    field?.focus({ preventScroll: true });
+    field?.setSelectionRange(typing.selectionStart, typing.selectionEnd);
   }
   if (!root.children.length)
     root.append(

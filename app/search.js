@@ -136,7 +136,7 @@ function snippet(text, terms) {
     from = hit.index + hit[0].length;
   }
   out.append(text.slice(from));
-  return out;
+  return smallEmojis(out);
 }
 
 /* ---- Older messages, read from the host ---- */
@@ -411,6 +411,7 @@ const pastPosts = (() => {
       d.querySelector("time").append(" · edited");
     d.firstElementChild.style.color =
       face.style.backgroundColor || "var(--aqua)";
+    d.querySelector(".addReaction")?.remove();
     // The host only accepts changes to recent messages.
     for (const b of d.querySelectorAll(".messageTools button"))
       if (!b.classList.contains("bookmarkTool")) b.remove();
