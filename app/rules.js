@@ -1,6 +1,6 @@
 "use strict";
 // The rules for what people share, and reports about it.
-const reportAddress = "SUGAR_CONTACT_EMAIL";
+const reportAddress = "sugarchat04@gmail.com";
 const sharingRules = [
   "Be kind. No harassment, threats, hate or bullying.",
   "Never share sexual content that involves minors. It is illegal and must be reported to the police.",
