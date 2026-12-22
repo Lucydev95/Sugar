@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Window buttons:** Minimize, maximize and close now also work while a dialog such as Settings is open (`keepControls` in `app/client.js`). They also come last in the page (`app/index.html`), so a header can never take their clicks again, as it did in rooms in 0.9.1. Test: `window-buttons-test.js`.
+
 ## 1.0.0
 
 Everything that changed since 0.9.1. The first part is for people who use Sugar, the second for anyone who works on the code. [Compare the code](https://github.com/Lucydev95/Sugar/compare/v0.9.1...v1.0.0).

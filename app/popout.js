@@ -334,6 +334,7 @@ const popouts = (() => {
     ).id = "close";
     dialog.append(top, content);
     doc.body.append(dialog);
+    keepControls(doc.getElementById("windowControls"), dialog);
 
     const view = {
       box,

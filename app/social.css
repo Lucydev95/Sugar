@@ -579,6 +579,16 @@ article.mentioned {box-shadow:inset 3px 0 var(--aqua);background:color-mix(in sr
   right: 6px;
   gap: 1px;
 }
+/* Inside a dialog they are a popover, which has its own box by default. */
+#windowControls[popover] {
+  bottom: auto;
+  left: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+}
 body:has(#room:not([hidden])) #windowControls { top: 18px }
 .compact body:has(#room:not([hidden])) #windowControls { top: 11px }
 #windowControls button {

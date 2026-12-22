@@ -29,6 +29,18 @@ $("hideWindow").oncontextmenu = (e) => {
   e.preventDefault();
   api.windowAction("menu");
 };
+// Everything outside an open dialog is out of reach, so the buttons move into it.
+function keepControls(controls, dialog) {
+  const place = () => {
+    const home = dialog.open ? dialog : controls.ownerDocument.body;
+    if (controls.parentNode === home) return;
+    home.append(controls);
+    controls.popover = dialog.open ? "manual" : null;
+    if (dialog.open) controls.showPopover();
+  };
+  new MutationObserver(place).observe(dialog, { attributeFilter: ["open"] });
+}
+keepControls($("windowControls"), $("modal"));
 api.onWindowSize((maximized) => {
   const b = $("maxWindow");
   b.title = maximized ? "Restore" : "Maximize";
