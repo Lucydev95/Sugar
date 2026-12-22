@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Automatic host handover:** The owner picks up to three stand-ins under Server settings > Handover, and each of them agrees first. Their PCs keep a copy of the server. When the host leaves, or is gone for about 15 seconds, the first one takes over and everyone follows. The owner can take hosting back with one click. Rules: `core/src/handover.rs`. The copy, the takeover and finding the server: `app/handover-main.js`. Screens: `app/handover.js`. Tests: `handover-test.js`, `handover-ui-test.js`.
+- **Internet invites that last:** On a server with a stand-in, internet links keep working after a restart and while someone stands in (`app/internet.js`, and `link/src/main.rs`, so `sugar-link` has to be rebuilt for the next release).
 - **Window buttons:** Minimize, maximize and close now also work while a dialog such as Settings is open (`keepControls` in `app/client.js`). They also come last in the page (`app/index.html`), so a header can never take their clicks again, as it did in rooms in 0.9.1. Test: `window-buttons-test.js`.
 
 ## 1.0.0

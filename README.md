@@ -166,6 +166,20 @@ Private messages use non-exportable per-server P-256 device keys in IndexedDB. S
 
 Optional room encryption uses a separately salted PBKDF2-HMAC-SHA256 key with 600,000 iterations and AES-256-GCM for room posts and shared metadata, including edits and pins. The running host sees public messages. The server name, port, password verifier, certificate, invite secret and TLS private key remain in local configuration. Protect your device, profile and backups. No email, phone number, ads or telemetry are required. Update checks, STUN and public relays involve external network requests.
 
+### Keep the server running without your PC
+
+By default the server stops when its host leaves. With **Server settings → Handover** the owner can ask up to three people who are online to be stand-ins. Everyone needs a version with this feature.
+
+- Each person is asked first. After that their PC keeps a copy of the server and updates it while they are connected.
+- If you choose **Hand over and leave**, or quit Sugar, a stand-in continues at once. If your PC or network fails, the first stand-in in the list takes over after about 15 seconds and the next ones wait longer. Everyone reconnects by themselves. Calls resume with the same mute setting. Screen shares and parties end.
+- A stand-in hosts, but does not become the owner. Roles, bans, invites and channel rules stay the same.
+- When you come back, choose your server under **Host again**. If someone is standing in, you join them, and **Take hosting back** moves the server to your PC. Your previous files stay in `rooms/.before-<server id>` until the next time.
+- **Stop the server for everyone** ends it without a takeover. A stand-in can still open it from their start screen.
+- After a network failure two computers can host for a short time. Sugar notices, one of them steps back, and messages from both sides are kept. Roles, reactions, polls and other changes made on the losing side in that time are lost. After a sudden failure, the last second or so of messages can be missing.
+- Internet links made while a stand-in is set keep working when the server moves. Direct links lead to one PC only.
+
+**Choose only people you trust completely.** A stand-in's PC holds the server's private key and all messages, including channels their role cannot read, without a password. Whoever has that key can pose as the server. Removing someone deletes their copy the next time they connect and gives the server new internet addresses, but a modified app could keep the copy. Addresses of stand-ins in home and VPN networks are shown to members so they can find each other. Servers with encrypted history and headless servers cannot be handed over.
+
 ### Backups and moving hosts
 
 While hosting, **Server settings → Backups** makes encrypted copies on a schedule or on demand, keeps the number you choose and removes older ones from that folder. Automatic backups run while Sugar is open. The password is kept in the system keyring. Without one, enter it again each time Sugar starts.
