@@ -1,12 +1,14 @@
 "use strict";
 // Desktop notifications and the window's focus, for notify.js in the window.
-function install(handle, win, { Notification, nativeImage }, desktop) {
+function install(handle, win, { Notification, nativeImage, screen }, desktop) {
   const icon = nativeImage.createFromPath(
       require("node:path").join(__dirname, "sugar.png"),
     ),
     shown = new Map();
   let balloon;
-  const alive = () => !win.isDestroyed();
+  // While Sugar quits, the page goes before its window does.
+  const alive = () =>
+    !win.isDestroyed() && win.webContents && !win.webContents.isDestroyed();
   function focus() {
     if (alive())
       win.webContents.send("window-focus", win.isVisible() && win.isFocused());
@@ -34,8 +36,10 @@ function install(handle, win, { Notification, nativeImage }, desktop) {
     if (tray && !tray.isDestroyed()) {
       balloon ??= tray.on("balloon-click", () => open(balloon.id));
       balloon.id = id;
+      // Windows can refuse an icon that does not have its own large icon size.
+      const size = Math.round(32 * screen.getPrimaryDisplay().scaleFactor);
       tray.displayBalloon({
-        icon,
+        icon: icon.resize({ width: size, height: size }),
         iconType: "custom",
         title: title.slice(0, 60),
         content: body.slice(0, 250) || " ",

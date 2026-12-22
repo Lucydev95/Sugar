@@ -70,7 +70,7 @@ impl Notes {
         let store = match Store::open(vault, format!("{id}.voice"), &mut index) {
             Ok(mut store) => {
                 // Finish what a crash interrupted: deleted posts and renamed channels.
-                for p in posts {
+                for p in extra::known(meta, posts) {
                     if let Some(n) = index.get_mut(field(&p["voice"], "id")) {
                         n.channel = field(p, "channel").into();
                     }
@@ -445,6 +445,10 @@ impl Room {
             peaks.is_some() && Uuid::parse_str(id).is_ok_and(|u| id == u.to_string()),
             "That voice message is damaged"
         );
+        ensure!(
+            !self.taken(uid, id),
+            "That voice message was already posted"
+        );
         let notes = &mut self.extra.notes;
         notes.uploads.remove(uid);
         ensure!(
@@ -521,7 +525,8 @@ impl Room {
             self.tell(&s.uid, json!({"type":"note","op":"sent","id":post}));
         } else {
             // They left, or lost permission meanwhile.
-            self.forget_notes(|n| n.key == format!("{}/{post}", s.uid));
+            self.extra.notes.index.remove(&id);
+            self.extra.notes.send(Job::Remove(vec![id]));
             self.note_failed(&s.uid, &post, "The voice message could not be posted");
         }
     }

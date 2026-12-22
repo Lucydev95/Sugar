@@ -7,6 +7,16 @@ pub(super) struct Extra {
     // Checked content for the chat message that is being posted. Never set by a member.
     pub(super) attach: Option<V>,
     pub(super) notes: voice_notes::Notes,
+    // Changes that a member may still make in a row, and when that was counted.
+    pace: HashMap<String, (f64, Instant)>,
+}
+const BURST: f64 = 40.;
+const REFILL: f64 = 1.;
+// The posts that are loaded, and the pinned ones.
+pub(super) fn known<'a>(meta: &'a V, posts: &'a VecDeque<V>) -> impl Iterator<Item = &'a V> {
+    let pins = meta["changes"].as_object();
+    let pins = pins.into_iter().flatten().map(|(_, c)| &c["snapshot"]);
+    posts.iter().chain(pins.filter(|s| s.is_object()))
 }
 impl Extra {
     pub(super) fn load(
@@ -32,7 +42,15 @@ impl Extra {
                 }
             }
         }
-        // Clean up after a crash between a channel change and this file.
+        // Clean up after a crash between a channel change or deletion and this file.
+        if let Some(polls) = data["polls"].as_object_mut() {
+            polls.retain(|key, _| meta["changes"][key]["deleted"] != true);
+            for post in known(meta, posts).filter(|p| p["poll"].is_object()) {
+                if let Some(p) = polls.get_mut(&admin::post_key(post)) {
+                    p["channel"] = post["channel"].clone();
+                }
+            }
+        }
         for e in data["events"].as_array_mut().into_iter().flatten() {
             let voice = meta["voice"].as_array();
             if !voice.is_some_and(|l| l.contains(&e["voice"])) {
@@ -43,7 +61,18 @@ impl Extra {
             data,
             attach: None,
             notes: voice_notes::Notes::load(vault, id, meta, posts),
+            pace: HashMap::new(),
         }
+    }
+    // Every change is saved and sent to everyone, so nobody may repeat them without limit.
+    pub(super) fn slow_down(&mut self, uid: &str) -> Result<()> {
+        let now = Instant::now();
+        let (left, at) = self.pace.entry(uid.into()).or_insert((BURST, now));
+        *left = (*left + at.elapsed().as_secs_f64() * REFILL).min(BURST);
+        *at = now;
+        ensure!(*left >= 1., "That was a lot at once. Try again in a moment");
+        *left -= 1.;
+        Ok(())
     }
 }
 pub(super) fn plain(text: &str, max: usize) -> bool {
@@ -61,13 +90,20 @@ impl Room {
         let bytes = serde_json::to_vec(&next)?;
         ensure!(bytes.len() <= 8_000_000, "Room storage full or unavailable");
         let sealed = self.vault.seal("extra", &bytes)?;
-        admin::write(&format!("{}.extra", self.id), sealed.as_bytes())
-            .map_err(|_| anyhow::anyhow!("Room storage full or unavailable"))?;
+        let path = format!("{}.extra", self.id);
+        if admin::write(&path, sealed.as_bytes()).is_err() {
+            // Half a file would keep a full disk full.
+            let _ = fs::remove_file(format!("{path}.tmp"));
+            anyhow::bail!("Room storage full or unavailable");
+        }
         self.extra.data = next;
         Ok(())
     }
     // Sends a chat message with extra content through the usual checks.
     pub(super) fn post_with(&mut self, uid: &str, mut chat: V, extra: V) -> bool {
+        if self.taken(uid, field(&chat, "id")) {
+            return false;
+        }
         chat["type"] = json!("chat");
         self.extra.attach = Some(extra);
         self.dispatch(uid, chat.clone());
@@ -76,12 +112,15 @@ impl Room {
             .back()
             .is_some_and(|p| p["from"] == uid && p["id"] == chat["id"])
     }
-    // Posts a member can open: the loaded ones and pinned ones.
+    // Whether this member already used the ID for a post.
+    pub(super) fn taken(&self, uid: &str, id: &str) -> bool {
+        self.meta["changes"].get(format!("{uid}/{id}")).is_some()
+            || self.posts.iter().any(|p| p["from"] == uid && p["id"] == id)
+    }
+    // Posts a member can open.
     pub(super) fn open_posts(&self, rank: u8) -> impl Iterator<Item = &V> {
-        let pins = self.meta["changes"].as_object();
-        let pins = pins.into_iter().flatten().map(|(_, c)| &c["snapshot"]);
-        let all = self.posts.iter().chain(pins.filter(|s| s.is_object()));
-        all.filter(move |p| admin::can_view(&self.meta, rank, field(p, "channel")))
+        known(&self.meta, &self.posts)
+            .filter(move |p| admin::can_view(&self.meta, rank, field(p, "channel")))
     }
     pub(super) fn extra_welcome(&self, uid: &str) {
         self.sync_polls(uid);
@@ -92,6 +131,8 @@ impl Room {
         self.poll_tick();
         self.event_tick();
         self.note_tick();
+        let full = Duration::from_secs_f64(BURST / REFILL);
+        self.extra.pace.retain(|_, (_, at)| at.elapsed() < full);
     }
     pub(super) fn extra_deleted(&mut self, key: &str) {
         self.forget_notes(|n| n.key == key);

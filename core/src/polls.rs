@@ -12,9 +12,13 @@ fn closed(p: &V) -> bool {
 impl Room {
     pub(super) fn poll(&mut self, uid: &str, m: &V) {
         let result = match field(m, "op") {
-            "create" => self.create_poll(uid, m),
-            "vote" => self.vote(uid, m),
-            "close" => self.close_poll(uid, m),
+            op @ ("create" | "vote" | "close") => {
+                self.extra.slow_down(uid).and_then(|()| match op {
+                    "create" => self.create_poll(uid, m),
+                    "vote" => self.vote(uid, m),
+                    _ => self.close_poll(uid, m),
+                })
+            }
             "get" => {
                 let key = admin::post_key(m);
                 let mut polls = json!({});
@@ -60,7 +64,7 @@ impl Room {
         );
         let key = format!("{uid}/{}", field(m, "id"));
         ensure!(
-            self.extra.data["polls"].get(&key).is_none(),
+            self.extra.data["polls"].get(&key).is_none() && !self.taken(uid, field(m, "id")),
             "That poll already exists"
         );
         let (many, hidden) = (m["many"] == true, m["anonymous"] == true);

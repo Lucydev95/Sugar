@@ -99,7 +99,8 @@ app.whenReady().then(() => {
     ["restore", true],
   ])
     win.on(event, () => {
-      if (!win.webContents.isDestroyed()) win.webContents.send("shown", shown);
+      if (!win.isDestroyed() && !win.webContents?.isDestroyed())
+        win.webContents?.send("shown", shown);
     });
   desktop = require("./desktop").install(win, require("electron"));
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));

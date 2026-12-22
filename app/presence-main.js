@@ -98,7 +98,8 @@ function spotifyLink({ title, artist, track } = {}) {
 
 function install(handle, win, { powerMonitor, shell }) {
   const send = (key, value) => {
-    if (!win.isDestroyed()) win.webContents.send(key, value);
+    if (!win.isDestroyed() && !win.webContents?.isDestroyed())
+      win.webContents?.send(key, value);
   };
   let idleTimer,
     watching = false,

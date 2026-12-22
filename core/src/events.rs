@@ -14,7 +14,9 @@ fn shifts(v: &V) -> Option<Shifts> {
         .collect::<Option<_>>()?;
     let sane = (1..=64).contains(&list.len())
         && list.windows(2).all(|w| w[0].0 < w[1].0)
-        && list.iter().all(|s| s.0.abs() < 1 << 52 && s.1.abs() <= 960);
+        && list
+            .iter()
+            .all(|s| s.0.unsigned_abs() < 1 << 52 && s.1.unsigned_abs() <= 960);
     sane.then_some(list)
 }
 fn offset(list: &Shifts, at: i64) -> i64 {
@@ -67,7 +69,8 @@ fn roll(e: &mut V, now: i64) -> bool {
 }
 impl Room {
     pub(super) fn schedule(&mut self, uid: &str, m: &V) {
-        if let Err(e) = self.change_event(uid, m) {
+        let ready = self.extra.slow_down(uid);
+        if let Err(e) = ready.and_then(|()| self.change_event(uid, m)) {
             self.refuse(uid, &e.to_string());
         }
     }
@@ -331,6 +334,8 @@ mod tests {
         for bad in [
             json!([]),
             json!([[0, 9999]]),
+            json!([[0, i64::MIN]]),
+            json!([[i64::MIN, 0]]),
             json!([[5, 0], [5, 60]]),
             json!([[0]]),
             json!("x"),

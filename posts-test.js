@@ -178,6 +178,28 @@ async function voice(passphrase) {
   assert.equal(post.voice.bytes, 100000);
   assert.deepEqual(post.voice.peaks, [0, 50, 100]);
   assert((await listen(eve, post.voice.id)).equals(long));
+  // Reusing the ID of a post adds nothing and leaves its sound alone.
+  for (const between of [false, true]) {
+    if (between) {
+      const id = randomUUID();
+      bob.send({ type: "chat", channel: "general", id, text: "between" });
+      await eve.take("post", (m) => m.id === id);
+    }
+    begin(bob, 300, { id: a });
+    bob.send({
+      type: "note",
+      op: "part",
+      id: a,
+      part: 0,
+      data: short.toString("base64"),
+    });
+    const { op } = await bob.take(
+      "note",
+      (m) => m.id === a && ["sent", "failed"].includes(m.op),
+    );
+    assert.equal(op, "failed");
+    assert((await listen(eve, post.voice.id)).equals(long));
+  }
   // A single ordinary message cannot carry forged content.
   const fake = randomUUID();
   bob.send({
@@ -405,6 +427,19 @@ async function polls() {
   assert.equal(post.text, "Poll: What do we play?\n1. Chess\n2. Go\n3. Tetris");
   assert.deepEqual(post.poll.options, open.options);
   assert.deepEqual((await state(eve, () => true)).counts, [0, 0, 0]);
+  const find = async (c, m) => {
+    c.send({ seq: 1, ...m });
+    return (await c.take(m.type)).posts;
+  };
+  const query = { type: "search", terms: ["tetris"] };
+  const [hit] = await find(eve, query);
+  assert.equal(hit.id, open.id);
+  assert.equal(hit.text, post.text);
+  assert.deepEqual(
+    (await find(eve, { type: "context", ...ref })).find((p) => p.id === open.id)
+      .poll,
+    post.poll,
+  );
   vote(eve, [1]);
   let s = await state(bob, (p) => p.voters === 1);
   assert.deepEqual(s.counts, [0, 1, 0]);
@@ -470,6 +505,8 @@ async function polls() {
     send: "Moderator",
   });
   await eve.take("polls", (m) => m.all && !Object.keys(m.polls).length);
+  assert.deepEqual(await find(eve, query), []);
+  assert(!(await find(eve, { type: "context", ...ref })));
   eve.send({ type: "poll", op: "get", ...ref });
   assert.equal(
     (await eve.take("polls", (m) => key in m.polls)).polls[key],
@@ -513,6 +550,14 @@ async function polls() {
     ),
     data = JSON.parse(fs.readFileSync(file));
   data.polls[bob.id + "/" + brief.id].ends = Date.now() + 2500;
+  // A crash right after a rename, or a visit to an older host, leaves the old name behind.
+  for (const p of Object.values(data.polls)) p.channel = "general";
+  const deleted = make();
+  data.polls[bob.id + "/" + deleted.id] = data.polls[key];
+  const social = file.replace(".extra", ".social"),
+    meta = JSON.parse(fs.readFileSync(social));
+  meta.changes[bob.id + "/" + deleted.id] = { deleted: true };
+  fs.writeFileSync(social, JSON.stringify(meta));
   fs.writeFileSync(file, JSON.stringify(data));
   const id = path.basename(file, ".extra");
   h = await start(root, { id });
@@ -527,7 +572,9 @@ async function polls() {
   host.send({ type: "delete", ...ref });
   await back.take("social", (m) => m.meta.changes[key]?.deleted);
   await host.fence();
+  assert(!(await find(back, query)).some((p) => p.id === ref.id));
   assert(!has(root, "extra", key));
+  assert(!has(root, "extra", deleted.id));
   await h.stop();
 
   // A damaged file is set aside instead of locking everyone out.
@@ -654,6 +701,14 @@ async function events() {
   await see(owner, (e) => e.voice === "Bunker");
   owner.send({ type: "perms", kind: "voice", key: "Bunker", send: "Reader" });
   await see(eve, (e) => e.voice === "Bunker");
+
+  // Every change goes to everyone, so nobody can repeat them without limit.
+  const before = eve.all.length;
+  for (let n = 0; n < 140; n++) answer(rita, n % 2 ? "going" : "maybe");
+  await rita.take("error", (m) => /at once/.test(m.message));
+  await rita.fence();
+  await eve.fence();
+  assert(eve.all.slice(before).filter((m) => m.type === "events").length < 60);
 
   const once = make({ repeat: "none", title: "Once", minutes: 0 });
   delete once.voice;
