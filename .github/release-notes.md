@@ -13,6 +13,7 @@ Older versions offer this update by themselves. **Update the host first**, then 
 
 - **Automatic host handover**: pick up to three people you trust under **Server settings → Handover**. When the host leaves or loses connection, one of them takes over and everyone follows. It is off until you choose someone.
 - **Reports**: the flag on a message or **Report** in a profile sends a report to the server's owner, or by email to Sugar. The rules and privacy page are in Settings.
+- **Support Sugar**: Sugar stays free. If you like it, Settings has a button to the [Ko-fi page](https://ko-fi.com/sugarchat).
 - **Right-click menu for channels**: mark as read, mute, join, rename or delete.
 - **Moderators can delete channels** they can see.
 - **Window buttons** work while a dialog is open.
