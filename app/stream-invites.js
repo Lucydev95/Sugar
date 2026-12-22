@@ -178,15 +178,39 @@ function placeInvites() {
   if (!cardRoot.matches(":popover-open")) cardRoot.showPopover();
 }
 // Cards stand in the corner of the messages, whichever panels are beside them, so
-// that the buttons in the panels stay in reach.
+// that the buttons in the panels stay in reach. With a dialog open they go beside
+// it, or alerts over its title where there is no room.
 function besideMessages() {
-  const area = [$("feed"), $("room").querySelector("main")]
+  const place = (cards, values) => {
+    for (const key in values)
+      if (cards.style[key] !== values[key]) cards.style[key] = values[key];
+  };
+  let right = 16,
+    width = "",
+    over = false;
+  if ($("modal").open) {
+    const room = innerWidth - $("modal").getBoundingClientRect().right - 28;
+    over = room < 240;
+    if (!over && room < 350) width = Math.floor(room) + "px";
+  } else {
+    const area = [$("feed"), $("room").querySelector("main")]
       .map((n) => n.getBoundingClientRect())
-      .find((r) => r.width),
-    right = Math.max(16, innerWidth - (area?.right ?? innerWidth) + 16) + "px";
-  for (const cards of [alertCards, cardRoot])
-    if (cards.style.right !== right) cards.style.right = right;
+      .find((r) => r.width);
+    if (area) right = Math.max(16, innerWidth - area.right + 16);
+  }
+  place(cardRoot, { right: right + "px", width });
+  if (over) {
+    const x = $("close").getBoundingClientRect();
+    right = innerWidth - x.left + 6;
+  }
+  alertCards.classList.toggle("over", over);
+  place(alertCards, {
+    right: right + "px",
+    width,
+    top: over ? $("modal").getBoundingClientRect().top + 4 + "px" : "",
+  });
 }
+new ResizeObserver(besideMessages).observe($("modal"));
 addEventListener("sugar:layout", besideMessages);
 new MutationObserver(placeInvites).observe($("modal"), {
   attributeFilter: ["open"],

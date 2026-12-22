@@ -278,6 +278,10 @@
 }
 /* The emoji window has them too. */
 @container (max-width: 340px) {
+  #compose > button {
+    margin-inline: -1px;
+    padding: 5px;
+  }
   #compose #library {
     display: none;
   }
@@ -405,4 +409,43 @@
 }
 #partyFaces :is(.micOff, .deafOff)::after {
   content: none;
+}
+
+/* Bookmarks, notifications and the chat window came to rows made for less. */
+.socialNav button:not(#friends) {
+  flex: none;
+  padding: 9px 7px;
+}
+.socialNav {
+  flex-wrap: wrap;
+}
+.socialNav #friends {
+  flex: 1 0 auto;
+  padding-inline: 7px;
+}
+#room footer {
+  gap: 4px;
+  padding: 0 12px;
+}
+#room footer button {
+  flex: none;
+  padding: 9px;
+}
+nav .roomTitle {
+  flex-wrap: wrap;
+}
+nav .roomTitle button {
+  white-space: nowrap;
+}
+#room main > header > * {
+  flex-shrink: 0;
+}
+/* The search box gives way first, then the name of the channel. */
+#room main > header > #search {
+  flex: 0 100 auto;
+  min-width: 70px;
+}
+#room main > header > #channel {
+  flex: 0 1 auto;
+  max-width: none;
 }

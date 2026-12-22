@@ -13,7 +13,7 @@ const eventAnswers = [
 const eventMinute = 60000,
   eventHour = 60 * eventMinute;
 const eventClock = (ms) =>
-  new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 function eventDay(ms) {
   const midnight = (t) => new Date(t).setHours(0, 0, 0, 0),
     days = Math.round((midnight(ms) - midnight(hostNow())) / (24 * eventHour));
@@ -25,6 +25,15 @@ function eventDay(ms) {
   });
 }
 const eventDate = (ms) => eventDay(ms) + " " + eventClock(ms);
+// Fits beside the word Events.
+const eventShort = (ms) =>
+  eventDay(ms) === "Today"
+    ? eventClock(ms)
+    : ms - hostNow() < 6 * 24 * eventHour
+      ? new Date(ms).toLocaleDateString([], { weekday: "short" }) +
+        " " +
+        eventClock(ms)
+      : new Date(ms).toLocaleDateString([], { day: "numeric", month: "short" });
 const eventFullDate = (ms) =>
   new Date(ms).toLocaleString([], {
     weekday: "long",
@@ -212,9 +221,13 @@ function drawEvents() {
     ? ""
     : next.start <= hostNow()
       ? "Now"
-      : eventDate(next.start);
+      : eventShort(next.start);
   $("events").title = next
-    ? countOf(upcoming().length, "event") + " · Next: " + next.title
+    ? countOf(upcoming().length, "event") +
+      " · Next: " +
+      next.title +
+      ", " +
+      eventDate(next.start)
     : "No events planned";
   $("events").classList.toggle("running", !!next && next.start <= hostNow());
   if ($("eventCards") && $("modal").open) listEvents();

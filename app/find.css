@@ -88,6 +88,9 @@
   overflow: visible;
   background: none;
 }
+#alerts.over .alertCard:not(:last-child) {
+  display: none;
+}
 .alertCard {
   position: relative;
   margin-bottom: 9px;

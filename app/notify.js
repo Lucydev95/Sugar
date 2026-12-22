@@ -692,6 +692,13 @@ function mentionBox(box, channelOf) {
       if (suggestions.hidden || e.isComposing) return;
       const rows = [...suggestions.children],
         now = rows.findIndex((r) => r.getAttribute("aria-selected") === "true");
+      // Nothing is left to complete, so Enter sends.
+      if (
+        e.key === "Enter" &&
+        box.value.slice(tagStart + 1, box.selectionStart).toLowerCase() ===
+          rows[now].name.toLowerCase()
+      )
+        return closeSuggestions();
       if (e.key === "ArrowDown") chooseSuggestion((now + 1) % rows.length);
       else if (e.key === "ArrowUp")
         chooseSuggestion((now + rows.length - 1) % rows.length);
