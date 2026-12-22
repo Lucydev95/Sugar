@@ -309,7 +309,12 @@ const parts = {
     await until("log copied", () => same("jsonl"));
     for (const ext of ["json", "social", "admin"])
       await until(ext + " copied", () => same(ext));
-    assert.equal(fs.statSync(path.join(copy, a.id + ".json")).mode & 0o77, 0);
+    // Windows has no such modes. The profile folder is private there.
+    if (process.platform !== "win32")
+      assert.equal(
+        fs.statSync(path.join(copy, a.id + ".json")).mode & 0o77,
+        0,
+      );
     // Losing the place deletes the copy and changes every secret address.
     const before = a.state.routes[0].key;
     a.send({ type: "handover", op: "remove", key: b.me });
