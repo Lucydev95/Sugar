@@ -1,0 +1,43 @@
+name: Temporary handover tests
+on:
+  push:
+    branches: [claude/project-thread-bt9v2r]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix: {os: [ubuntu-24.04, windows-latest]}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Build
+        run: |
+          cargo build --manifest-path core/Cargo.toml --release --locked --features headless &
+          cargo build --manifest-path link/Cargo.toml --release --locked
+          wait
+          x=; [ "$RUNNER_OS" = Windows ] && x=.exe
+          cp core/target/release/rally-core$x link/target/release/sugar-link$x app/
+          npm install --ignore-scripts --no-audit --no-save playwright@1.66.1
+      - name: Rules
+        run: node handover-test.js && node admin-test.js
+      - name: Public relays
+        if: always()
+        run: RELAY=1 ONLY=leaving,crash node handover-test.js
+      - name: Desktop
+        if: always()
+        run: |
+          base=https://github.com/electron/electron/releases/download/v45.8.2
+          if [ "$RUNNER_OS" = Windows ]; then
+            curl -fsSL $base/electron-v45.8.2-win32-x64.zip -o e.zip; 7z x -y e.zip -owin >/dev/null
+            EXE="$(cygpath -w "$PWD/win/electron.exe")" EXEAPP=1 node handover-ui-test.js
+          else
+            curl -fsSL $base/electron-v45.8.2-linux-x64.zip -o e.zip; unzip -qo e.zip -d linux
+            sudo apt-get update -qq; sudo apt-get install -y -qq openbox xvfb pulseaudio
+            pulseaudio --start --exit-idle-time=-1
+            xvfb-run -a -s "-screen 0 1600x1000x24" bash -c "openbox & sleep 1; node handover-ui-test.js"
+          fi

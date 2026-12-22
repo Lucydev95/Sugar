@@ -9,7 +9,7 @@ async function open(i) {
   const app = await _electron.launch({
     executablePath: process.env.EXE || process.cwd() + "/linux/electron",
     args: [
-      ...(process.env.EXE ? [] : ["app"]),
+      ...(process.env.EXE && !process.env.EXEAPP ? [] : ["app"]),
       "--no-sandbox",
       "--use-fake-device-for-media-stream=fps=60",
       "--use-fake-ui-for-media-stream",
@@ -145,12 +145,15 @@ async function shot(p, name) {
   await has(a, "#standIns", "copy up to date");
   const { spawnSync } = require("node:child_process");
   const pid = apps[1].process().pid;
-  const kids = String(
-    spawnSync("pgrep", ["-f", "user-data-dir=" + root + "1"]).stdout,
-  )
-    .split("\n")
-    .filter(Boolean)
-    .map(Number);
+  if (process.platform === "win32")
+    spawnSync("taskkill", ["/F", "/T", "/PID", String(pid)]);
+  const kids =
+    process.platform === "win32"
+      ? []
+      : String(spawnSync("pgrep", ["-f", "user-data-dir=" + root + "1"]).stdout)
+          .split("\n")
+          .filter(Boolean)
+          .map(Number);
   const all = [pid, ...kids];
   for (const k of [...all])
     all.push(

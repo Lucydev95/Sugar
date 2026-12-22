@@ -1,6 +1,7 @@
 "use strict";
 // Host handover with the real room server. Several computers run in this process, each
 // with its own profile folder. A stand-in for the relay network can cut them off.
+// RELAY=1 uses sugar-link and the public relays instead, for "leaving" and "crash".
 const assert = require("node:assert/strict"),
   fs = require("node:fs"),
   net = require("node:net"),
@@ -8,13 +9,14 @@ const assert = require("node:assert/strict"),
   path = require("node:path"),
   { randomUUID, randomBytes, createHash } = require("node:crypto");
 const { rooms, connect } = require("./app/room"),
-  { publicKey, unpack } = require("./app/internet"),
+  { publicKey, unpack, internet } = require("./app/internet"),
   storage = require("./app/storage"),
   { handover, probe } = require("./app/handover-main");
+const real = process.env.RELAY === "1";
 const quick = 1500;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function until(what, check, wait = 25000) {
-  const end = Date.now() + wait;
+  const end = Date.now() + wait * (real ? 5 : 1);
   for (;;) {
     const value = await check();
     if (value) return value;
@@ -27,6 +29,7 @@ async function until(what, check, wait = 25000) {
 const online = new Map(),
   pcs = [];
 function relayFor(pc) {
+  if (real) return internet();
   const reach = async ({ key }) => {
     const there = online.get(key);
     if (!there || pc.cut || there.pc.cut) return null;
@@ -102,6 +105,7 @@ function computer(name) {
     pc.client = null;
     old?.close();
     hand.stop();
+    relay.stop?.();
     pc.host?.close();
     pc.host = null;
     pc.joined = false;
@@ -400,9 +404,16 @@ const parts = {
     assert.deepEqual(hosts(), ["Ben"]);
     d.say("two");
     await c.sees("one", "two");
+    // The last second before a crash can be lost, so wait for the copy itself.
+    const log = path.join(c.dir, "standby", a.id, a.id + ".jsonl");
+    await until("next copy", () =>
+      fs.readFileSync(log, "utf8").includes('"two"'),
+    );
+    // Nobody sees that an invisible stand-in is here, but they still help.
+    c.send({ type: "presence", state: "invisible" });
     await until(
-      "next copy",
-      () => b.state.helpers.find((h) => h.id === c.me)?.current,
+      "invisible",
+      () => b.state.helpers.find((h) => h.id === c.me)?.online === false,
     );
     // And the second one after that.
     b.crash();
