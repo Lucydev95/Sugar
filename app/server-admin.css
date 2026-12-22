@@ -235,6 +235,23 @@ dialog.serverSettings {
 .inviteOptions label:last-child {
   grid-column: 1 / -1;
 }
+.reportFields {
+  grid-template-columns: 1fr;
+  margin: 12px 0;
+}
+.reportUrgent {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid #ff9a9a88;
+  border-radius: 10px;
+}
+.reportUrgent p {
+  margin: 8px 0;
+}
+.reportNotes small {
+  display: block;
+  margin-top: 10px;
+}
 .inviteOptions #lifetime {
   margin-bottom: 0;
 }
@@ -320,6 +337,25 @@ nav .voiceRoom.locked {
 #copyInternet + small {
   display: block;
   margin-top: 8px;
+}
+
+/* Handover */
+.handoverAdd {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+.handoverAdd[hidden] {
+  display: none;
+}
+.handoverAdd select {
+  flex: 1;
+  min-width: 0;
+}
+.serverSettings .handoverAdd button {
+  flex: none;
+  width: auto;
+  margin: 0;
 }
 
 /* Right-click menu of channels */

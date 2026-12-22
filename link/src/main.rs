@@ -1,7 +1,10 @@
 // Transport for Sugar's already certificate-pinned room TLS connection.
 // The bridge never receives the invitation password or any plaintext messages.
 use anyhow::{ensure, Context, Result};
-use iroh::{defaults::prod, endpoint::Connection, Endpoint, EndpointAddr, RelayMode, RelayUrl};
+use iroh::{
+    defaults::prod, endpoint::Connection, Endpoint, EndpointAddr, RelayMap, RelayMode, RelayUrl,
+    SecretKey,
+};
 use serde_json::json;
 use std::{sync::Arc, time::Duration};
 use tokio::{
@@ -39,11 +42,25 @@ async fn pump(socket: TcpStream, conn: Connection, incoming: bool) -> Result<()>
 async fn run() -> Result<()> {
     let args: Vec<_> = std::env::args().skip(1).collect();
     let host = args.first().map(String::as_str) == Some("host");
-    let ep = Endpoint::empty_builder(RelayMode::Default)
-        .alpns(if host { vec![ALPN.to_vec()] } else { vec![] })
-        .bind()
-        .await?;
     let mut input = BufReader::new(tokio::io::stdin()).lines();
+    // "host <port> fixed [relay]" keeps one address across restarts and computers. The key
+    // comes as the first line of input, because other programs can see the arguments.
+    let fixed = host && args.get(2).map(String::as_str) == Some("fixed");
+    let mode = match args.get(3).filter(|_| fixed) {
+        Some(n) => {
+            let list = relays();
+            let relay = list.get(n.parse::<usize>()?).context("unknown relay")?;
+            RelayMode::Custom(RelayMap::from(relay.clone()))
+        }
+        None => RelayMode::Default,
+    };
+    let mut builder =
+        Endpoint::empty_builder(mode).alpns(if host { vec![ALPN.to_vec()] } else { vec![] });
+    if fixed {
+        let line = input.next_line().await?.context("missing key")?;
+        builder = builder.secret_key(line.trim().parse::<SecretKey>()?);
+    }
+    let ep = builder.bind().await?;
     let result = tokio::select! {r=serve(&ep,host,args)=>r,_=input.next_line()=>Ok(())};
     ep.close().await;
     result

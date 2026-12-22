@@ -86,8 +86,9 @@ const recovery = (() => {
     start({ invite, password }, true);
   }
   async function ask({ id, title, invite, password, relay: withRelay }) {
-    const room =
-      id && (await api.list()).servers.find((server) => server.id === id);
+    const { servers, copies } = await api.list();
+    const copy = id && copies?.find((c) => c.id === id);
+    const room = id && (servers.find((server) => server.id === id) || copy);
     if ((id && !room) || me || $("start").disabled || $("modal").open) return;
     const c = modal("Sugar closed unexpectedly");
     if (!id && !invite) {
@@ -108,7 +109,9 @@ const recovery = (() => {
       el(
         "small",
         id
-          ? "This hosts the room again with its saved history."
+          ? copy
+            ? "Sugar first checks whether someone else hosts it by now."
+            : "This hosts the room again with its saved history."
           : "This joins the room again. Your microphone and camera start off.",
       ),
     );
@@ -125,7 +128,8 @@ const recovery = (() => {
       if (!id) {
         mode(true);
         start({ invite, password });
-      } else if (room.encrypted) unlockRoom(room);
+      } else if (copy) handover.reopen(copy);
+      else if (room.encrypted) unlockRoom(room);
       else start({ id });
     });
     open.id = "reopen";
@@ -146,7 +150,15 @@ const recovery = (() => {
   }
   // Joining is only possible from here on. See "start" in client.js.
   addEventListener("load", () => begin().catch(() => {}), { once: true });
-  return { closed };
+  return {
+    closed,
+    // Unsent text, for a move to another host.
+    carry: () => (me ? unsent() : null),
+    restore: (old) => {
+      restore(old);
+      keep();
+    },
+  };
 })();
 
 // Settings. The system's own entry decides, so read it each time.
@@ -183,6 +195,9 @@ function startupFields(root) {
         if (state.error)
           note.textContent =
             "Sugar could not read the current startup setting.";
+        else if (state.locked)
+          note.textContent =
+            "Windows blocks this. Allow Sugar in Windows Settings, under Apps and Startup, then try again.";
       } else note.textContent = "This system does not support this setting.";
       if (gpuOff) graphics();
     })

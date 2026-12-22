@@ -10,32 +10,20 @@ function iceConfig() {
     bundlePolicy: "max-bundle",
   };
 }
-function networkSettings(c, model) {
-  const url = el("input"),
-    user = el("input"),
-    pass = el("input");
-  for (const [field, title, value] of [
-    [url, "TURN URL", relay?.server.urls],
-    [user, "Username", relay?.server.username],
-    [pass, "Password", relay?.server.credential],
-  ]) {
-    const label = el("label", title);
-    label.append(field);
-    c.append(label);
-    field.value = value || "";
-    field.autocomplete = "off";
-  }
-  url.id = "relayURL";
-  url.placeholder = "turns:relay.example.org:5349";
-  pass.type = "password";
-  const state = { relayOnly: !!relay?.only };
-  toggle(c, "relayOnly", "Require relay for media and direct chat", state);
-  c.append(
-    el(
-      "small",
-      "Optional. Use your own TURN service. Credentials stay in memory until you quit. Rejoin to apply. Without relay-only mode, Sugar can route media through the room if direct connections fail.",
-    ),
+function storeUpdates(c) {
+  const info = el("small", "The Microsoft Store keeps Sugar up to date.");
+  api.version().then((v) => {
+    info.textContent = "Installed · " + v + " · " + info.textContent;
+  });
+  c.append(info);
+  button(
+    c,
+    "Open Microsoft Store",
+    () => api.openPage("store"),
+    "external-link",
   );
+}
+function ownUpdates(c, model) {
   toggle(c, "autoCheck", "Check GitHub at startup and every 6 hours", model);
   toggle(
     c,
@@ -65,6 +53,35 @@ function networkSettings(c, model) {
   });
   c.append(info);
   button(c, "Check for updates", () => checkRelease(info), "refresh-cw");
+}
+function networkSettings(c, model) {
+  const url = el("input"),
+    user = el("input"),
+    pass = el("input");
+  for (const [field, title, value] of [
+    [url, "TURN URL", relay?.server.urls],
+    [user, "Username", relay?.server.username],
+    [pass, "Password", relay?.server.credential],
+  ]) {
+    const label = el("label", title);
+    label.append(field);
+    c.append(label);
+    field.value = value || "";
+    field.autocomplete = "off";
+  }
+  url.id = "relayURL";
+  url.placeholder = "turns:relay.example.org:5349";
+  pass.type = "password";
+  const state = { relayOnly: !!relay?.only };
+  toggle(c, "relayOnly", "Require relay for media and direct chat", state);
+  c.append(
+    el(
+      "small",
+      "Optional. Use your own TURN service. Credentials stay in memory until you quit. Rejoin to apply. Without relay-only mode, Sugar can route media through the room if direct connections fail.",
+    ),
+  );
+  if (api.store) storeUpdates(c);
+  else ownUpdates(c, model);
   return () => {
     const urls = url.value.trim();
     if (!urls && !state.relayOnly) return null;
@@ -250,6 +267,7 @@ function resumeLinuxUpdate() {
 }
 let queuedCheck;
 async function checkRelease(info) {
+  if (typeof api !== "undefined" && api.store) return;
   if (checkingUpdate) {
     if (info) {
       queuedCheck = info;

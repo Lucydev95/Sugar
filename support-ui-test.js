@@ -77,13 +77,14 @@ async function withLink() {
       .locator(".savebar .actions button")
       .evaluateAll((all) =>
         all.map((b) => {
-          const { top, left, right } = b.getBoundingClientRect();
-          return { top, left, right, cut: b.scrollWidth > b.clientWidth };
+          const { top, left, right, height } = b.getBoundingClientRect();
+          return { top, left, right, height, cut: b.scrollWidth > b.clientWidth };
         }),
       );
-    assert.equal(boxes.length, 3);
+    assert.equal(boxes.length, 4);
     for (const [i, b] of boxes.entries()) {
       assert(!b.cut);
+      assert(b.height < 45, "Button text wrapped");
       assert(Math.abs(b.top - boxes[0].top) < 2);
       if (i) assert(b.left >= boxes[i - 1].right);
     }

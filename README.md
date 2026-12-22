@@ -4,6 +4,8 @@ A self-hosted desktop chat app for small groups. The server is written in Rust u
 
 [Download Sugar 1.0.0](https://github.com/Lucydev95/Sugar/releases/tag/v1.0.0) · [What changed](CHANGELOG.md) · [Test results](TESTS.md)
 
+Sugar is free. If you like it, you can [support it on Ko-fi](https://ko-fi.com/sugarchat). Donations are optional and unlock nothing.
+
 ## Sugar Party Mode
 
 Click **Start party** in the sidebar to open a temporary space for a gaming session. Everyone on the server sees it and can join with one click. Hosts and guests both need a version with Party Mode.
@@ -115,6 +117,21 @@ Turn on **Settings → Startup → Start Sugar when I sign in**. It is off by de
 - **Check my connection** finds out what works and what to do about the rest. Find it in **Settings → Network & updates** or in **Stats**. It contacts github.com, two STUN servers (Google and Cloudflare), the Iroh relays and your TURN relay if you set one, and only when you press the button.
 - **Diagnostic report** shows technical details you can read, save or copy. Names, addresses, invites and messages are left out, and Sugar never sends it anywhere.
 
+## Rules, reports and privacy
+
+**Settings → Rules and privacy** shows the [rules](docs/rules.html) and opens the [privacy policy](docs/privacy.html). Choose the flag on a message, or **Report** in someone's profile, to tell the owner of the server in a private message. You choose whether the message is included. The makers of Sugar have no access to servers, so an email to them is only the second choice.
+
+## Microsoft Store version
+
+The Store version is called SugarChat. It is the same app with these differences:
+
+- The Store installs and updates it, so Sugar's own updater is off.
+- It has its own data folder. Servers and chats from the normal version do not appear in it. Move a server with **Privacy & backups**.
+- Removing it also removes its data folder. Back up your servers first.
+- It needs Windows 10 version 2004 or later.
+
+The package is built from `store/`: draw the logos with `node store/logos.js`, then run `store/build.ps1` on an unpacked Windows build. `store/screenshots.js` takes the pictures for the listing. Tests: `store-test.js` and `rules-ui-test.js`.
+
 ## Window and tray controls in 0.9.1
 
 Drag the welcome artwork or an empty part of the room header to move Sugar. The top-right buttons minimize to tray, maximize or restore, and close to tray. X and minimize keep your room, microphone, camera and screen share running. Stop sharing or mute first if you want privacy.
@@ -166,6 +183,20 @@ Upgrade both peers and the host. Existing servers continue to open. For a passwo
 Private messages use non-exportable per-server P-256 device keys in IndexedDB. Sugar remembers peer keys on first contact. The two clients derive directional AES-256-GCM keys with ECDH and HKDF-SHA-256 and per-connection random values. Numbered messages travel over the WebRTC data channel without plaintext fallback. This implementation has not received an independent security audit. It does not provide forward secrecy at the application layer or verify the person behind a new identity. A dishonest host can misrepresent new members. Verify codes independently. Local DM history, contacts and profile data remain readable in the device profile.
 
 Optional room encryption uses a separately salted PBKDF2-HMAC-SHA256 key with 600,000 iterations and AES-256-GCM for room posts and shared metadata, including edits and pins. The running host sees public messages. The server name, port, password verifier, certificate, invite secret and TLS private key remain in local configuration. Protect your device, profile and backups. No email, phone number, ads or telemetry are required. Update checks, STUN and public relays involve external network requests.
+
+### Keep the server running without your PC
+
+By default the server stops when its host leaves. With **Server settings → Handover** the owner can ask up to three people who are online to be stand-ins. Everyone needs a version with this feature.
+
+- Each person is asked first. After that their PC keeps a copy of the server and updates it while they are connected.
+- If you choose **Hand over and leave**, or quit Sugar, a stand-in continues at once. If your PC or network fails, the first stand-in in the list takes over after about 15 seconds and the next ones wait longer. Everyone reconnects by themselves. Calls resume with the same mute setting. Screen shares and parties end.
+- A stand-in hosts, but does not become the owner. Roles, bans, invites and channel rules stay the same.
+- When you come back, choose your server under **Host again**. If someone is standing in, you join them, and **Take hosting back** moves the server to your PC. Your previous files stay in `rooms/.before-<server id>` until the next time.
+- **Stop the server for everyone** ends it without a takeover. A stand-in can still open it from their start screen.
+- After a network failure two computers can host for a short time. Sugar notices, one of them steps back, and messages from both sides are kept. Roles, reactions, polls and other changes made on the losing side in that time are lost. After a sudden failure, the last second or so of messages can be missing.
+- Internet links made while a stand-in is set keep working when the server moves. Direct links lead to one PC only.
+
+**Choose only people you trust completely.** A stand-in's PC holds the server's private key and all messages, including channels their role cannot read, without a password. Whoever has that key can pose as the server. Removing someone deletes their copy the next time they connect and gives the server new internet addresses, but a modified app could keep the copy. Addresses of stand-ins in home and VPN networks are shown to members so they can find each other. Servers with encrypted history and headless servers cannot be handed over.
 
 ### Backups and moving hosts
 

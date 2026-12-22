@@ -2,7 +2,7 @@
 // The donation page. Settings shows its button only while a link is set here.
 // After changing it, support-test.js names the other places that need it.
 const support = (() => {
-  const link = "";
+  const link = "https://ko-fi.com/sugarchat";
   // The page's name for the person clicking, such as "ko-fi.com".
   function site(url = link) {
     try {

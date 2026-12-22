@@ -16,5 +16,9 @@ ring="0.17"
 base64="0.22"
 socket2={version="0.6",features=["all"]}
 
+# Only for the startup entry of the Microsoft Store version.
+[target.'cfg(windows)'.dependencies]
+windows={version="0.62",features=["ApplicationModel"]}
+
 [features]
 headless=[]
