@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "description": "Gives the Windows program Sugar's name and icon. Only used while packaging.",
+  "type": "module",
+  "dependencies": {
+    "resedit": "3.1.1"
+  }
+}

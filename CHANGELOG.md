@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Name on Windows:** Task Manager shows "SugarChat" with Sugar's icon instead of "Electron" (`branding/brand.js`, run by `package.sh`). The program file is still `-Sugar-.exe` and the profile folder stays the same, so updates, shortcuts and saved rooms are not affected.
 - **Window buttons:** Minimize, maximize and close now also work while a dialog such as Settings is open (`keepControls` in `app/client.js`). They also come last in the page (`app/index.html`), so a header can never take their clicks again, as it did in rooms in 0.9.1. Test: `window-buttons-test.js`.
 
 ## 1.0.0
