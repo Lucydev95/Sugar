@@ -1,0 +1,79 @@
+# Changelog
+
+## 1.0.0
+
+Everything that changed since 0.9.1. The first part is for people who use Sugar, the second for anyone who works on the code. [Compare the code](https://github.com/Lucydev95/Sugar/compare/v0.9.1...v1.0.0).
+
+Version 0.9.2 was never released. Its fixes are part of 1.0.0.
+
+### New features
+
+| Area | What is new | Main files | Pull request |
+| --- | --- | --- | --- |
+| Party Mode | Temporary space with its own voice and chat, ready check, game vote, soundboard and highlight reel | `app/party.js`, `core/src/party.rs` | [#2](https://github.com/Lucydev95/Sugar/pull/2) |
+| Go Live | One-click game streaming, stream previews, volume per stream | `app/golive.js`, `app/previews.js` | [#3](https://github.com/Lucydev95/Sugar/pull/3) |
+| Clips | Save, trim or post the last 30 to 120 seconds, once everyone agrees | `app/clips.js`, `app/record.js` | [#3](https://github.com/Lucydev95/Sugar/pull/3) |
+| Performance mode and controllers | Lighter streaming profile, HDR color correction, gamepad navigation | `app/performance.js`, `app/controller.js` | [#3](https://github.com/Lucydev95/Sugar/pull/3) |
+| Voice | RNNoise noise removal, mic test, headset switching, voice changer, equalizer per person, spatial voice, stereo music channels | `app/voice-*.js`, `app/music-room.js` | [#5](https://github.com/Lucydev95/Sugar/pull/5) |
+| Server management | Kick and ban, invites with limits, channel permissions, activity log, scheduled encrypted backups, dashboard, AFK room, templates | `app/server-admin.js`, `app/backups.js`, `core/src/admin.rs` | [#6](https://github.com/Lucydev95/Sugar/pull/6) |
+| Look and layout | Theme editor, wallpapers, movable panels, chat and streams in separate windows, notification sounds, accessibility options | `app/theme.js`, `app/layout.js`, `app/popout.js`, `app/notify-sounds.js` | [#10](https://github.com/Lucydev95/Sugar/pull/10) |
+| Messages | Voice messages, polls, events with reminders, animated emojis | `app/voice-notes.js`, `app/polls.js`, `app/events.js`, `app/emoji.js` and the matching files in `core/src/` | [#12](https://github.com/Lucydev95/Sugar/pull/12) |
+| Finding things | Search through the full history, bookmarks | `app/search.js`, `app/bookmarks.js`, `core/src/search.rs` | [#12](https://github.com/Lucydev95/Sugar/pull/12) |
+| People | Mentions, notification rules, idle, Do Not Disturb, invisible, game and Spotify status, stream invitations | `app/notify.js`, `app/presence.js`, `app/activity.js`, `app/stream-invites.js`, `core/src/presence.rs` | [#12](https://github.com/Lucydev95/Sugar/pull/12) |
+| Reliability | Return to the room after a crash, start with the computer, tested updates that can be undone, connection check, diagnostic report, less work while idle | `app/lifecycle.js`, `app/recovery.js`, `app/update-guard.js`, `app/rollback.js`, `app/diagnostics.js`, `app/idle.js` | [#11](https://github.com/Lucydev95/Sugar/pull/11) |
+
+### Fixes
+
+- **From the unreleased 0.9.2:** Linux updates install while Sugar is open and reopen it afterwards, the RPM requires `gdk-pixbuf2`, off-screen windows come back on Windows, and one unreadable room no longer breaks the list. [#1](https://github.com/Lucydev95/Sugar/pull/1)
+- **14 fixes** for damaged history, stuck joins, reconnecting, passwords and edited messages. [#4](https://github.com/Lucydev95/Sugar/pull/4)
+- **25 fixes** after the first features were combined, mainly for returning members, connection limits, moderation privacy and mic settings. [#8](https://github.com/Lucydev95/Sugar/pull/8)
+- **21 fixes** from the final bug run and security review. [#9](https://github.com/Lucydev95/Sugar/pull/9) The serious ones:
+  - Sugar sometimes did not return to the room after a crash, or lost unsent text.
+  - Returning after a crash forgot "Require relay".
+  - One member could disconnect everyone with very quick status changes.
+  - Creating many polls could remove other people's running polls.
+  - Pictures with huge pixel sizes could freeze everyone's window.
+  - Text in the separate chat window was lost after a crash.
+  - An edited message could show its original text again.
+
+### Changed behavior
+
+- Update the host first, then the members. New features stay hidden or unavailable on an older host.
+- Update every member before restricting channels. Sugar 0.9.1 sends copies of posts directly to everyone, including posts in restricted channels.
+- Backups made by 1.0.0 cannot be restored by older versions. Older backups still work.
+- Someone who joined before can rejoin after their invite expires or is reset, unless they were kicked or banned.
+- Noise removal is on by default, unless noise suppression was switched off before.
+- Game and Spotify status, performance mode and starting with the computer are off by default.
+
+### For developers
+
+**How the code is divided**
+
+- `app/` is the Electron client in plain JavaScript, without a framework or bundler. The window's files are classic scripts that share globals, so their order in `index.html` matters.
+- `core/` is the room server in Rust. It checks every permission. Hiding a button in the client is only a convenience.
+- `link/` (internet invites), `encoder/` and `process-audio.cpp` did not change since 0.9.1.
+
+**What works differently now**
+
+- The entry point is `app/boot.js` instead of `main.js`. It stays small so that a broken `main.js` can be noticed and undone.
+- `--self-test` starts the app once with an empty profile and exits with 0 if it works. Updates use it before they replace the old version.
+- The Windows setup unpacks beside the old version, tests the new one, then swaps the folders (`setup.nsi`, `swap.nsh`).
+- The host's welcome message has a `features` list. The client checks it with `hostHas(name)`.
+- A room can have new files beside its log: `.admin` for bans, invites and the activity log, `.extra` for polls and events, and `.voice` for recordings.
+- The backup format is now `SUGAR10`. `app/archive.js` still reads the older ones.
+- The page's content policy allows WebAssembly, for the bundled `rnnoise.wasm`.
+
+**Rules to keep when changing code**
+
+- Keep `defer` on every script, and `idle.js` right after `client.js`.
+- Keep `theme.css` as the last stylesheet, and use its variables instead of fixed colors.
+- Host code that lists or relays members must check `Room::hidden(uid)`, or it reveals invisible members.
+- New kinds of messages go through `postRow(m, view)`, so they also appear in the separate chat window. Desktop alerts go through `alertUser()`.
+- Timers that only matter in a call go through `duringCall` in `app/idle.js`.
+- Code that joins a room must wait for the page's `load` event.
+
+### Testing
+
+The 1.0.0 installers passed on Windows, Ubuntu 24.04 and Fedora 44 with Nobara packages, including real updates from 0.9.1. Not tested: real microphones, graphics cards and controllers, a real Nobara or Wayland desktop, and calls between separate home networks. Details are in [TESTS.md](TESTS.md).
+
+The installers are unsigned, so Windows may show a warning.
