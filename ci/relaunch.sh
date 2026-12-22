@@ -26,4 +26,5 @@ ps -eo pid,etimes,args | grep '[s]ugar-chat/electron' | grep -v type= || { echo 
 kill -0 $old 2>/dev/null && { echo "Old process still there"; exit 1; }
 xwininfo -root -tree | grep -- '-Sugar-'
 echo "Approved install replaced 0.9.1 with 0.9.2 and relaunched Sugar with a window"
+for p in $(pgrep -x electron); do tr '\0' ' ' </proc/$p/cmdline | grep -q type= || { grep NoNewPrivs /proc/$p/status; grep -q 'NoNewPrivs:.0' /proc/$p/status || exit 1; }; done
 pkill -f /opt/sugar-chat/electron || true

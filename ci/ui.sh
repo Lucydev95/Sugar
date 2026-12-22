@@ -6,7 +6,7 @@ export PKG=$2 FORMAT=$1
 echo "Missing libraries:"; ldd /opt/sugar-chat/electron | grep 'not found'
 (xvfb-run -a timeout 8 /opt/sugar-chat/electron --user-data-dir=/tmp/diag; echo "direct start exit $? (124 = kept running)") 2>&1 | grep -v 'SharedImage\|raster' | tail -15
 run "node ci/real-update.js"
-run "TRACE=1 bash ci/relaunch.sh $2"
+run "bash ci/relaunch.sh $2"
 [ "${UI:-1}" = 1 ] || exit $bad
 export EXE=/opt/sugar-chat/electron INTERNET=1 MOTION=1
 SUGAR_TEST_X11=1 run "node desktop-test.js"
