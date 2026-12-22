@@ -1,6 +1,6 @@
 "use strict";
 // Server events with reminders, and the hooks that voice messages, polls and events share.
-let events = null,
+let planned = null,
   eventTimer;
 // Reminders already given, kept across reconnects.
 const reminded = new Set(),
@@ -80,7 +80,7 @@ function readEvent(e) {
 }
 const myAnswer = (e) => e.answers.find((a) => a.id === me)?.answer;
 const attending = (e) => ["going", "maybe"].includes(myAnswer(e));
-const upcoming = () => (events || []).filter((e) => e.end > hostNow());
+const upcoming = () => (planned || []).filter((e) => e.end > hostNow());
 function tellEvent(title, body, onClick = openEvents) {
   if (typeof alertUser === "function")
     alertUser({ kind: "event", title, body, onClick });
@@ -88,21 +88,21 @@ function tellEvent(title, body, onClick = openEvents) {
 }
 function eventList(m) {
   setHostClock(m.now);
-  const before = events;
-  events = (Array.isArray(m.events) ? m.events : [])
+  const before = planned;
+  planned = (Array.isArray(m.events) ? m.events : [])
     .slice(0, 100)
     .flatMap(readEvent)
     .sort((a, b) => a.start - b.start);
   if (before) compareEvents(before);
   // Changes that this member made need no message.
   if (before) myEventChanges.clear();
-  if (postForm && events.some((e) => e.id === postForm.id)) postForm.done();
+  if (postForm && planned.some((e) => e.id === postForm.id)) postForm.done();
   drawEvents();
   scheduleReminders();
 }
 function compareEvents(before) {
   const old = new Map(before.map((e) => [e.id, e]));
-  for (const e of events) {
+  for (const e of planned) {
     const was = old.get(e.id);
     old.delete(e.id);
     if (myEventChanges.has(e.id)) continue;
@@ -124,7 +124,7 @@ function compareEvents(before) {
 /* ---- Reminders ---- */
 function scheduleReminders() {
   clearTimeout(eventTimer);
-  if (!me || !events) return;
+  if (!me || !planned) return;
   const now = hostNow(),
     // Wake up at midnight too, so that "Tomorrow" becomes "Today".
     wake = [new Date(now).setHours(24, 0, 0, 0)];
@@ -558,7 +558,7 @@ function resetPosts() {
   pollStates.clear();
   pollsAsked.clear();
   myEventChanges.clear();
-  events = null;
+  planned = null;
   postForm = null;
   clearTimeout(eventTimer);
   $("eventAlert")?.remove();

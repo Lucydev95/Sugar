@@ -341,7 +341,7 @@ async function shot(p, name) {
   await b.evaluate(() => ($("eventStart").value = "2020-01-01T10:00"));
   await b.click("#eventSave");
   assert.match(await b.innerText(".problem"), /future/);
-  const planned = await b.evaluate(() => {
+  const startsAt = await b.evaluate(() => {
     const d = new Date(Date.now() + 3 * 86400000);
     d.setHours(20, 0, 0, 0);
     $("eventStart").value = fieldTime(d);
@@ -356,7 +356,7 @@ async function shot(p, name) {
   assert.match(await a.innerText("#eventsNext"), /20:00|8:00/);
   await a.click("#events");
   assert.equal(await a.locator(".eventTitle i").count(), 0);
-  assert.equal(await a.evaluate(() => events[0].start), planned);
+  assert.equal(await a.evaluate(() => planned[0].start), startsAt);
   await a.click('.eventCard [data-do="maybe"]');
   await b.waitForFunction(() =>
     document.querySelector(".eventBody").textContent.includes("Maybe: Mira"),
@@ -392,7 +392,7 @@ async function shot(p, name) {
     });
     return id;
   });
-  await a.waitForFunction((id) => events.some((e) => e.id === id), soon);
+  await a.waitForFunction((id) => planned.some((e) => e.id === id), soon);
   await a.evaluate((id) => {
     window.alerts = [];
     window.alertUser = (o) => (alerts.push(o), true);
@@ -414,7 +414,7 @@ async function shot(p, name) {
   await shot(a, "events");
   await a.locator('[data-do="cancel"]').first().click();
   await a.click("#content .danger");
-  await b.waitForFunction(() => events.length === 1);
+  await b.waitForFunction(() => planned.length === 1);
   await a.click("#close");
 
   // Clock changes of the creator's zone, ten years ahead at most
@@ -431,7 +431,7 @@ async function shot(p, name) {
   assert.equal(await b.locator("#eventNew").count(), 0);
   await b.click('.eventCard [data-do="maybe"]');
   await a.waitForFunction(() =>
-    events[0].answers.some((x) => x.id !== me && x.answer === "maybe"),
+    planned[0].answers.some((x) => x.id !== me && x.answer === "maybe"),
   );
   await b.click("#close");
   await b.evaluate(() => {
