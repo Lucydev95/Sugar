@@ -2,9 +2,11 @@
 const path = require("node:path");
 function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
   let tray,
+    parked = false,
     quitting = false;
   function show(recover = false) {
     if (quitting || win.isDestroyed()) return;
+    parked = false;
     win.setSkipTaskbar(false);
     if (win.isMinimized()) win.restore();
     if (process.platform === "win32") {
@@ -34,14 +36,13 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
         });
       }
     }
-    if (win.webContents.isCrashed()) win.reload();
     win.show();
     win.focus();
     if (process.platform === "win32") win.moveTop();
   }
   function hide() {
     if (quitting || win.isDestroyed()) return;
-    if (!tray || tray.isDestroyed()) {
+    if (!tray || tray.isDestroyed() || parked) {
       // Keep a taskbar recovery path if the tray could not be created.
       if (!win.isMinimized()) win.minimize();
       return;
@@ -49,6 +50,23 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
     win.setSkipTaskbar(true);
     win.hide();
   }
+  // Starting at sign-in: stay in the taskbar until a tray is there to find
+  // Sugar in, then move over unless the window was opened in the meantime.
+  function park() {
+    if (win.isVisible()) return;
+    parked = true;
+    win.showInactive();
+    win.minimize();
+  }
+  function tuck() {
+    if (!tray || tray.isDestroyed()) return false;
+    if (parked ? win.isMinimized() : !win.isVisible()) {
+      parked = false;
+      hide();
+    }
+    return true;
+  }
+  win.on("restore", () => (parked = false));
   const quit = () => app.quit();
   const menu = Menu.buildFromTemplate([
     { label: "Show Sugar", click: show },
@@ -113,6 +131,6 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
         break;
     }
   });
-  return { show };
+  return { show, park, tuck };
 }
 module.exports = { install };

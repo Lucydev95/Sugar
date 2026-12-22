@@ -202,7 +202,8 @@ function reconnect() {
   };
   return true;
 }
-function leave() {
+// Keeping the room lets this window return to a server that is still wanted.
+function leave(keep) {
   clearTimeout(retryTimer);
   lastInvite = null;
   lastPassword = undefined;
@@ -211,7 +212,7 @@ function leave() {
   stopMedia();
   for (const p of peers.values()) p.close();
   peers.clear();
-  api.stop();
+  if (keep !== true) api.stop();
   $("modal").close();
   $("room").hidden = true;
   $("home").hidden = false;
@@ -567,6 +568,7 @@ api.listen((m) => {
     return;
   }
   if (m.type === "closed") {
+    if (recovery.closed(m)) return;
     const url = lastInvite;
     if (!reconnect()) {
       keepInvite(url);

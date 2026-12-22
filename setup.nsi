@@ -72,6 +72,8 @@ Delete "$SMPROGRAMS\-Sugar-.lnk"
 Delete "$SMPROGRAMS\Restore Sugar.lnk"
 Delete "$DESKTOP\-Sugar-.lnk"
 DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SugarChat"
+DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Sugar"
+DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run" "Sugar"
 ReadRegStr $0 HKCU "Software\Classes\sugar\shell\open\command" ""
 StrCmp $0 '"$INSTDIR\-Sugar-.exe" -- "%1"' 0 +2
 DeleteRegKey HKCU "Software\Classes\sugar"
