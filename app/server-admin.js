@@ -12,6 +12,9 @@ const serverAdmin = (() => {
   };
   const pick = (levels) => levels.map((r) => [r, audience[r]]);
   const isOwner = () => roleOf(me) === "Owner";
+  // Hosts on 1.0 and older only let the owner delete channels.
+  const canDelete = () =>
+    isOwner() || (manager() && hostHas("moderator-delete"));
 
   /* ---- Permissions ---- */
   const rule = (kind, name) => ({
@@ -231,8 +234,8 @@ const serverAdmin = (() => {
   const stampOf = (entry) =>
     entry ? [entry.time, entry.action, entry.target].join("/") : "";
   // Successful changes come back as the newest activity entry.
-  function send(message) {
-    waiting = { known: stampOf(state?.audit[0]) };
+  function send(message, single = false) {
+    waiting = { known: stampOf(state?.audit[0]), single };
     view?.say("");
     api.send(message);
   }
@@ -242,8 +245,11 @@ const serverAdmin = (() => {
       fresh = state.audit.slice(0, end < 0 ? 1 : end),
       mine = fresh.filter((e) => e.actor === me).reverse();
     if (!mine.length) return;
+    // Outside the settings, older entries may be new here too.
+    const text = (waiting.single ? mine.slice(-1) : mine)
+      .map(sentence)
+      .join(" ");
     waiting = null;
-    const text = mine.map(sentence).join(" ");
     if (view) view.say(text);
     else notice(text);
   }
@@ -434,6 +440,56 @@ const serverAdmin = (() => {
     input.addEventListener("input", () => input.setCustomValidity(""));
     return input;
   }
+  function renameForm(root, kind, key, done, cancel) {
+    const form = el("form", null, "adminForm"),
+      input = nameInput("renameChannel", "New name for " + key);
+    input.renaming = true;
+    input.value = key;
+    form.append(input);
+    submit(form, "Save name");
+    button(form, "Cancel", cancel);
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      if (input.value.trim() === key) return done();
+      const value = checkName(input, kind);
+      if (!value) return;
+      send({ type: "renameChannel", kind, key, value }, !view);
+      done(true);
+    };
+    root.replaceChildren(form);
+    input.select();
+    input.focus();
+  }
+  const deleteQuestion = (kind, key) =>
+    kind === "text"
+      ? "Delete #" +
+        key +
+        "? Its messages and pins are removed for everyone. This can't be undone."
+      : "Delete " +
+        key +
+        "? Anyone in it moves to another voice room." +
+        (meta.afk?.zone === key
+          ? " It is the AFK room, so inactive people are no longer moved."
+          : "");
+  // The same two actions from the right-click menu of a channel.
+  function renameChannel(kind, key) {
+    const close = () => $("modal").close(),
+      root = modal("Rename " + (kind === "text" ? "#" : "") + key);
+    renameForm(root, kind, key, close, close);
+  }
+  function deleteChannel(kind, key) {
+    const close = () => $("modal").close(),
+      root = modal(kind === "text" ? "Delete channel" : "Delete voice room"),
+      pair = el("div", null, "adminTools");
+    root.append(el("p", deleteQuestion(kind, key)), pair);
+    danger(
+      button(pair, "Delete " + (kind === "text" ? "#" : "") + key, () => {
+        close();
+        send({ type: "deleteChannel", kind, key }, true);
+      }),
+    );
+    button(pair, "Cancel", close).focus();
+  }
   function channelTab(root, owner) {
     const add = el("form", null, "adminForm"),
       name = nameInput("newChannel", "New channel name"),
@@ -463,7 +519,9 @@ const serverAdmin = (() => {
       root.append(
         el(
           "small",
-          "Only the owner can delete channels or change who can use them.",
+          canDelete()
+            ? "Only the owner can change who can use a channel."
+            : "Only the owner can delete channels or change who can use them.",
         ),
       );
     root.append(musicHint());
@@ -474,27 +532,19 @@ const serverAdmin = (() => {
         key = item.name;
       row.node.dataset.channel = kind + "/" + key;
       row.title.textContent = (kind === "text" ? "#" : "") + key;
-      const rename = button(row.tools, "Rename", () => {
-        const form = el("form", null, "adminForm"),
-          input = nameInput("renameChannel", "New name for " + key);
-        input.renaming = true;
-        input.value = key;
-        form.append(input);
-        submit(form, "Save name");
-        button(form, "Cancel", () => {
-          row.extra.replaceChildren();
-          rename.focus();
-        });
-        form.onsubmit = (e) => {
-          e.preventDefault();
-          if (input.value.trim() === key) return row.extra.replaceChildren();
-          const value = checkName(input, kind);
-          if (value) send({ type: "renameChannel", kind, key, value });
-        };
-        row.extra.replaceChildren(form);
-        input.select();
-        input.focus();
-      });
+      const rename = button(row.tools, "Rename", () =>
+        renameForm(
+          row.extra,
+          kind,
+          key,
+          // A sent name stays in view until the server answers.
+          (sent) => sent || row.extra.replaceChildren(),
+          () => {
+            row.extra.replaceChildren();
+            rename.focus();
+          },
+        ),
+      );
       rename.setAttribute("aria-label", "Rename " + key);
       const selects = {};
       let remove, music;
@@ -508,21 +558,19 @@ const serverAdmin = (() => {
         );
         row.node.insertBefore(music.parentNode, row.extra);
       }
-      if (owner) {
+      if (canDelete()) {
         remove = button(row.tools, "Delete", () =>
           confirmIn(
             row.extra,
-            kind === "text"
-              ? "Delete #" +
-                  key +
-                  "? Its messages and pins are removed for everyone. This can't be undone."
-              : "Delete " + key + "? Anyone in it moves to another voice room.",
+            deleteQuestion(kind, key),
             "Delete channel",
             () => send({ type: "deleteChannel", kind, key }),
             remove,
           ),
         );
         remove.setAttribute("aria-label", "Delete " + key);
+      }
+      if (owner) {
         const perms = el("div", null, "adminPerms");
         for (const [id, title, levels] of kind === "text"
           ? [
@@ -1577,6 +1625,7 @@ const serverAdmin = (() => {
       if (lost) notice("#" + lost + " is no longer open to you.");
     }
     composer();
+    channelMenu.check();
     if (!view) return;
     if (view.role !== roleOf(me)) {
       $("modal").close();
@@ -1678,6 +1727,9 @@ const serverAdmin = (() => {
     canView,
     canPost,
     canJoin,
+    canDelete,
+    renameChannel,
+    deleteChannel,
     locked,
     markText,
     markVoice,

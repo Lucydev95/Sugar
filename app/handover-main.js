@@ -102,6 +102,8 @@ function handover({
   hold = (fn) => fn(),
   addresses = localAddresses,
   patience = PATIENCE,
+  // Finding a new host through a relay takes up to one search of 15 seconds.
+  turnTime = 30000,
 }) {
   const roomsRoot = path.join(userData, "rooms"),
     copies = path.join(userData, "standby");
@@ -670,7 +672,7 @@ function handover({
       if (t.to && age > 45000) t.to = null;
       if (
         (claims || (mine >= 0 && !t.to && usable(t.id))) &&
-        Date.now() - t.since > patience * (1 + ahead * 2)
+        Date.now() - t.since > patience + ahead * turnTime
       )
         try {
           const next = await launch(t.id, mine === 0);

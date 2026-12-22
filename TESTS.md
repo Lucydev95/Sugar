@@ -56,6 +56,7 @@
 - `node admin-test.js` runs the room server directly. It checks kicks, temporary and permanent bans across restarts, moderator limits, invite uses with simultaneous joins, revocation and link resets, channel permissions, history access, renames and deletions across restarts, voice moves, the activity log, invalid commands, snapshots, templates and the headless owner.
 - `node backup-test.js` backs up a room while people are posting, restores it, restores the older backup format, and checks retention, password storage, retry timing, overlap and headless schedules.
 - `admin-ui-test.js` runs three desktop clients under X11 through the same features, including the ban notice, limited invites, AFK moves and a real backup file. Set SHOT to a folder to save pictures.
+- `channel-menu-test.js` runs the right-click menu of channels and voice rooms with an owner, a moderator and a member, including the keyboard, a simulated older host and a role that changes while the menu is open.
 - `admin-test.js`, `party-test.js`, `robustness-test.js`, `privacy-test.js` and the desktop part of `backup-test.js` also passed on a Windows runner with a Windows build of the room server.
 - Not tested: the new screens on Windows, a real system keyring, limited invites over public relays, Docker, and AFK over real elapsed time.
 

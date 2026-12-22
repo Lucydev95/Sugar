@@ -37,7 +37,7 @@ Backups include all of this. Backups made by this version need this version to r
 - **Private messages** in the Inbox menu searches your private chats on this device only.
 - **Bookmarks**: point at a message and choose the bookmark icon. Find, annotate and open your bookmarks next to the pins or from the Inbox. They are readable copies on this device, up to 500 per server, and known deletions remove them.
 - **Mentions**: type @ to pick a person. **@everyone** and **@here** work only for the owner and moderators. @here skips people who are away.
-- **Notifications**: by default Sugar alerts you to mentions and private messages, and plays only a sound for other messages. Use the bell, **Settings → Notifications**, or right-click a channel, to choose all messages, only mentions or nothing, or to mute it for 1 hour, 8 hours or until you turn it back on. While you use Sugar, alerts appear inside it. In the background or the tray they are desktop notifications, and a click opens the message. Bursts are grouped. Muted channels and Do Not Disturb silence the sounds too. Turn off **Show message text in notifications** to keep the text off your screen.
+- **Notifications**: by default Sugar alerts you to mentions and private messages, and plays only a sound for other messages. Use the bell, **Settings → Notifications**, or right-click a channel and choose **Notification settings**, to choose all messages, only mentions or nothing, or to mute it for 1 hour, 8 hours or until you turn it back on. While you use Sugar, alerts appear inside it. In the background or the tray they are desktop notifications, and a click opens the message. Bursts are grouped. Muted channels and Do Not Disturb silence the sounds too. Turn off **Show message text in notifications** to keep the text off your screen.
 
 ## Status and activity · new in 1.0
 
@@ -144,6 +144,7 @@ Open **Inbox** in the sidebar or press **Ctrl+K**. Choose **Unread**, **Mentions
 ![Evil theme showing voice rooms and muted microphone](docs/evil-theme.png)
 
 - Click a voice room to join or switch. Each room shows its occupants. The **+** beside each channel group lets owners and moderators create channels.
+- Right-click a text channel to mark it as read, mute it or open its notification settings. Right-click a voice room to join or leave it. Owners and moderators can also rename and delete both there.
 - Right-click someone in the member list or a voice room to change their voice and stream volume, mute them locally, manage friendship or send a private message. Owners can also change roles. Individual audio changes last for this connection.
 - Owners can hover over a channel post, click **×** and confirm deletion. Update the host and all clients. Deleted messages disappear from the live feed, pins, search and reloaded chat. Original entries remain in the host's append-only log and may remain in backups and older clients.
 - Voice joins, mute and deafen have local sound cues. Muting turns the mic button red. The default noise gate is 20%. Existing saved preferences stay unchanged.
@@ -225,7 +226,7 @@ Update the host and all guests. Older clients do not understand channel separati
 Owners and moderators open **Server settings** beside the server name.
 
 - **Overview** shows who is connected, uptime, storage and traffic passing through the server. Direct calls, streams and files are not counted.
-- **Channels** renames and deletes channels, sets who can read, post or join, and picks an AFK room. Only the owner can delete channels or change permissions and the AFK room. Deleted channels disappear from Sugar, but their posts remain in the append-only log.
+- **Channels** renames and deletes channels, sets who can read, post or join, and picks an AFK room. Moderators can delete the channels they can read and any voice room, if the host runs a version newer than 1.0.0. Only the owner can change permissions and pick the AFK room. Deleted channels disappear from Sugar, but their posts remain in the append-only log.
 - **Members**, **Bans** and **Invites** cover kicks, bans from an hour to permanent, and links. A ban covers one Sugar profile. Someone can make a new profile, so also reset the invite links to keep them out. Moderators can only remove members and readers.
 - **Activity** lists the last 200 management actions.
 - **Look** and **Backups** are for the owner and the hosting computer.
@@ -362,7 +363,7 @@ The release uses native Windows and Linux builds of sugar-link. To supply those 
 
 To package the same Linux build for Nobara, install rpmbuild and run `bash build-rpm.sh` after packaging.
 
-The fetch script downloads both Electron archives and checks them against the release checksums. Packages appear under ../output. To run locally after building the Linux core, use `linux/electron app` on a desktop with Chromium sandbox support. No runtime npm install is required.
+The fetch script downloads both Electron archives and checks them against the release checksums, and installs the small tool in `branding/` that gives the Windows program its name (SugarChat) and icon. Packages appear under ../output. To run locally after building the Linux core, use `linux/electron app` on a desktop with Chromium sandbox support. No runtime npm install is required.
 
 The source archive includes the FFmpeg 7.1.2 source and encoder header and dispatcher sources for rebuilding the Windows helper. Run `node linux-install-test.js` to check in-app Linux updates with a simulated package manager. Run `node hardware-test.js` and `node matrix-test.js` to check selection and profile settings. For protocol tests run `node core-test.js`. Run `node robustness-test.js` to check recovery from damaged history, dead connections, busy password checks and full artwork storage. Run `node codec-test.js` for codec preference and bitrate checks with simulated capability data. For the two-window smoke test install `playwright@1.66.1` with npm and run `node test.js` in an isolated Linux test desktop. The test uses simulated devices, separate profiles and a sandbox-disabled Electron test process. Production launchers use the default sandbox. Use `node upgrade-test.js` to check profile compatibility under Linux, or `node pictures.js` to generate UI screenshots with sample users and messages. Test ports 47820, 47837 and 47839 must be free.
 

@@ -87,6 +87,7 @@ function computer(name) {
     userData: dir,
     links: relay,
     patience: quick,
+    ...(!real && { turnTime: 2 * quick }),
     addresses: () => [],
     ended: () => (pc.host = null),
     emit: (m) => closed(m),
