@@ -1,4 +1,5 @@
 mod admin;
+mod emoji;
 mod party;
 mod privacy;
 mod social;
@@ -46,6 +47,8 @@ struct Peer {
     bye: watch::Sender<Option<String>>,
     // Understands updates that leave out unchanged artwork.
     slim: bool,
+    // Takes only the emojis that changed instead of the whole library.
+    delta: bool,
 }
 impl Peer {
     // A member who misses a room update must reconnect and reload, not stay out of date.
@@ -86,7 +89,7 @@ impl Room {
     fn dispatch(&mut self, uid: &str, m: V) {
         match field(&m, "type") {
             "profile" | "role" | "asset" | "theme" | "channel" | "delete" | "pin" | "edit"
-            | "react" | "music" => self.social(uid, &m),
+            | "react" | "music" | "assetDelete" | "assetRename" => self.social(uid, &m),
             "admin" | "kick" | "ban" | "unban" | "revokeInvite" | "resetLinks"
             | "renameChannel" | "deleteChannel" | "perms" | "afk" => self.manage(uid, &m),
             "party" => self.party(uid, &m),
@@ -269,11 +272,12 @@ async fn serve(
                     traffic: traffic.clone(),
                     bye,
                     slim: hello["slim"] == true,
+                    delta: hello["slim"] == true && hello["delta"] == true,
                     user: json!({"id":uid,"name":name,"gaming":hello["gaming"]==true,"voice":false,"host":is_owner}),
                 },
             );
             let rank = r.rank_of(&uid);
-            r.tell(&uid, json!({"type":"welcome","ping":true,"meta":r.view(rank),"id":uid,"title":r.title,"history":r.visible(rank)}));
+            r.tell(&uid, json!({"type":"welcome","ping":true,"features":["emoji"],"meta":r.view(rank),"id":uid,"title":r.title,"history":r.visible(rank)}));
             r.tell(&uid, r.parties.summary());
             r.roster();
             Ok((session, r.stats.total.clone()))

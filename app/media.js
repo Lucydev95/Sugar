@@ -187,7 +187,7 @@ class Peer {
       try {
         const m = JSON.parse(data);
         if (privateChat.handle(this, m) || socialPacket(this, m)) return;
-        if (clipPacket(this, m)) return;
+        if (clipPacket(this, m) || streamInvite(this, m)) return;
         handleVideo(this, m);
         if (m.type === "webcam") {
           this.camLive = m.active === true;

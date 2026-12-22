@@ -2,6 +2,7 @@ const { ipcRenderer: ipc, contextBridge } = require("electron");
 contextBridge.exposeInMainWorld("bridge", {
   windowAction: (action) => ipc.send("window-action", action),
   onWindowSize: (fn) => ipc.on("window-size", (_, maximized) => fn(maximized)),
+  onShown: (fn) => ipc.on("shown", (_, shown) => fn(shown)),
   onInvite: (fn) => ipc.on("invitation", (_, link) => fn(link)),
   onPacket: (fn) => ipc.on("packet", (_, m) => fn(m)),
   onMute: (fn) => ipc.on("mute", () => fn()),

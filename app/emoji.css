@@ -1,1 +1,512 @@
-/* Custom emojis and stream invitations */
+/* pictures in messages */
+.art.emoji {
+  height: 26px;
+  max-width: 78px;
+  object-fit: contain;
+}
+.jumbo {
+  font-size: 42px;
+  line-height: 1.25;
+}
+.jumbo .art.emoji {
+  height: 60px;
+  max-width: 180px;
+}
+article .art.gif {
+  height: auto;
+}
+
+/* reactions */
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+.reactions .reaction {
+  margin: 0;
+  gap: 5px;
+  min-height: 28px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.reaction[aria-disabled="true"] {
+  cursor: default;
+}
+.reaction.mine {
+  color: var(--aqua);
+}
+.reaction .chipArt,
+.emojiJumps .chipArt {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  filter: none;
+}
+.addReaction {
+  opacity: 0;
+}
+.addReaction img {
+  width: 15px;
+}
+article:hover .addReaction,
+.reactions:focus-within .addReaction {
+  opacity: 1;
+}
+#reactionTip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: 280px;
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: #eff8ff;
+  font-size: 12px;
+  line-height: 1.45;
+  box-shadow: 0 8px 28px #0007;
+  pointer-events: none;
+  overflow: hidden;
+}
+#reactionTip:popover-open {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tipArt {
+  font-size: 30px;
+  line-height: 1.2;
+}
+#reactionTip img.tipArt {
+  height: 36px;
+  max-width: 72px;
+  object-fit: contain;
+}
+
+/* picker */
+dialog.emojiModal {
+  width: 480px;
+}
+.emojiModal #content {
+  padding: 16px 18px;
+  display: flex;
+  flex-direction: column;
+  height: min(560px, 74vh);
+}
+.emojiHead {
+  display: flex;
+  gap: 8px;
+  order: 1;
+}
+.emojiHead input {
+  margin: 0;
+}
+#content .emojiHead button {
+  width: 46px;
+  margin: 0;
+  padding: 0;
+  font-size: 20px;
+  flex: none;
+}
+.emojiModal .tabs {
+  margin: 0 0 12px;
+}
+#content .emojiJumps button,
+.emojiModal #content .tabs button {
+  margin: 0;
+}
+.emojiModal #content .tabs button:not(.selected) {
+  background: transparent;
+}
+.emojiModal #content .tabs .selected {
+  background: var(--tint);
+  color: var(--aqua);
+}
+.emojiJumps {
+  display: flex;
+  gap: 2px;
+  order: 2;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+#content .emojiJumps button {
+  flex: 1;
+  min-width: 0;
+  padding: 5px 0;
+  font-size: 16px;
+  background: transparent;
+}
+#content .emojiJumps button:hover {
+  background: var(--tint);
+}
+.emojiList {
+  order: 3;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 3px;
+}
+.emojiList section {
+  content-visibility: auto;
+  contain-intrinsic-size: auto calc(var(--rows) * 46px + 40px);
+}
+.emojiList h4 {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 0;
+  padding: 11px 3px 7px;
+  background: var(--deep);
+}
+.emojiGrid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 3px;
+}
+#content .emojiGrid .cell {
+  margin: 0;
+  padding: 0;
+  height: 43px;
+  min-width: 0;
+  background: transparent;
+  font-size: 25px;
+  transition: none;
+}
+#content .emojiGrid .cell:hover,
+#content .emojiGrid .cell:focus-visible {
+  background: var(--tint);
+}
+.cellArt {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  filter: none;
+}
+.emojiGrid.bigGrid {
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+#content .emojiGrid .cell.big {
+  flex-direction: column;
+  height: 106px;
+  gap: 5px;
+  padding: 8px;
+  font-size: 11px;
+  background: #ffffff0a;
+}
+.cell.big .cellArt {
+  width: 100%;
+  height: 68px;
+}
+.cell.big span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.emojiFoot {
+  order: 4;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 48px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.emojiFoot b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.footArt {
+  font-size: 27px;
+  line-height: 1.2;
+}
+img.footArt {
+  height: 34px;
+  max-width: 80px;
+  object-fit: contain;
+}
+
+/* managing */
+.emojiManage {
+  order: 5;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 3px;
+}
+.emojiManage h4 {
+  margin: 18px 0 8px;
+}
+.artMeter {
+  height: 7px;
+  margin-top: 8px;
+  border-radius: 7px;
+  background: #ffffff17;
+  overflow: hidden;
+}
+.artMeter span {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: 7px;
+  background: var(--accent);
+}
+.artMeter.full span {
+  background: #ff8a6b;
+}
+.artFields {
+  display: flex;
+  gap: 8px;
+}
+.artFields input,
+.artFields select {
+  margin: 0;
+}
+.artFields select {
+  width: 120px;
+  flex: none;
+}
+.artFields select {
+  padding: 0 10px;
+  border: 1px solid #29455d;
+  border-radius: 10px;
+  background: #091624;
+  color: inherit;
+  font: inherit;
+}
+#newArt::file-selector-button {
+  margin-right: 12px;
+  padding: 7px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--tint);
+  color: var(--aqua);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+#content .artUpload button.primary {
+  background: var(--aqua);
+  color: #05273a;
+}
+.artPreview {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  margin: 10px 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #ffffff0a;
+}
+.artRow,
+.inviteRow {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.artRow > div {
+  flex: 1;
+  min-width: 0;
+}
+.artRow b,
+.artRow small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.artRow small {
+  margin-top: 2px;
+}
+.artRow input {
+  margin: 0;
+  padding: 7px 10px;
+}
+.rowArt {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  flex: none;
+}
+#content .artRow button,
+#content .inviteRow button {
+  width: auto;
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 12px;
+  flex: none;
+}
+.artRow button img {
+  width: 15px;
+  height: 15px;
+}
+
+/* suggestions while typing */
+#emojiSuggest {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 290px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: #eff8ff;
+  box-shadow: 0 10px 34px #0008;
+}
+#emojiSuggest div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  font-size: 13px;
+  cursor: pointer;
+}
+#emojiSuggest div > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#emojiSuggest [aria-selected="true"] {
+  background: var(--tint);
+  color: var(--aqua);
+}
+#emojiSuggest .rowArt {
+  width: 25px;
+  height: 25px;
+  font-size: 20px;
+  line-height: 25px;
+  text-align: center;
+}
+
+/* stream invitations */
+#inviteCards {
+  position: fixed;
+  inset: auto 20px 96px auto;
+  margin: 0;
+  width: 330px;
+  max-width: calc(100vw - 40px);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #eff8ff;
+  overflow: visible;
+}
+#inviteCards:popover-open {
+  display: grid;
+  gap: 10px;
+}
+.inviteCard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 12px 38px #0009;
+  animation: rise 0.17s ease-out;
+}
+.inviteCard .thumb {
+  width: 112px;
+}
+.inviteText b,
+.inviteText small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.inviteText b {
+  font-size: 13px;
+  line-height: 1.4;
+}
+.inviteText small {
+  margin-top: 3px;
+  color: var(--aqua);
+}
+.inviteText small:empty {
+  display: none;
+}
+.inviteActions {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 7px;
+}
+.inviteActions button {
+  flex: 1;
+  padding: 9px 10px;
+  font-size: 13px;
+}
+.inviteActions button:not(.primary) {
+  background: #ffffff12;
+}
+.inviteActions .inviteMute {
+  flex: none;
+}
+#live #inviteWatch {
+  font-size: 12px;
+}
+.inviteRow small {
+  flex: 1;
+  text-align: right;
+  color: var(--aqua);
+}
+.inviteRow b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inviteList {
+  max-height: 44vh;
+  overflow-y: auto;
+}
+.inviteChooser {
+  margin: 14px 0;
+  padding: 11px 14px;
+  border-radius: 12px;
+  background: var(--deep);
+}
+.inviteChooser summary {
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--aqua);
+  overflow-wrap: anywhere;
+}
+.inviteChooser > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  max-height: 130px;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+.inviteChooser label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+.inviteChooser input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.inviteChooser .avatar {
+  width: 24px;
+  height: 24px;
+  border-radius: 9px;
+  font-size: 11px;
+}

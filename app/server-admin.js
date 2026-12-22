@@ -991,6 +991,12 @@ const serverAdmin = (() => {
           (more ? " in #" + more : "") +
           "."
         );
+      case "emoji.delete":
+        return (
+          who + " deleted :" + name + ":" + (more && " added by " + more) + "."
+        );
+      case "emoji.rename":
+        return who + " renamed :" + name + ": to :" + more + ":.";
       case "theme":
         return who + " changed the server " + (e.targetName || "look") + ".";
       case "member.join":

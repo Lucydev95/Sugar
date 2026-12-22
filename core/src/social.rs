@@ -2,7 +2,7 @@ use super::*;
 pub(super) fn initial() -> V {
     json!({"text":["general","gaming","off-topic"],"voice":["Lounge"],"roles":{},"assets":{},"icon":"","background":"","changes":{}})
 }
-fn image(s: &str) -> bool {
+pub(super) fn image(s: &str) -> bool {
     s.is_empty()
         || (s.len() < 87000
             && [
@@ -96,20 +96,13 @@ impl Room {
                 next[key] = json!(val);
                 log = Some(self.audited(uid, "theme", key, key, ""));
             }
-            "asset"
-                if can_write
-                    && matches!(field(m, "kind"), "emoji" | "sticker" | "gif")
-                    && !key.is_empty()
-                    && key.len() <= 28
-                    && key
-                        .chars()
-                        .all(|c| c.is_ascii_alphanumeric() || "-_".contains(c))
-                    && image(val)
-                    && !val.is_empty()
-                    && next["assets"].get(key).is_none() =>
-            {
-                next["assets"][key] = json!({"kind":m["kind"],"src":val});
-            }
+            "asset" | "assetDelete" | "assetRename" => match self.artwork(uid, m, &mut next) {
+                Ok(entry) => log = entry,
+                Err(why) => {
+                    self.refuse(uid, why);
+                    return;
+                }
+            },
             "delete" | "pin" | "edit" | "react" => {
                 let requested = format!("{}/{}", field(m, "from"), field(m, "id"));
                 let Some(post) = self
@@ -151,11 +144,8 @@ impl Room {
                     {
                         change["edited"] = json!(val)
                     }
-                    "react" if can_write && ["👍", "❤️", "😂", "🔥", "🎉", "👀"].contains(&val) =>
-                    {
-                        let flag = change["reactions"][val][uid] != true;
-                        change["reactions"][val][uid] = json!(flag);
-                    }
+                    "react"
+                        if can_write && emoji::react(&self.meta["assets"], change, val, uid) => {}
                     _ => return,
                 }
             }
@@ -166,7 +156,7 @@ impl Room {
         // Full artwork storage must not block chat changes, and moderation must always work.
         next.limit = match kind {
             "asset" | "theme" => Some(6_000_000),
-            "delete" | "role" => None,
+            "delete" | "role" | "assetDelete" => None,
             _ => Some(12_000_000),
         };
         if let Err(e) = self.apply(next) {

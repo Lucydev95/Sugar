@@ -19,6 +19,16 @@ A party closes when the last member leaves. If the last member loses their conne
 
 The host keeps party chat, votes, sounds and the highlight list in memory only. Clips go directly between members. They are never written to its disk.
 
+## Animated emojis and stream invitations
+
+- **One picker** holds recent emojis, this server's emojis, the Unicode set, stickers and GIFs, with search, arrow keys and skin tones. In a message, type `:` and two letters for suggestions. Messages with one to six emojis show them larger.
+- **Manage** in the picker adds animated GIF, WebP and APNG files or still pictures. Sugar scales them down on your computer, drops frames when needed, and shows the result and its size first. Members can rename and delete their own, moderators all of them. Deleting frees the 6 MB of shared storage. Older messages then show the `:name:` as text.
+- **Reactions** take any Unicode emoji or server emoji, up to 20 different ones per message. Point at one to see who reacted.
+- Emojis stand still in gaming mode, with reduced motion and while the window is hidden. Point at one to play it.
+- **Invite to watch** is in the source picker, the panel of your running stream and member profiles. **Ask to share their screen** is in member profiles. The other person gets a card, and nothing is shared until they choose a source. Invitations go directly between the two members, end after two minutes or with the stream, and can be muted per person until you quit.
+
+Hosts need this version for new reactions and for renaming and deleting. Members on older versions see new pictures, but no invitations. Tests: `emoji-test.js` and `emoji-ui-test.js`.
+
 ## Go Live and streaming · next release
 
 - **Go Live** appears in the sidebar. When Sugar recognizes an open game it names it, and one click starts the stream with your saved quality. With no game found, or on Wayland, it opens the source picker. The game's own sound is included where Sugar can match it, never other apps. Turn that off under **Settings → Screen sharing**.

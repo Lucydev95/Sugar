@@ -228,6 +228,7 @@ function streamPanel() {
     panel.prepend(summary);
   }
   streamCards();
+  invitePanel(panel);
   if (typeof performancePanel === "function") performancePanel(panel);
   panel.hidden = !panel.childElementCount;
 }

@@ -223,6 +223,7 @@ function connect(invite, name, receive, closed, owner, identity, password) {
         password,
         gaming: true,
         slim: true,
+        delta: true,
       });
     },
   );

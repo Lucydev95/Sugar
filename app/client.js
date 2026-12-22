@@ -80,6 +80,8 @@ let joining = false,
   posts = [],
   seen = new Set(),
   channel = "general";
+let features = [];
+const hostHas = (n) => features.includes(n);
 const peers = new Map(),
   channels = ["general", "gaming", "off-topic"];
 $("nickname").value = localStorage.rallyName || "";
@@ -536,20 +538,6 @@ $("message").onkeydown = (e) => {
     $("compose").requestSubmit();
   }
 };
-$("smile").onclick = () => {
-  const g = el("div", null, "grid emoji");
-  modal("Emoji").append(g);
-  for (const emoji of "😀 😃 😁 😂 🤣 😊 😇 🥰 😍 🤩 😎 🥳 🙃 😉 😜 🤪 🫡 🤔 😬 😭 😤 🤯 😱 🥶 🤡 💀 👻 👾 👍 👎 👏 🙌 🤝 💪 ✌️ ❤️ 💜 🔥 💯 ✨ 🎉 🏆 🎮 🚀 ⚡ 🍕 🍿 🐱 🐸".split(
-    " ",
-  ))
-    button(g, emoji, () => {
-      const t = $("message");
-      if (t.value.length + emoji.length <= 4000)
-        t.setRangeText(emoji, t.selectionStart, t.selectionEnd, "end");
-      $("modal").close();
-      t.focus();
-    });
-};
 api.listen((m) => {
   if (serverAdmin.event(m)) return;
   if (m.type === "denied") {
@@ -577,6 +565,7 @@ api.listen((m) => {
   if (m.type === "welcome") {
     retryCount = 0;
     me = m.id;
+    features = Array.isArray(m.features) ? m.features : [];
     resetSocial();
     initSocial(m.meta);
     posts = m.history;

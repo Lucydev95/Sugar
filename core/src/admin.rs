@@ -764,7 +764,7 @@ impl Room {
     }
     fn publish_social(&self, old: &V) {
         // One serialisation per role, and a single one while nothing is restricted.
-        let mut cache: [[Option<Arc<String>>; 2]; 4] = Default::default();
+        let mut cache: [[Option<Arc<String>>; 3]; 4] = Default::default();
         // Artwork can be megabytes, so a reaction must not send it all again.
         let slim = |meta: &V| -> V {
             meta.as_object()
@@ -779,15 +779,21 @@ impl Room {
         for (uid, p) in &self.members {
             let rank = self.rank_of(uid);
             let slot = if self.unrestricted(rank) { 3 } else { rank };
-            let line = cache[slot as usize][usize::from(p.slim)].get_or_insert_with(|| {
-                let meta = self.view(slot);
-                let meta = if p.slim {
-                    Cow::Owned(slim(&meta))
-                } else {
-                    meta
-                };
-                Arc::new(json!({"type":"social","meta":meta}).to_string())
-            });
+            let line = cache[slot as usize][usize::from(p.slim) + usize::from(p.delta)]
+                .get_or_insert_with(|| {
+                    let meta = self.view(slot);
+                    let meta = if p.slim {
+                        let mut meta = slim(&meta);
+                        if p.delta && meta["assets"].is_object() {
+                            meta["assetChanges"] = emoji::changes(&old["assets"], &meta["assets"]);
+                            meta.as_object_mut().map(|m| m.remove("assets"));
+                        }
+                        Cow::Owned(meta)
+                    } else {
+                        meta
+                    };
+                    Arc::new(json!({"type":"social","meta":meta}).to_string())
+                });
             p.deliver(line.clone());
         }
     }

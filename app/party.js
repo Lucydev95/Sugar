@@ -363,7 +363,7 @@ const partyMode = (() => {
           minute: "2-digit",
         }),
       ),
-      el("p", m.text),
+      emojiText(el("p"), m.text),
     );
     a.append(d);
     face(a, m.from, m.name);

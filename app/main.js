@@ -92,6 +92,15 @@ app.whenReady().then(() => {
   });
   require("./encoder").install(ipcMain, win, app);
   win.removeMenu();
+  for (const [event, shown] of [
+    ["hide", false],
+    ["minimize", false],
+    ["show", true],
+    ["restore", true],
+  ])
+    win.on(event, () => {
+      if (!win.webContents.isDestroyed()) win.webContents.send("shown", shown);
+    });
   desktop = require("./desktop").install(win, require("electron"));
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   win.webContents.on("will-navigate", (e) => e.preventDefault());
