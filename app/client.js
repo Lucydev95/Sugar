@@ -38,11 +38,22 @@ document.addEventListener("keydown", (e) => {
   }
 });
 let timer;
+// Dialogs cover everything outside the browser's top layer, whatever its z-index.
+function raiseNotice() {
+  const t = $("toast");
+  if (t.hidden) return;
+  if (t.matches(":popover-open")) t.hidePopover();
+  t.showPopover();
+}
 function notice(text) {
   $("toast").hidden = false;
   $("toast").textContent = text;
+  raiseNotice();
   clearTimeout(timer);
-  timer = setTimeout(() => ($("toast").hidden = true), 4500);
+  timer = setTimeout(() => {
+    $("toast").hidden = true;
+    $("toast").hidePopover();
+  }, 4500);
 }
 function modal(text) {
   tidy();
@@ -50,6 +61,7 @@ function modal(text) {
   $("heading").textContent = text;
   $("content").replaceChildren();
   $("modal").showModal();
+  raiseNotice();
   return $("content");
 }
 $("close").onclick = () => $("modal").close();
@@ -147,7 +159,14 @@ async function start(opts, retry = false) {
     if (retry && reconnect()) return;
     notice(e.message.split("Error: ").pop());
     leave();
+    keepInvite(opts.invite);
   }
+}
+// After a failed join the invite stays, so it can be checked or tried again.
+function keepInvite(invite) {
+  if (!invite) return;
+  mode(true);
+  $("url").value = invite;
 }
 function reconnect() {
   const invite = lastInvite,
@@ -372,8 +391,11 @@ function tabs() {
     serverAdmin.markText(b, key);
   }
 }
-function select(key) {
-  partyMode.hide();
+// A forced switch happens when a channel disappears. It must not pull someone
+// who is typing in a party into a public channel.
+function select(key, forced = false) {
+  const covered = forced && partyMode.cover();
+  if (!covered) partyMode.hide();
   clearReply();
   if ($("message").value) drafts.set(channel, $("message").value);
   else drafts.delete(channel);
@@ -381,7 +403,7 @@ function select(key) {
   const fresh = posts.filter(
     (m) => m.channel === key && pendingPosts.has(keyOf(m)),
   );
-  for (const m of fresh) pendingPosts.delete(keyOf(m));
+  if (!covered) for (const m of fresh) pendingPosts.delete(keyOf(m));
   tabs();
   $("search").value = "";
   showChannel(key);
@@ -389,20 +411,21 @@ function select(key) {
   drafts.delete(key);
   serverAdmin.composer();
   render();
+  if (covered) return;
   $("message").focus();
   if (fresh.length) jump(keyOf(fresh[0]));
 }
+const topics = new Map([
+  ["general", "The gathering spot for everyone."],
+  ["gaming", "Find teammates and plan a session."],
+  ["off-topic", "Anything else on your mind?"],
+]);
 function showChannel(key) {
   $("channel").textContent = key || "No channels";
   $("welcome").textContent = key ? "Welcome to #" + key : "Nothing to read yet";
-  $("sub").textContent =
-    (!key && "No text channels are open to your role.") ||
-    {
-      general: "The gathering spot for everyone.",
-      gaming: "Find teammates and plan a session.",
-      "off-topic": "Anything else on your mind?",
-    }[key] ||
-    "A custom channel for this server.";
+  $("sub").textContent = key
+    ? topics.get(key) || "A custom channel for this server."
+    : "No text channels are open to your role.";
 }
 function draw(m) {
   m = { ...m, text: visibleText(m) };
@@ -533,7 +556,7 @@ api.listen((m) => {
     const url = lastInvite;
     leave();
     mode(true);
-    $("url").value = url || "";
+    keepInvite(url);
     $("hint").textContent = "Password required or incorrect. Try again.";
     $("joinPassword").focus();
     return;
@@ -544,8 +567,11 @@ api.listen((m) => {
     return;
   }
   if (m.type === "closed") {
-    if (!reconnect())
+    const url = lastInvite;
+    if (!reconnect()) {
+      keepInvite(url);
       notice("Disconnected. Check the invite, host and firewall.");
+    }
     return;
   }
   if (m.type === "welcome") {

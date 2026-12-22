@@ -46,7 +46,7 @@ impl Room {
             "role" => {
                 if !owner
                     || !matches!(val, "Moderator" | "Member" | "Reader")
-                    || !self.is_member(key)
+                    || !(self.is_member(key) || self.meta["roles"].get(key).is_some())
                     || key == uid
                     || self.rank_of(key) == 3
                 {
@@ -58,7 +58,16 @@ impl Room {
             }
             "channel" if admin && matches!(key, "voice" | "text") && admin::valid_name(val) => {
                 let list = next[key].as_array_mut().unwrap();
-                if list.contains(&json!(val)) || list.len() >= 64 {
+                // The name may belong to a channel this member cannot see.
+                let problem = if list.contains(&json!(val)) {
+                    "That channel name is not available"
+                } else if list.len() >= 64 {
+                    "This server has the maximum number of channels"
+                } else {
+                    ""
+                };
+                if !problem.is_empty() {
+                    self.refuse(uid, problem);
                     return;
                 }
                 list.push(json!(val));

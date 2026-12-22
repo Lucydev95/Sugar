@@ -79,9 +79,9 @@ const audioInputs = (list, kind) =>
       d.deviceId &&
       !["default", "communications"].includes(d.deviceId),
   );
-function audioOptions(p) {
+function audioOptions(p, music = musicRoom()) {
   const deviceId = p.input ? { exact: p.input } : undefined;
-  if (musicRoom())
+  if (music)
     return {
       deviceId,
       channelCount: { ideal: 2 },
@@ -96,9 +96,8 @@ function audioOptions(p) {
     autoGainControl: p.auto && !cleansVoice(p),
   };
 }
-async function openInput(p) {
-  const music = musicRoom(),
-    stream = await devices.getUserMedia({ audio: audioOptions(p) });
+async function openInput(p, music = musicRoom()) {
+  const stream = await devices.getUserMedia({ audio: audioOptions(p, music) });
   stream.music = music;
   return stream;
 }
@@ -184,7 +183,9 @@ window.addEventListener("keydown", (e) => {
 window.addEventListener("keyup", (e) => {
   if (e.code === prefs.key) releaseTalk();
 });
-window.addEventListener("blur", releaseTalk);
+window.addEventListener("blur", () => {
+  if (!globalHold) releaseTalk();
+});
 $("talk").onpointerdown = (e) => {
   if (!mic) return;
   e.currentTarget.setPointerCapture(e.pointerId);
@@ -643,12 +644,25 @@ function settings() {
     refresh();
     tuneTest();
   };
-  const testKey = () => JSON.stringify(audioOptions(d));
+  // Friends hear the untreated mic only while a call is in a music room.
+  const testMusic = () => !!mic && musicRoom();
+  const testKey = () => {
+    const music = testMusic();
+    return JSON.stringify([music, audioOptions(d, music)]);
+  };
   async function connectTest(token) {
     const key = testKey(),
-      s = await openInput(d);
+      music = testMusic();
+    let s = await openInput(d, music);
     if (dead || generation !== token) return tracksOff(s);
+    if (monitor && processedWrong(s, audioOptions(d, music))) {
+      tracksOff(s);
+      tracksOff(monitor);
+      s = await openInput(d, music);
+      if (dead || generation !== token) return tracksOff(s);
+    }
     const next = micChain(ctx, s, d, {
+      music,
       onCut: (cut) => {
         if (chain !== next) return;
         testCut.hidden = !cut;
@@ -744,7 +758,10 @@ function settings() {
       }
       loop();
       info.textContent = mic
-        ? "Only you hear this test. Friends in voice can't hear you until it stops."
+        ? (musicRoom()
+            ? "This is a music channel, so cleanup and effects are off. "
+            : "") +
+          "Only you hear this test. Friends in voice can't hear you until it stops."
         : "Only you hear this test.";
       refresh();
       tuneTest();
@@ -809,6 +826,11 @@ function settings() {
           JSON.stringify(audioOptions(prefs))
       )
         next = await openInput(model);
+      if (next && processedWrong(next, audioOptions(model))) {
+        tracksOff(next);
+        tracksOff(current);
+        next = await openInput(model);
+      }
       const check = new Audio();
       await setOutput(check, model.output);
       if (dead || current !== mic) {
@@ -844,6 +866,17 @@ function settings() {
       if (mic) registerMute();
     } catch {
       tracksOff(next);
+      // The call's mic may have been closed to change its processing.
+      if (
+        current &&
+        mic === current &&
+        current.getAudioTracks()[0].readyState === "ended"
+      ) {
+        const back = await openInput(prefs).catch(() => null);
+        if (mic !== current) tracksOff(back);
+        else if (back) connectInput(back);
+        else hangup();
+      }
       for (const n of [...peers.values()]
         .flatMap((p) => [p.audio, p.game])
         .concat(context || []))
@@ -858,7 +891,10 @@ function settings() {
   // Some PulseAudio sinks don't generate devicechange. Only check while the
   // voice panel is open and preserve the selected controls between changes.
   const poll = setInterval(() => {
-    if (!voice.hidden && !dead) refresh();
+    if (voice.hidden || dead) return;
+    refresh();
+    // The call may have moved into or out of a music room.
+    tuneTest();
   }, 2500);
   devices.addEventListener("devicechange", changed);
   cleanup = () => {
@@ -872,7 +908,11 @@ function settings() {
   tab(false);
   refresh();
 }
-$("options").onclick = $("setupOptions").onclick = settings;
+// Settings uses parts that load after this file.
+$("options").onclick = $("setupOptions").onclick = () =>
+  document.readyState === "loading"
+    ? document.addEventListener("DOMContentLoaded", settings, { once: true })
+    : settings();
 $("streams").classList.toggle("noStats", !prefs.stats);
 
 async function registerMute() {
@@ -882,5 +922,6 @@ async function registerMute() {
     notice("Global shortcut unavailable. Use the mic button.");
 }
 api.onMute(() => {
+  serverAdmin.present();
   if (mic && prefs.hotkey) $("mic").click();
 });

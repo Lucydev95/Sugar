@@ -3,7 +3,12 @@ let relay = null;
 function iceConfig() {
   const iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
   if (relay) iceServers.push(relay.server);
-  return { iceServers, iceTransportPolicy: relay?.only ? "relay" : "all" };
+  return {
+    iceServers,
+    iceTransportPolicy: relay?.only ? "relay" : "all",
+    // One set of addresses instead of one per track keeps setup traffic small.
+    bundlePolicy: "max-bundle",
+  };
 }
 function networkSettings(c, model) {
   const url = el("input"),

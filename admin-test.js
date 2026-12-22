@@ -878,6 +878,84 @@ async function artwork() {
   await h.stop();
   console.log("Artwork updates and replaced connections passed");
 }
+async function aftermath() {
+  const root = temp(),
+    keys = { host: identity(), mod: identity() };
+  let h = await start(root, { title: "After", port: 47949 });
+  let owner = await join(h.link(), "Host", { owner: h.owner, key: keys.host });
+  let mod = await join(h.link(), "Mod", { key: keys.mod });
+  await owner.ask({ type: "role", key: mod.id, value: "Moderator" });
+  // Hidden channels stay out of a moderator's activity, also once they are gone.
+  const hide = async (name) => {
+    await owner.ask({ type: "channel", key: "text", value: name });
+    const rule = { kind: "text", view: "Owner", send: "Owner" };
+    return owner.ask({ type: "perms", key: name, ...rule });
+  };
+  await hide("plans");
+  const rename = { type: "renameChannel", kind: "text" };
+  await owner.ask({ ...rename, key: "plans", value: "secret" });
+  assert.match(
+    await mod.refused({ type: "channel", key: "text", value: "secret" }),
+    /not available/,
+  );
+  const activity = async (c) =>
+    JSON.stringify((await c.ask({ type: "admin" })).audit);
+  assert.doesNotMatch(await activity(mod), /plans|secret|private/);
+  await owner.ask({ type: "deleteChannel", kind: "text", key: "secret" });
+  assert.doesNotMatch(await activity(mod), /plans|secret|private/);
+  assert.match(await activity(owner), /plans.*secret|secret.*plans/);
+  assert.doesNotMatch(await activity(owner), /private/);
+  // Banned moderators come back as members, and readers stay readers.
+  for (const [before, after] of [
+    ["Moderator", undefined],
+    ["Reader", "Reader"],
+  ]) {
+    await owner.ask({ type: "role", key: mod.id, value: before });
+    await owner.ask({ type: "ban", key: mod.id, seconds: 0 });
+    await owner.ask({ type: "unban", key: mod.id });
+    mod = await join(h.link(), "Mod", { key: keys.mod });
+    assert.equal(mod.welcome.meta.roles[mod.id], after);
+  }
+  // Others see a member leave before a new connection takes its place.
+  await fence(owner, await say(owner, "general", "ready"));
+  owner.all.length = 0;
+  mod = await join(h.link(), "Mod", { key: keys.mod });
+  await fence(owner, await say(owner, "general", "back"));
+  assert.deepEqual(
+    owner.all.filter((m) => m.type === "users").map((m) => m.users.length),
+    [1, 2],
+  );
+  // Setting up many direct connections at once is not an attack.
+  for (let n = 0; n < 700; n++)
+    mod.send({ type: "signal", to: "nobody", data: { ice: "x" } });
+  mod.send({ type: "ping" });
+  const post = await say(owner, "general", "original");
+  await fence(mod, post);
+  // An edit must not come undone when a deleted channel frees up history.
+  owner.send({ type: "edit", ...post, value: "removed" });
+  await owner.take("social", (m) =>
+    Object.values(m.meta.changes).some((c) => c.edited),
+  );
+  await owner.ask({ type: "channel", key: "text", value: "busy" });
+  for (let n = 0; n < 505; n++) await say(owner, "busy", "line " + n);
+  await owner.ask({ type: "deleteChannel", kind: "text", key: "busy" });
+  const id = path.basename(roomFile(root, "admin"), ".admin");
+  await h.stop();
+  // The room now runs on another computer. The old host is an ordinary member.
+  h = await start(root, { id });
+  owner = await join(h.link(), "New", { owner: h.owner, key: identity() });
+  assert.doesNotMatch(JSON.stringify(owner.welcome.history), /original/);
+  const { members } = await owner.ask({ type: "admin" });
+  assert.deepEqual(
+    members.filter((m) => m.role === "Owner").map((m) => m.name),
+    ["New"],
+  );
+  await owner.ask({ type: "ban", key: uidOf(keys.host), seconds: 0 });
+  await h.stop();
+  console.log(
+    "Hidden activity, returning roles, setup bursts, old edits and moved hosts passed",
+  );
+}
 const limit = setTimeout(() => {
   console.error("Timed out");
   running.forEach((c) => c.kill());
@@ -891,6 +969,7 @@ const limit = setTimeout(() => {
     sealed,
     parties,
     artwork,
+    aftermath,
     setup,
   ])
     await test();

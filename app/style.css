@@ -396,8 +396,10 @@ textarea {
 }
 #toast {
   position: fixed;
-  bottom: 24px;
-  left: 50%;
+  inset: auto auto 24px 50%;
+  margin: 0;
+  border: 0;
+  pointer-events: none;
   transform: translateX(-50%);
   background: #bdfaf1;
   color: #043338;

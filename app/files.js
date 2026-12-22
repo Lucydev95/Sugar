@@ -82,6 +82,7 @@ function offer(p, file) {
 function incomingFile(p, c) {
   c.binaryType = "arraybuffer";
   let ui,
+    accept,
     meta,
     token,
     bytes = 0,
@@ -92,6 +93,7 @@ function incomingFile(p, c) {
     if (!done && token)
       api.transfer({ op: "cancel", id: token }).catch(() => {});
     if (!done && ui) ui.status.textContent = "Transfer interrupted";
+    accept?.remove();
   };
   c.onmessage = async ({ data }) => {
     if (busy || done) {
@@ -116,7 +118,7 @@ function incomingFile(p, c) {
         )
           throw Error();
         ui = card(c, p.user.name + " · " + meta.name, meta.size);
-        const accept = button(ui.row, "Save file", async () => {
+        accept = button(ui.row, "Save file", async () => {
           accept.disabled = true;
           try {
             token = await api.transfer({
