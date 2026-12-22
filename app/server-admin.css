@@ -321,3 +321,43 @@ nav .voiceRoom.locked {
   display: block;
   margin-top: 8px;
 }
+
+/* Right-click menu of channels */
+#channelMenu {
+  position: fixed;
+  z-index: 60;
+  display: grid;
+  min-width: 200px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: calc(14px * var(--round));
+  background: var(--panel);
+  box-shadow: 0 14px 40px #0007;
+  animation: rise 0.15s ease-out;
+  -webkit-app-region: no-drag;
+}
+#channelMenu[hidden] {
+  display: none;
+}
+#channelMenu button {
+  justify-content: start;
+  padding: 10px 12px;
+  color: var(--text);
+}
+#channelMenu button:enabled:hover,
+#channelMenu button:focus-visible {
+  background: var(--tint);
+}
+#channelMenu button.danger {
+  color: color-mix(in srgb, #e0304c 65%, var(--text));
+}
+/* The name gets a line of its own in the small rename dialog. */
+#content > .adminForm {
+  flex-wrap: wrap;
+}
+#content > .adminForm input {
+  flex: 1 0 100%;
+}
+#content > .adminForm button {
+  flex: 1;
+}

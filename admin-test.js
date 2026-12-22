@@ -187,7 +187,8 @@ async function membership() {
     { type: "ban", key: peer.id, seconds: 0 },
     { type: "kick", key: mod.id },
     { type: "resetLinks" },
-    { type: "deleteChannel", kind: "text", key: "gaming" },
+    { type: "deleteChannel", kind: "text", key: "missing" },
+    { type: "deleteChannel", kind: "roles", key: "gaming" },
     {
       type: "perms",
       kind: "text",
@@ -212,6 +213,21 @@ async function membership() {
     /role/,
   );
   assert(!bob.all.some((m) => m.type === "admin"));
+  // Moderators delete text channels and voice rooms, members do not.
+  assert(mod.welcome.features.includes("moderator-delete"));
+  for (const [kind, key] of [
+    ["text", "scrap"],
+    ["voice", "Scrap"],
+  ]) {
+    await owner.ask({ type: "channel", key: kind, value: key });
+    const gone = { type: "deleteChannel", kind, key };
+    assert.match(await bob.refused(gone), /moderators/);
+    const { audit } = await mod.ask(gone);
+    assert.equal(audit[0].action, "channel.delete");
+    assert.equal(audit[0].actor, mod.id);
+    await bob.take("social", (m) => !m.meta[kind].includes(key));
+    assert.match(await mod.refused(gone), /no longer exists/);
+  }
   // Kick while the target floods the server, then rejoin with the main link.
   let flood = true;
   const spam = (async () => {
@@ -903,6 +919,11 @@ async function aftermath() {
   const activity = async (c) =>
     JSON.stringify((await c.ask({ type: "admin" })).audit);
   assert.doesNotMatch(await activity(mod), /plans|secret|private/);
+  // A moderator cannot delete a channel that is hidden from them, or learn of it.
+  assert.match(
+    await mod.refused({ type: "deleteChannel", kind: "text", key: "secret" }),
+    /no longer exists/,
+  );
   await owner.ask({ type: "deleteChannel", kind: "text", key: "secret" });
   assert.doesNotMatch(await activity(mod), /plans|secret|private/);
   assert.match(await activity(owner), /plans.*secret|secret.*plans/);
