@@ -121,6 +121,7 @@ app.whenReady().then(() => {
     });
   });
   require("./platform").install(handle, app, win);
+  require("./notify-main").install(handle, win, require("electron"), desktop);
   gaming = require("./gaming-main").install(handle, win, require("electron"));
   handle("list", () => {
     let unreadable = 0;

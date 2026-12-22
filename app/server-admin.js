@@ -1438,6 +1438,7 @@ const serverAdmin = (() => {
     button(root, "Close", () => $("modal").close());
   }
   function changed({ op, kind, from, to }) {
+    if (kind === "text") findMoved(from, op === "delete" ? null : to);
     const gone = op === "delete",
       list = kind === "text" ? channels : meta.voice,
       at = list.indexOf(from);

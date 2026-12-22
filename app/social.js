@@ -27,6 +27,7 @@ function portrait(u) {
 }
 function resetSocial() {
   resetInbox();
+  resetFind();
   meta = socialDefaults();
   chatWith = null;
   book = {};
@@ -61,6 +62,7 @@ function applyMeta(data) {
     ? 'linear-gradient(#041526bf,#041526e8),url("' + meta.background + '")'
     : "";
   tabs();
+  syncBookmarks();
   roomTypeChanged();
 }
 $("zone").onchange = () => {
@@ -211,10 +213,14 @@ function socialPacket(p, m, authenticated = false) {
   ) {
     c.messages.push({ text: m.text, time: Date.now() });
     if (chatWith === id && $("modal").open && $("dmList")) drawDM(id);
-    else {
-      c.unread = (c.unread || 0) + 1;
-      notice("Private message from " + c.name);
-    }
+    else c.unread = (c.unread || 0) + 1;
+    alertUser({
+      kind: "dm",
+      from: id,
+      title: "Private message from " + c.name,
+      body: m.text,
+      onClick: () => directChat(id),
+    });
   }
   saveBook();
   return true;
@@ -576,7 +582,10 @@ function clearReply() {
 }
 function jump(key) {
   const target = [...$("posts").children].find((a) => a.dataset.post === key);
-  if (!target) return notice("Original message is outside the loaded history");
+  if (!target) {
+    const [from, id] = key.split("/");
+    return pastPosts.open({ from, id });
+  }
   target.scrollIntoView({ block: "center" });
   target.animate(
     [{ background: "#13daca60" }, { background: "transparent" }],
@@ -618,6 +627,7 @@ function decorate(a, d, m) {
       }
     }
   }
+  markMentions(text, m);
   const actions = el("div", null, "messageTools");
   d.append(actions);
   function tool(title, i, fn) {
@@ -685,6 +695,7 @@ function decorate(a, d, m) {
     });
   if (manager())
     tool(change.pinned ? "Unpin" : "Pin", "pin", () => send("pin"));
+  bookmarkTool(actions, m);
   for (const [emoji, who] of Object.entries(change.reactions || {})) {
     const count = Object.values(who).filter(Boolean).length;
     if (!count) continue;

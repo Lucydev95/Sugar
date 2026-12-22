@@ -80,6 +80,8 @@ let joining = false,
   posts = [],
   seen = new Set(),
   channel = "general";
+let features = [];
+const hostHas = (n) => features.includes(n);
 const peers = new Map(),
   channels = ["general", "gaming", "off-topic"];
 $("nickname").value = localStorage.rallyName || "";
@@ -98,6 +100,9 @@ function mode(join) {
     ? "Only join hosts you trust. Peers can see your IP address."
     : "History stays on this computer. Keep -Sugar- open to host.";
 }
+// Joining needs every script, and the first ones run before the page is complete.
+$("start").disabled = true;
+addEventListener("load", () => ($("start").disabled = false));
 $("create").onclick = () => mode(false);
 $("join").onclick = () => mode(true);
 async function saved() {
@@ -389,6 +394,7 @@ function tabs() {
     else if (drafts.has(key)) b.append(el("small", "Draft", "draftLabel"));
     if (tags.has(key)) b.classList.add("tagged");
     serverAdmin.markText(b, key);
+    notifyMark(b, key);
   }
 }
 // A forced switch happens when a channel disappears. It must not pull someone
@@ -495,8 +501,10 @@ function add(m) {
   if (m.channel !== channel) {
     if (m.from !== me) pendingPosts.add(keyOf(m));
     tabs();
+    announce(m);
     return;
   }
+  announce(m);
   const f = $("feed"),
     scroll =
       f.scrollHeight - f.scrollTop - f.clientHeight < 100 || m.from === me;
@@ -576,6 +584,7 @@ api.listen((m) => {
   }
   if (m.type === "welcome") {
     retryCount = 0;
+    features = Array.isArray(m.features) ? m.features : [];
     me = m.id;
     resetSocial();
     initSocial(m.meta);
@@ -621,6 +630,7 @@ api.listen((m) => {
     render(true);
     serverAdmin.synced();
   }
+  if (m.type === "search" || m.type === "context") pastPosts.answer(m);
   if (m.type === "post") add(m);
   if (m.type === "receipt") {
     const session = me;

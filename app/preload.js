@@ -4,6 +4,8 @@ contextBridge.exposeInMainWorld("bridge", {
   onWindowSize: (fn) => ipc.on("window-size", (_, maximized) => fn(maximized)),
   onInvite: (fn) => ipc.on("invitation", (_, link) => fn(link)),
   onPacket: (fn) => ipc.on("packet", (_, m) => fn(m)),
+  onFocus: (fn) => ipc.on("window-focus", (_, v) => fn(v)),
+  onAlertClick: (fn) => ipc.on("alert-click", (_, id) => fn(id)),
   onMute: (fn) => ipc.on("mute", () => fn()),
   onTalk: (fn) => ipc.on("talkKey", (_, v) => fn(v)),
   onSound: (fn) => ipc.on("soundKey", (_, v) => fn(v)),
@@ -13,6 +15,8 @@ contextBridge.exposeInMainWorld("bridge", {
   ...Object.fromEntries(
     [
       "version",
+      "alert",
+      "clearAlerts",
       "installerFormat",
       "stageUpdate",
       "installLinux",

@@ -550,7 +550,7 @@ impl Job<'_> {
 fn brief(p: &V) -> V {
     let mut out = serde_json::Map::new();
     for key in [
-        "from", "id", "name", "channel", "text", "time", "edited", "at",
+        "from", "id", "name", "channel", "text", "time", "edited", "at", "all",
     ] {
         if !p[key].is_null() {
             out.insert(key.into(), p[key].clone());

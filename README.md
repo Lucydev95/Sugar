@@ -19,6 +19,14 @@ A party closes when the last member leaves. If the last member loses their conne
 
 The host keeps party chat, votes, sounds and the highlight list in memory only. Clips go directly between members. They are never written to its disk.
 
+## Search, bookmarks and notifications
+
+- **Search the full history** with **Inbox** or **Ctrl+K**. Use words in any order or "a phrase", and narrow by channel, person, dates or links. The host reads its history, so it must run this version. With an older host, Sugar searches the newest 500 messages and says so. Open an older result to read the messages around it. Hidden channels, deleted messages and replaced text are never shown. One limit: a message that was edited **before** the host updated, and is older than the newest 500, still shows its original text, because older hosts forgot the edit.
+- **Private messages** in the Inbox menu searches your private chats on this device only.
+- **Bookmarks**: point at a message and choose the bookmark icon. Find, annotate and open your bookmarks next to the pins or from the Inbox. They are readable copies on this device, up to 500 per server, and known deletions remove them.
+- **Mentions**: type @ to pick a person. **@everyone** and **@here** work only for the owner and moderators. @here skips people who are away.
+- **Notifications**: by default Sugar alerts you to mentions and private messages. Use the bell, or right-click a channel, to choose all messages, only mentions or nothing, or to mute it for 1 hour, 8 hours or until you turn it back on. While you use Sugar, alerts appear inside it. In the background or the tray they are desktop notifications, and a click opens the message. Bursts are grouped. Turn off **Show message text in notifications** to keep the text off your screen.
+
 ## Go Live and streaming · next release
 
 - **Go Live** appears in the sidebar. When Sugar recognizes an open game it names it, and one click starts the stream with your saved quality. With no game found, or on Wayland, it opens the source picker. The game's own sound is included where Sugar can match it, never other apps. Turn that off under **Settings → Screen sharing**.
@@ -52,9 +60,9 @@ Drag the welcome artwork or an empty part of the room header to move Sugar. The 
 
 ## Server inbox in 0.9.0
 
-Open **Inbox** in the sidebar or press **Ctrl+K**. Search messages, names and #channels in the text history already loaded on this device. Choose **Unread**, **Mentions** or **Pinned**, then click a result to jump to the message. Private chats are excluded. Search works locally without uploading queries.
+Open **Inbox** in the sidebar or press **Ctrl+K**. Choose **Unread**, **Mentions** or **Pinned**, then click a result to jump to the message. See above for searching.
 
-- **Mentions** use display names. Right-click a member and choose **Mention in #channel** or type @ followed by their name. People sharing a display name can see the same mention. This highlights messages inside Sugar without sending OS notifications.
+- **Mentions** use display names. Right-click a member and choose **Mention in #channel** or type @ followed by their name. People sharing a display name can see the same mention.
 - **Unread** tracks new posts in other text channels during this connection. An @ badge indicates a mention. Opening a channel takes you to the first unread post and marks the channel read. Choosing an inbox result jumps directly to that post. **Mark all read** clears all channel counts.
 - **Drafts** keep unsent text while switching channels. Reply targets clear when switching. Disconnecting or reconnecting clears drafts and unread state. No drafts are written to chat history.
 
