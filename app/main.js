@@ -331,6 +331,7 @@ const started = app.whenReady().then(() => {
         known || again ? null : await handover.elsewhere(options.id);
       if (invite) options = { ...options, id: undefined, invite, found: true };
     }
+    console.warn("TRACE start", options.id, options.invite?.slice(0, 40), !!known, again);
     if (known) host = known.host;
     if (!options.invite && (known || !host))
       await backups.hold(async () => {
