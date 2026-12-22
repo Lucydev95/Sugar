@@ -10,6 +10,7 @@
 - **Moderators can delete channels:** before, only the owner could (`core/src/admin.rs`, `app/server-admin.js`). Channels hidden from moderators stay out of their reach. The host has to update: it announces `moderator-delete` in its welcome message (`core/src/extra.rs`), and without that Sugar hides Delete from moderators.
 - **Name on Windows:** Task Manager shows "SugarChat" with Sugar's icon instead of "Electron" (`branding/brand.js`, run by `package.sh`). The program file is still `-Sugar-.exe` and the profile folder stays the same, so updates, shortcuts and saved rooms are not affected.
 - **Window buttons:** Minimize, maximize and close now also work while a dialog such as Settings is open (`keepControls` in `app/client.js`). They also come last in the page (`app/index.html`), so a header can never take their clicks again, as it did in rooms in 0.9.1. Test: `window-buttons-test.js`.
+- **Support Sugar:** an optional donation button at the bottom of Settings opens the donation page in the browser. It unlocks nothing (`app/support.js`, `app/settings.js`). [#14](https://github.com/Lucydev95/Sugar/pull/14)
 
 ## 1.0.0
 
