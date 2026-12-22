@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld("bridge", {
   popout: (name, action) => ipc.send("popout", name, action),
   onPopout: (fn) => ipc.on("popout", (_, name, state) => fn(name, state)),
   windows: process.platform === "win32",
+  store: process.argv.includes("--sugar-store"),
   ...Object.fromEntries(
     [
       "version",
@@ -80,6 +81,8 @@ contextBridge.exposeInMainWorld("bridge", {
       "netCheckStop",
       "report",
       "saveReport",
+      "openPage",
+      "mailReport",
     ].map((k) => [k, (v) => ipc.invoke(k, v)]),
   ),
   send: (m) => ipc.send("send", m),

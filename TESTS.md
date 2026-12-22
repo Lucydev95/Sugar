@@ -1,3 +1,11 @@
+# Microsoft Store and report checks (next release)
+
+- `store-test.js` checks the Store version's own parts without Windows: its data folder, the sign-in entry, the pages it may open, the report text, and that the app and the website show the same rules and address. `rules-ui-test.js` drives two desktop clients through reports to the owner and by email, reports about harm to children, the rules, and the Store version's update settings.
+- The package was installed on Windows Server 2025 (build 26100): Microsoft's App Certification Kit, hosting, an internet invite, an invitation link, the sign-in entry, an update that keeps the room and chat, and removal.
+- Not tested: Windows starting the app at sign-in, and an install from the Store itself.
+
+---
+
 # Host handover checks (next release)
 
 - `handover-test.js` runs up to five computers with their own profiles against the real room server, over a stand-in for the relay network that can be cut. It covers who may ask for a copy, leaving, two crashes in a row, a split network with members on both sides, a stand-in that lost its own network, returning owners, old invites, bans, merged messages, failed takeovers and encrypted servers. `ONLY=rights,leaving,crash,split,alone,failing` picks parts. `RELAY=1` uses `sugar-link` and the public relays for `leaving` and `crash`.

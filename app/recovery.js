@@ -195,6 +195,9 @@ function startupFields(root) {
         if (state.error)
           note.textContent =
             "Sugar could not read the current startup setting.";
+        else if (state.locked)
+          note.textContent =
+            "Windows blocks this. Allow Sugar in Windows Settings, under Apps and Startup, then try again.";
       } else note.textContent = "This system does not support this setting.";
       if (gpuOff) graphics();
     })

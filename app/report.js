@@ -246,7 +246,10 @@ function build({ system, page, crashes, update }) {
   learn(lines[0]);
   section("App");
   line("Sugar", release(system.version));
-  line("Package", oneOf(["EXE", "RPM", "DEB"])(system.format) || "unknown");
+  line(
+    "Package",
+    oneOf(["EXE", "RPM", "DEB", "STORE"])(system.format) || "unknown",
+  );
   line("Electron", release(system.electron));
   line("System", oneOf(["linux", "win32"])(system.platform) || "other");
   line("System version", /^\d+(\.\d+){1,3}/.exec(system.release)?.[0]);
