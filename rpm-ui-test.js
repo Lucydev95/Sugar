@@ -41,18 +41,16 @@ const { _electron } = require("playwright"),
       cp.spawn = (cmd, args, ...opts) => {
         if (cmd === "/bin/sh" && args[2] === "sugar-reopen") {
           global.restarted = args.slice(3);
-          const helper = new (process.getBuiltinModule("events").EventEmitter)();
+          const helper = new (process.getBuiltinModule(
+            "events",
+          ).EventEmitter)();
           helper.unref = () => {};
           setTimeout(() => helper.emit("spawn"), 0);
           return helper;
         }
         // Nothing was really installed, so the new version can't test itself.
         if (args.includes("--self-test"))
-          return spawn(
-            "/bin/echo",
-            ["Sugar self-test passed 99.0.0"],
-            ...opts,
-          );
+          return spawn("/bin/echo", ["Sugar self-test passed 99.0.0"], ...opts);
         if (cmd !== "/usr/bin/pkexec") return spawn(cmd, args, ...opts);
         global.commands.push([cmd, ...args]);
         const e = new (process.getBuiltinModule("events").EventEmitter)();

@@ -2,6 +2,8 @@
 const path = require("node:path");
 function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
   let tray,
+    icon,
+    balloonClick = null,
     parked = false,
     quitting = false;
   function show(recover = false) {
@@ -75,13 +77,14 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
   ]);
   try {
     if (app.commandLine?.hasSwitch("self-test")) throw Error("Self-test");
-    const icon = nativeImage.createFromPath(path.join(__dirname, "sugar.png"));
+    icon = nativeImage.createFromPath(path.join(__dirname, "sugar.png"));
     if (icon.isEmpty()) throw Error("Missing Sugar icon");
     tray = new Tray(icon.resize({ width: 32, height: 32 }));
     tray.setToolTip("-Sugar-");
     tray.setContextMenu(menu);
     tray.on("click", show);
     tray.on("double-click", show);
+    tray.on("balloon-click", () => balloonClick?.());
   } catch (e) {
     tray?.destroy();
     tray = null;
@@ -142,6 +145,24 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
         break;
     }
   });
-  return { show, park, tuck, tray: () => tray };
+  // Windows drops ordinary notifications of apps without a registered shortcut,
+  // so they appear at the tray icon there. False means it was not shown.
+  function balloon(title, text, click) {
+    if (process.platform !== "win32" || !tray || tray.isDestroyed())
+      return false;
+    balloonClick = click;
+    // Windows can refuse an icon that does not have its own large icon size.
+    const size = Math.round(32 * screen.getPrimaryDisplay().scaleFactor);
+    tray.displayBalloon({
+      icon: icon.resize({ width: size, height: size }),
+      iconType: "custom",
+      title: title.slice(0, 60),
+      content: text.slice(0, 250) || " ",
+      noSound: true,
+      respectQuietTime: true,
+    });
+    return true;
+  }
+  return { show, park, tuck, balloon };
 }
 module.exports = { install };

@@ -491,8 +491,12 @@ const calm = (p) =>
   await a.waitForFunction(() => [...peers.values()].every((p) => p.secure));
   assert(await dm("psst"));
   await until(async () => (await sent(b)).length === 1, "private message");
+  // Windows does not show an alert without any text.
   assert.deepEqual(await sent(b), [
-    { title: "Private message from Mira", body: "" },
+    {
+      title: "Private message from Mira",
+      body: process.platform === "win32" ? " " : "",
+    },
   ]);
   await b.main.evaluate(() => globalThis.sent[0].emit("click"));
   await b.waitForSelector("#dmList");

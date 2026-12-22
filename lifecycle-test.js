@@ -254,6 +254,13 @@ async function rooms() {
   await wait(500);
   await b.js("joinVoice().then(() => true)");
   await b.until("!!mic");
+  // Sugar is behind another window, on a desktop that refuses notifications.
+  await b.app.evaluate(({ BrowserWindow, Notification }) => {
+    BrowserWindow.getAllWindows()[0].isFocused = () => false;
+    Notification.isSupported = () => {
+      throw Error("Refused");
+    };
+  });
   await b.crash();
   await b.until(inRoom, "guest is back");
   await b.until("$('message').value === 'and another'", "open draft");

@@ -1,11 +1,10 @@
 "use strict";
 // Desktop notifications and the window's focus, for notify.js in the window.
-function install(handle, win, { Notification, nativeImage, screen }, desktop) {
+function install(handle, win, { Notification, nativeImage }, desktop) {
   const icon = nativeImage.createFromPath(
       require("node:path").join(__dirname, "sugar.png"),
     ),
     shown = new Map();
-  let balloon;
   // While Sugar quits, the page goes before its window does.
   const alive = () =>
     !win.isDestroyed() && win.webContents && !win.webContents.isDestroyed();
@@ -31,23 +30,7 @@ function install(handle, win, { Notification, nativeImage, screen }, desktop) {
     group = clean(group, 200);
     title = clean(title, 120);
     body = clean(body, 300);
-    // Windows drops ordinary notifications of apps without a registered shortcut.
-    const tray = process.platform === "win32" && desktop.tray?.();
-    if (tray && !tray.isDestroyed()) {
-      balloon ??= tray.on("balloon-click", () => open(balloon.id));
-      balloon.id = id;
-      // Windows can refuse an icon that does not have its own large icon size.
-      const size = Math.round(32 * screen.getPrimaryDisplay().scaleFactor);
-      tray.displayBalloon({
-        icon: icon.resize({ width: size, height: size }),
-        iconType: "custom",
-        title: title.slice(0, 60),
-        content: body.slice(0, 250) || " ",
-        noSound: true,
-        respectQuietTime: true,
-      });
-      return true;
-    }
+    if (desktop.balloon?.(title, body, () => open(id))) return true;
     if (!Notification.isSupported()) return false;
     shown.get(group)?.close();
     const note = new Notification({

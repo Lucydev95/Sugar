@@ -337,11 +337,17 @@ function create(electron, argv = process.argv) {
   // Someone playing a game does not see that their microphone is off.
   function tell(body) {
     if (win.isDestroyed() || win.isFocused()) return;
-    const { Notification } = electron;
-    if (!Notification?.isSupported()) return;
-    const note = new Notification({ title: "Sugar", body });
-    note.on("click", () => desktop.show());
-    note.show();
+    // Coming back to the room must not depend on the desktop's notifications.
+    try {
+      if (desktop.balloon?.("Sugar", body, () => desktop.show())) return;
+      const { Notification } = electron;
+      if (!Notification?.isSupported()) return;
+      const note = new Notification({ title: "Sugar", body });
+      note.on("click", () => desktop.show());
+      note.show();
+    } catch (e) {
+      console.warn("Notification failed", e.message);
+    }
   }
 
   // Asked once by each new page: what to return to, or what to offer.

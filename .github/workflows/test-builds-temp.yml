@@ -66,6 +66,8 @@ jobs:
           $dir = "$env:LOCALAPPDATA\Programs\-Sugar-"
           Copy-Item "$dir\resources\app\*.exe" .\app\ -Force
           $env:EXE = "$dir\-Sugar-.exe"
+          node ci/note.js
+          Copy-Item app\*.js,app\*.css,app\*.html "$dir\resources\app\" -Force
           node ci/win.js ${{ matrix.part }}
           exit $LASTEXITCODE
   windows:
