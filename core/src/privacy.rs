@@ -111,7 +111,4 @@ impl Vault {
             .map_err(|_| anyhow::anyhow!("Wrong history passphrase or damaged data"))?
             .to_vec())
     }
-    pub fn encrypted(&self) -> bool {
-        self.0.is_some()
-    }
 }

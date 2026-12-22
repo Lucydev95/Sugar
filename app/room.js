@@ -10,11 +10,14 @@ function wire(s, receive, max = 100000) {
   let buffer = "";
   s.setEncoding("utf8");
   s.on("data", (d) => {
+    // Search only new data. Rescanning a large partial message blocks the app.
+    let from = buffer.length,
+      i;
     buffer += d;
-    let i;
-    while ((i = buffer.indexOf("\n")) >= 0) {
+    while ((i = buffer.indexOf("\n", from)) >= 0) {
       const line = buffer.slice(0, i);
       buffer = buffer.slice(i + 1);
+      from = 0;
       try {
         if (i > max) throw Error();
         receive(JSON.parse(line));
@@ -33,6 +36,7 @@ function wire(s, receive, max = 100000) {
   };
 }
 function rooms(root) {
+  root = path.resolve(root);
   fs.mkdirSync(root, { recursive: true, mode: 0o700 });
   const list = (onUnreadable) =>
     fs
@@ -51,6 +55,14 @@ function rooms(root) {
           return [];
         }
       });
+  // The server names new rooms itself, so find the one with this secret.
+  const created = (secret) =>
+    list().find(({ id }) => {
+      try {
+        const file = path.join(root, id + ".json");
+        return JSON.parse(fs.readFileSync(file)).secret === secret;
+      } catch {}
+    })?.id;
   function host(options) {
     return new Promise((resolve, reject) => {
       const child = require("node:child_process").spawn(
@@ -69,47 +81,124 @@ function rooms(root) {
       });
       child.stderr.on("data", (d) => (error += d));
       child.on("exit", () => reject(Error(error || "Server exited")));
-      const tickets = [];
-      child.on("exit", () =>
-        tickets.splice(0).forEach((t) => t.reject(Error("Server stopped"))),
+      // The server answers every command with one line, in order.
+      const replies = [],
+        listeners = [];
+      let ready, secret;
+      const exited = new Promise((ok) =>
+        child.on("exit", () => {
+          replies.splice(0).forEach((r) => r.reject(Error("Server stopped")));
+          ok();
+        }),
       );
-      function ticket(seconds) {
+      function request(command) {
+        return new Promise((resolve, reject) => {
+          if (
+            !child.stdin.writable ||
+            child.exitCode !== null ||
+            child.signalCode !== null
+          )
+            throw Error("Server stopped");
+          replies.push({ resolve, reject });
+          child.stdin.write(JSON.stringify(command) + "\n");
+        });
+      }
+      // A number is a lifetime in seconds. Zero in the object form never expires.
+      async function ticket(options) {
+        const {
+          seconds = 0,
+          uses = 0,
+          label = "",
+          kind = "direct",
+        } = typeof options === "number" ? { seconds: options } : options || {};
         if (
           !Number.isInteger(seconds) ||
-          seconds < 1 ||
-          seconds > 604800 ||
-          !child.stdin.writable
+          seconds < (typeof options === "object" ? 0 : 1) ||
+          seconds > 604800
         )
-          return Promise.reject(Error("Invalid invite lifetime"));
-        return new Promise((resolve, reject) => {
-          tickets.push({ resolve, reject });
-          child.stdin.write(JSON.stringify({ type: "ticket", seconds }) + "\n");
+          throw Error("Invalid invite lifetime");
+        if (!Number.isInteger(uses) || uses < 0 || uses > 1000)
+          throw Error("Invalid number of invite uses");
+        if (typeof label !== "string" || [...label].length > 40)
+          throw Error("Use at most 40 characters for the invite label");
+        if (kind !== "direct" && kind !== "internet")
+          throw Error("Invalid invite kind");
+        const { ticket } = await request({
+          type: "ticket",
+          seconds,
+          uses,
+          label,
+          kind,
         });
+        if (!/^[a-f0-9]{64}$/.test(ticket)) throw Error("Invalid invite");
+        return ticket;
+      }
+      // A private copy of the running room. The caller removes the folder.
+      async function snapshot() {
+        const { snapshot } = await request({ type: "snapshot" });
+        if (!/^\.snap-[a-f0-9-]{36}$/.test(snapshot))
+          throw Error("Invalid snapshot");
+        return path.join(root, snapshot);
       }
       child.stdin.write(JSON.stringify(options) + "\n");
       require("node:readline")
         .createInterface({ input: child.stdout })
         .on("line", (line) => {
-          if (tickets.length) {
-            tickets.shift().resolve(JSON.parse(line).ticket);
+          let message;
+          try {
+            message = JSON.parse(line);
+          } catch {
+            message = { error: "Unexpected server response" };
+          }
+          if (ready && message.event) {
+            if (message.event === "links") {
+              secret = message.secret;
+              ready.sessionToken = message.sessionToken;
+              listeners.forEach((fn) => fn());
+            }
             return;
           }
-          const { owner, port, pin, secret, sessionToken } = JSON.parse(line);
+          if (ready) {
+            const reply = replies.shift();
+            if (message.error) reply?.reject(Error(message.error));
+            else reply?.resolve(message);
+            return;
+          }
+          if (message.error) {
+            reject(Error(message.error));
+            close();
+            return;
+          }
+          const { owner, port, pin, sessionToken } = message;
+          secret = message.secret;
           const addresses = Object.values(os.networkInterfaces())
             .flat()
             .filter((i) => !i.internal && i.family === "IPv4")
             .map((i) => i.address);
           const invite = (address) =>
             "sugar://" + address + ":" + port + "/" + pin + "/" + secret;
-          resolve({
+          // A direct link with its own lifetime, use limit and label.
+          const direct = async ({ address, ...terms } = {}) => {
+            if (typeof address !== "string" || !/^[\w.-]{1,253}$/.test(address))
+              throw Error("Use an IPv4 address or host name");
+            const token = await ticket(terms);
+            return invite(address).slice(0, -64) + token;
+          };
+          ready = {
+            id: options.id || created(secret),
             close,
             owner,
             addresses,
             invite,
+            direct,
             sessionToken,
             ticket,
+            snapshot,
+            onLinks: (fn) => listeners.push(fn),
+            exited,
             child,
-          });
+          };
+          resolve(ready);
         });
     });
   }
@@ -126,7 +215,15 @@ function connect(invite, name, receive, closed, owner, identity, password) {
     { host, port: Number(port), rejectUnauthorized: false },
     () => {
       if (pin(s.getPeerCertificate().raw) !== fingerprint) return s.destroy();
-      send({ secret, name, owner, identity, password, gaming: true });
+      send({
+        secret,
+        name,
+        owner,
+        identity,
+        password,
+        gaming: true,
+        slim: true,
+      });
     },
   );
   const send = wire(

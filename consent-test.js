@@ -67,23 +67,25 @@ function gamingFor(platform) {
       require: (x) =>
         x === "./desktop"
           ? { install: () => ({ show() {} }) }
-          : x === "electron"
-            ? electron
-            : x === "./internet"
-              ? require("./app/internet")
-              : x === "./room"
-                ? { rooms: () => ({}) }
-                : x === "./gaming-main"
-                  ? gamingFor(platform)
-                  : x === "./platform"
-                    ? { install() {} }
-                    : x === "./encoder"
-                      ? require("./app/encoder")
-                      : x === "./media-route"
-                        ? require("./app/media-route")
-                        : x === "./storage"
-                          ? require("./app/storage")
-                          : require(x),
+          : x === "./backups"
+            ? { backups: () => ({ start() {} }) }
+            : x === "electron"
+              ? electron
+              : x === "./internet"
+                ? require("./app/internet")
+                : x === "./room"
+                  ? { rooms: () => ({}) }
+                  : x === "./gaming-main"
+                    ? gamingFor(platform)
+                    : x === "./platform"
+                      ? { install() {} }
+                      : x === "./encoder"
+                        ? require("./app/encoder")
+                        : x === "./media-route"
+                          ? require("./app/media-route")
+                          : x === "./storage"
+                            ? require("./app/storage")
+                            : require(x),
     });
     for (const id of ["window:42", "screen:1"])
       for (const system of [false, true]) {

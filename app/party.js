@@ -1286,7 +1286,8 @@ const partyMode = (() => {
     drawList();
   }
   api.listen((m) => {
-    if (m.type === "closed" || m.type === "denied") return disconnected();
+    if (["closed", "denied", "kicked", "banned", "replaced"].includes(m.type))
+      return disconnected();
     if (!me) return;
     if (m.type === "welcome") {
       list = wanted = null;

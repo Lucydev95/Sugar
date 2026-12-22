@@ -1,3 +1,13 @@
+# Server management checks (unreleased)
+
+- `node admin-test.js` runs the room server directly. It checks kicks, temporary and permanent bans across restarts, moderator limits, invite uses with simultaneous joins, revocation and link resets, channel permissions, history access, renames and deletions across restarts, voice moves, the activity log, invalid commands, snapshots, templates and the headless owner.
+- `node backup-test.js` backs up a room while people are posting, restores it, restores the older backup format, and checks retention, password storage, retry timing, overlap and headless schedules.
+- `admin-ui-test.js` runs three desktop clients under X11 through the same features, including the ban notice, limited invites, AFK moves and a real backup file. Set SHOT to a folder to save pictures.
+- `admin-test.js`, `party-test.js`, `robustness-test.js`, `privacy-test.js` and the desktop part of `backup-test.js` also passed on a Windows runner with a Windows build of the room server.
+- Not tested: the new screens on Windows, a real system keyring, limited invites over public relays, Docker, and AFK over real elapsed time.
+
+---
+
 # Sugar 0.9.1 release checks
 
 - The extracted DEB and RPM both registered a StatusNotifierItem with a simulated Linux tray host running on a private D-Bus session under X11. Activating the icon restored the room. The RPM exposed Show Sugar and Quit Sugar via its D-Bus menu, and invoking Quit Sugar while hidden ended the process. Ctrl+Q exited the DEB build.

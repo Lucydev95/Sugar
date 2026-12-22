@@ -1,0 +1,323 @@
+/* Server settings, moderation dialogs, channel locks and invite options. */
+dialog.serverSettings {
+  width: 780px;
+}
+.serverSettings .adminPanel {
+  height: min(500px, calc(94vh - 178px));
+  overflow: auto;
+  padding: 2px 8px 4px 2px;
+  outline: none;
+}
+.serverSettings #content .tabs {
+  flex-wrap: nowrap;
+  gap: 4px;
+}
+.serverSettings #content .tabs button {
+  min-width: 0;
+}
+.serverSettings h4 {
+  margin: 22px 0 8px;
+}
+.serverSettings .info {
+  min-height: 18px;
+  margin: 10px 0 0;
+}
+.serverSettings .info.bad {
+  color: #ffb9b0;
+}
+.serverSettings input,
+.adminDialog input {
+  font-size: 13px;
+}
+.serverSettings label input:not([type="checkbox"]),
+.adminDialog label input:not([type="checkbox"]) {
+  margin-top: 5px;
+  padding: 9px 11px;
+}
+
+/* Overview */
+.adminTiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 12px;
+}
+.adminTiles > div {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--tint);
+}
+.adminTiles dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.adminTiles dd {
+  margin: 4px 0 0;
+  font-size: 21px;
+  font-weight: 750;
+}
+.adminTiles dd small {
+  font-weight: 500;
+  margin-top: 2px;
+  min-height: 18px;
+}
+.adminTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.adminTable th,
+.adminTable td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-weight: 500;
+}
+.adminTable thead th {
+  color: var(--muted);
+  font-size: 12px;
+}
+.adminTable th:first-child {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+/* Lists */
+.adminList {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0;
+}
+.adminList:empty {
+  margin: 0;
+}
+.adminRow {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+}
+.adminLine,
+.adminTools,
+.adminForm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.adminInfo {
+  flex: 1;
+  min-width: 0;
+}
+.adminInfo b,
+.adminInfo small {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.adminTools {
+  flex-shrink: 0;
+}
+.serverSettings #content .adminTools button,
+.serverSettings #content .adminForm button,
+.serverSettings #content .adminLine button {
+  width: auto;
+  flex-shrink: 0;
+}
+.serverSettings .adminTools select {
+  width: 118px;
+  margin: 0;
+  padding: 8px;
+  font-size: 13px;
+}
+.serverSettings .adminPerms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.adminPerms label {
+  color: var(--muted) !important;
+  font-size: 12px !important;
+}
+.adminExtra > * {
+  margin-top: 10px;
+}
+.adminForm input:not([type="number"]) {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding: 9px 11px;
+}
+.adminForm > select {
+  width: 110px;
+  margin: 0;
+}
+.adminForm.labelled {
+  align-items: end;
+}
+.adminForm.labelled label {
+  flex: 1;
+}
+.serverSettings .labelled button {
+  min-height: 39px;
+}
+#findMember {
+  margin: 0;
+}
+.adminEvent {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.adminEvent time {
+  flex: 0 0 170px;
+  margin: 0;
+  line-height: 1.8;
+}
+.adminEvent span {
+  min-width: 0;
+}
+.adminBackup > .adminLine {
+  margin: 14px 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.adminBackup > .adminTools {
+  margin: 16px 0 10px;
+}
+.serverSettings #content button.danger:hover,
+#content button.danger:hover {
+  background: #d8304b;
+  color: white;
+}
+
+/* Kick and ban */
+.adminDialog > label {
+  margin-top: 14px;
+}
+.adminDialog .switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.adminDialog > small {
+  display: block;
+  margin-top: 10px;
+  line-height: 1.55;
+}
+
+/* Selects outside the wide dialogs */
+.adminDialog select,
+.inviteOptions select,
+#templateRow select {
+  width: 100%;
+  margin-top: 5px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 500;
+  color: #deefff;
+  background: #091624;
+  outline-color: var(--aqua);
+}
+.inviteOptions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+.inviteOptions label:last-child {
+  grid-column: 1 / -1;
+}
+.inviteOptions #lifetime {
+  margin-bottom: 0;
+}
+.inviteOptions input {
+  margin-top: 5px;
+}
+#templateRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 12px;
+}
+#templateRow select {
+  flex: 1;
+  margin: 0;
+}
+
+/* Locks */
+.lockMark {
+  flex: none;
+  width: 13px;
+  height: 13px;
+  margin-left: auto;
+  background: currentColor;
+  opacity: 0.75;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='11' width='18' height='11' rx='2'/%3E%3Cpath d='M7 11V7a5 5 0 0 1 10 0v4'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+.draftLabel + .lockMark,
+nav .voiceRoom small + .lockMark {
+  margin-left: 0;
+}
+nav .voiceRoom.locked {
+  opacity: 0.55;
+}
+#message:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.evil .adminRow,
+.evil .adminTiles > div {
+  background: #20151c;
+}
+.evil .serverSettings input,
+.evil .adminDialog input,
+.evil .inviteOptions input {
+  background: #20151c;
+  border-color: var(--line);
+}
+.adminPanel > small,
+.adminBackup > small {
+  margin: 8px 0;
+}
+.adminPanel > input[type="file"] + small + button {
+  margin-top: 8px !important;
+}
+.adminBackup .switch {
+  margin: 12px 0;
+}
+.serverSettings #content #resetLinks {
+  margin-top: 14px;
+}
+.serverSettings #content .adminLine > .adminTools .danger {
+  color: #ff9ba6;
+  background: #bd203a26;
+}
+.serverSettings #content .adminLine > .adminTools .danger:hover {
+  color: white;
+  background: #bd203a;
+}
+#content #copyInternet {
+  color: #05273a;
+  background: var(--aqua);
+}
+.evil #content #copyInternet {
+  color: white;
+  background: linear-gradient(115deg, #ab1434, #e62f47);
+}
+.serverSettings .labelled select,
+.serverSettings .labelled input {
+  height: 39px;
+}
+#copyInternet + small {
+  display: block;
+  margin-top: 8px;
+}

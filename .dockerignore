@@ -4,6 +4,7 @@
 app/*
 !app/room.js
 !app/archive.js
+!app/backups.js
 !app/internet.js
 !app/rally-core
 !app/sugar-link

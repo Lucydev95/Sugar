@@ -110,7 +110,12 @@ $("setup").onsubmit = (e) => {
   start(
     joining
       ? { invite: $("url").value.trim(), password: $("joinPassword").value }
-      : { title: $("title").value, port: Number($("port").value), ...creation },
+      : {
+          title: $("title").value,
+          port: Number($("port").value),
+          ...creation,
+          template: serverAdmin.template(),
+        },
   );
 };
 let lastPassword,
@@ -135,12 +140,48 @@ async function start(opts, retry = false) {
     host = await api.start({ ...opts, name });
     $("joinPassword").value = "";
     creation = {};
+    $("template").value = "";
     $("secureHint").textContent = "";
     $("invite").hidden = !host;
   } catch (e) {
+    if (retry && reconnect()) return;
     notice(e.message.split("Error: ").pop());
     leave();
   }
+}
+function reconnect() {
+  const invite = lastInvite,
+    password = lastPassword,
+    canRetry = invite && (me || retryCount) && retryCount < 6;
+  leave();
+  if (!canRetry) return false;
+  lastInvite = invite;
+  lastPassword = password;
+  const delay = Math.min(30, 2 ** retryCount++);
+  const c = modal("Reconnecting…");
+  c.append(
+    el(
+      "p",
+      "Retrying in " +
+        delay +
+        " seconds. Microphone and screen sharing will stay off.",
+    ),
+  );
+  button(c, "Cancel", () => $("modal").close());
+  let pending = true;
+  retryTimer = setTimeout(() => {
+    if (!pending || !$("modal").open) return;
+    pending = false;
+    $("modal").close();
+    start({ invite, password }, true);
+  }, delay * 1000);
+  cleanup = () => {
+    if (pending) {
+      clearTimeout(retryTimer);
+      lastInvite = null;
+    }
+  };
+  return true;
 }
 function leave() {
   clearTimeout(retryTimer);
@@ -181,20 +222,25 @@ $("invite").onclick = () => {
   c.append(
     el(
       "p",
-      "Share a private internet link. No router setup needed. Keep this server open. Everyone with the link can read recent history.",
+      "Share a private internet link. No router setup needed. Keep this server open. Anyone who joins can read recent messages in the channels open to them.",
     ),
   );
   const duration = el("select");
   duration.id = "lifetime";
   for (const [text, n] of [
-    ["Until hosting stops", 0],
+    ["No expiry", 0],
     ["15 minutes", 900],
     ["1 hour", 3600],
     ["24 hours", 86400],
     ["7 days", 604800],
   ])
     duration.add(new Option(text, n));
-  c.append(el("h4", "Internet link lifetime"), duration);
+  const { uses, name } = serverAdmin.inviteOptions(c, duration);
+  const terms = () => ({
+    seconds: Number(duration.value),
+    uses: Number(uses.value),
+    label: name.value.trim(),
+  });
   const copyLink = button(
     c,
     "Copy internet invite",
@@ -203,7 +249,7 @@ $("invite").onclick = () => {
       copyLink.disabled = true;
       copyLink.textContent = "Connecting to relay…";
       try {
-        const link = await api.internetInvite(Number(duration.value));
+        const link = await api.internetInvite(terms());
         if (
           !me ||
           host !== current ||
@@ -228,7 +274,7 @@ $("invite").onclick = () => {
   copyLink.className = "primary";
   const hint = el(
     "small",
-    "Uses Iroh relays for encrypted connections. The link expires when you stop hosting. Timed links expire sooner. Existing calls stay connected. Direct invites below have no timer.",
+    "Uses Iroh relays for encrypted connections. Internet links also stop working when you stop hosting. People who already joined stay members when a link ends.",
   );
   c.append(hint, el("h4", "Direct connection · optional"));
   options.id = "addresses";
@@ -246,22 +292,36 @@ $("invite").onclick = () => {
     options,
     el(
       "p",
-      "Anyone who joins can read recent room history. Share invites privately.",
+      "The options above apply to this link too. You can see and revoke links in Server settings.",
     ),
   );
-  button(
+  input.setAttribute("aria-label", "Direct connection address");
+  const direct = el("small");
+  direct.setAttribute("role", "status");
+  const copyDirect = button(
     c,
     "Copy private invite",
     async () => {
-      if (!/^[a-zA-Z0-9.-]+$/.test(input.value.trim())) return input.focus();
-      await api.copy(
-        host.invite.replace(/\/\/[^:]+/, "//" + input.value.trim()),
-      );
-      $("modal").close();
-      notice("Invite copied");
+      const address = input.value.trim(),
+        current = host;
+      if (!/^[a-zA-Z0-9.-]+$/.test(address)) return input.focus();
+      copyDirect.disabled = true;
+      try {
+        const link = await api.directInvite({ address, ...terms() });
+        if (host !== current || !copyDirect.isConnected || !$("modal").open)
+          return;
+        await api.copy(link);
+        $("modal").close();
+        notice("Invite copied");
+      } catch {
+        direct.textContent = "Could not create the invite. Try again.";
+      } finally {
+        copyDirect.disabled = false;
+      }
     },
     "copy",
   );
+  c.append(direct);
 };
 function avatar(name) {
   const a = el("span", Array.from(name)[0].toUpperCase(), "avatar");
@@ -309,6 +369,7 @@ function tabs() {
     if (channel === key) b.className = "selected";
     else if (drafts.has(key)) b.append(el("small", "Draft", "draftLabel"));
     if (tags.has(key)) b.classList.add("tagged");
+    serverAdmin.markText(b, key);
   }
 }
 function select(key) {
@@ -322,21 +383,26 @@ function select(key) {
   );
   for (const m of fresh) pendingPosts.delete(keyOf(m));
   tabs();
-  $("channel").textContent = key;
   $("search").value = "";
-  $("welcome").textContent = "Welcome to #" + key;
+  showChannel(key);
+  $("message").value = drafts.get(key) || "";
+  drafts.delete(key);
+  serverAdmin.composer();
+  render();
+  $("message").focus();
+  if (fresh.length) jump(keyOf(fresh[0]));
+}
+function showChannel(key) {
+  $("channel").textContent = key || "No channels";
+  $("welcome").textContent = key ? "Welcome to #" + key : "Nothing to read yet";
   $("sub").textContent =
+    (!key && "No text channels are open to your role.") ||
     {
       general: "The gathering spot for everyone.",
       gaming: "Find teammates and plan a session.",
       "off-topic": "Anything else on your mind?",
-    }[key] || "A custom channel for this server.";
-  $("message").placeholder = "Message #" + key;
-  $("message").value = drafts.get(key) || "";
-  drafts.delete(key);
-  render();
-  $("message").focus();
-  if (fresh.length) jump(keyOf(fresh[0]));
+    }[key] ||
+    "A custom channel for this server.";
 }
 function draw(m) {
   m = { ...m, text: visibleText(m) };
@@ -393,8 +459,16 @@ $("search").oninput = render;
 const keyOf = (m) => m.from + "/" + m.id;
 function add(m) {
   if (meta?.changes?.[keyOf(m)]?.deleted || seen.has(keyOf(m))) return;
+  // Direct copies bypass the host, so check the sender's permission here.
+  if (m.type === "chat" && !serverAdmin.canPost(m.channel, m.from)) return;
   seen.add(keyOf(m));
   posts.push(m);
+  // The server keeps 500 posts and forgets edits to older ones.
+  if (posts.length > 500) {
+    const old = keyOf(posts.shift());
+    pendingPosts.delete(old);
+    [...$("posts").children].find((a) => a.dataset.post === old)?.remove();
+  }
   if (m.channel !== channel) {
     if (m.from !== me) pendingPosts.add(keyOf(m));
     tabs();
@@ -411,7 +485,8 @@ $("compose").onsubmit = (e) => {
   e.preventDefault();
   const text = $("message").value.trim();
   if (!text || !me) return;
-  if (roleOf(me) === "Reader") return notice("This role has read-only chat.");
+  if (!serverAdmin.canPost(channel))
+    return notice("Your role can't post in this channel.");
   const m = {
     type: "chat",
     channel,
@@ -422,7 +497,7 @@ $("compose").onsubmit = (e) => {
   clearReply();
   const direct = [];
   for (const [id, p] of peers)
-    if (p.dc?.readyState === "open") {
+    if (p.dc?.readyState === "open" && serverAdmin.canView(channel, id)) {
       try {
         p.dc.send(JSON.stringify(m));
         direct.push(id);
@@ -453,6 +528,7 @@ $("smile").onclick = () => {
     });
 };
 api.listen((m) => {
+  if (serverAdmin.event(m)) return;
   if (m.type === "denied") {
     const url = lastInvite;
     leave();
@@ -462,39 +538,14 @@ api.listen((m) => {
     $("joinPassword").focus();
     return;
   }
-  if (m.type === "closed") {
-    const invite = lastInvite,
-      password = lastPassword,
-      canRetry = invite && (me || retryCount) && retryCount < 6;
+  if (m.type === "replaced") {
     leave();
-    if (canRetry) {
-      lastInvite = invite;
-      lastPassword = password;
-      const delay = Math.min(30, 2 ** retryCount++);
-      const c = modal("Reconnecting…");
-      c.append(
-        el(
-          "p",
-          "Retrying in " +
-            delay +
-            " seconds. Microphone and screen sharing will stay off.",
-        ),
-      );
-      button(c, "Cancel", () => $("modal").close());
-      let pending = true;
-      retryTimer = setTimeout(() => {
-        if (!pending || !$("modal").open) return;
-        pending = false;
-        $("modal").close();
-        start({ invite, password }, true);
-      }, delay * 1000);
-      cleanup = () => {
-        if (pending) {
-          clearTimeout(retryTimer);
-          lastInvite = null;
-        }
-      };
-    } else notice("Disconnected. Check the invite, host and firewall.");
+    notice("You joined this server from another device.");
+    return;
+  }
+  if (m.type === "closed") {
+    if (!reconnect())
+      notice("Disconnected. Check the invite, host and firewall.");
     return;
   }
   if (m.type === "welcome") {
@@ -509,7 +560,7 @@ api.listen((m) => {
     $("room").hidden = false;
     $("home").hidden = true;
     $("status").textContent = joining ? "●  Connected" : "●  Hosting locally";
-    select("general");
+    select(serverAdmin.firstChannel());
     goLiveState();
     return;
   }
@@ -531,6 +582,7 @@ api.listen((m) => {
     roster();
     socialRoster();
     updateMedia();
+    serverAdmin.synced();
   }
   if (m.type === "social") {
     for (const key of pendingPosts)
@@ -541,6 +593,7 @@ api.listen((m) => {
     if (replyKey && meta.changes[replyKey]?.deleted) clearReply();
     roster();
     render(true);
+    serverAdmin.synced();
   }
   if (m.type === "post") add(m);
   if (m.type === "receipt") {

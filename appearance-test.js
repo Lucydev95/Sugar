@@ -91,8 +91,9 @@ async function open(i) {
   await p.click("#focusMode");
   assert(await p.isVisible("aside"));
   await p.click("#invite");
-  await p.fill("#content input", "127.0.0.1");
+  await p.fill("#content [list=addresses]", "127.0.0.1");
   await p.getByText("Copy private invite").click();
+  await p.waitForSelector("#modal", { state: "hidden" });
   const invite = await apps[0].evaluate(({ clipboard }) =>
     clipboard.readText(),
   );

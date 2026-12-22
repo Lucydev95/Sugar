@@ -74,7 +74,7 @@ Upgrade both peers and the host. Existing servers continue to open. For a passwo
 
 1. Choose a guest password of at least eight characters if desired. Share it separately from the invite. The server verifies it over pinned TLS using a salted PBKDF2-HMAC-SHA256 verifier.
 2. To protect room history on disk, choose a separate history passphrase of at least ten characters. Use a long, unique passphrase and keep a copy in a password manager. It is required whenever you reopen an encrypted room. There is no recovery service.
-3. Under **Invite friends**, set an internet link lifetime of 15 minutes, an hour, a day, a week, or until hosting stops. The host checks expiry when someone joins. Stopping the host expires every internet link. Connected guests stay online after link expiry. Legacy direct address invites have no timer.
+3. Under **Invite friends**, set a lifetime of 15 minutes, an hour, a day, a week or no expiry, a maximum number of uses, and an optional name. The options apply to internet and direct links. The host checks them when someone joins. Stopping the host expires every internet link. People who already joined stay members after a link expires, runs out or is revoked, unless they are kicked or banned. See and revoke links in **Server settings → Invites**.
 4. For private messages, open a member's profile and choose **Private messages**. Compare the displayed security code over a separate trusted channel before sending sensitive information. The code must match on both devices. A changed key blocks sending until you compare the new code, approve it and rejoin.
 
 Private messages use non-exportable per-server P-256 device keys in IndexedDB. Sugar remembers peer keys on first contact. The two clients derive directional AES-256-GCM keys with ECDH and HKDF-SHA-256 and per-connection random values. Numbered messages travel over the WebRTC data channel without plaintext fallback. This implementation has not received an independent security audit. It does not provide forward secrecy at the application layer or verify the person behind a new identity. A dishonest host can misrepresent new members. Verify codes independently. Local DM history, contacts and profile data remain readable in the device profile.
@@ -83,7 +83,9 @@ Optional room encryption uses a separately salted PBKDF2-HMAC-SHA256 key with 60
 
 ### Backups and moving hosts
 
-Stop hosting, then choose **Privacy & backups → Back up** for a saved server. Use a separate backup password. Transfer the encrypted .sugarbackup file privately to the new host. On the destination choose **Restore a backup** and unlock the restored server under **Host again**. Never share a backup with a guest. An unlocked backup grants control of the room. Never run two copies simultaneously. Restoring preserves the certificate, chat, roles and artwork, rotates the direct invitation secret, and refuses to replace an existing server. Prior history and guest passwords remain in effect. Device identities and private conversations are excluded.
+While hosting, **Server settings → Backups** makes encrypted copies on a schedule or on demand, keeps the number you choose and removes older ones from that folder. Automatic backups run while Sugar is open. The password is kept in the system keyring. Without one, enter it again each time Sugar starts.
+
+You can also stop hosting, then choose **Privacy & backups → Back up** for a saved server. Use a separate backup password. Backups made by this version cannot be restored by 0.9.1 or older. Older backups can still be restored here. Transfer the encrypted .sugarbackup file privately to the new host. On the destination choose **Restore a backup** and unlock the restored server under **Host again**. Never share a backup with a guest. An unlocked backup grants control of the room. Never run two copies simultaneously. Restoring preserves the certificate, chat, roles and artwork, rotates the direct invitation secret, and refuses to replace an existing server. Prior history and guest passwords remain in effect. Device identities and private conversations are excluded.
 
 [Standalone Linux server, Docker, VPS and migration guide](HOSTING.md)
 
@@ -114,6 +116,20 @@ Update the host and all guests. Older clients do not understand channel separati
 - **Server settings** — Click the sliders next to the server name to add text or voice channels. The owner can also set an icon and background. Click a voice room to route microphone and soundboard audio. Text channels are public within the room. Camera and screen broadcasts remain available across the server.
 
 ### Roles and storage
+
+### Managing a server
+
+Owners and moderators open **Server settings** beside the server name.
+
+- **Overview** shows who is connected, uptime, storage and traffic passing through the server. Direct calls, streams and files are not counted.
+- **Channels** renames and deletes channels, sets who can read, post or join, and picks an AFK room. Only the owner can delete channels or change permissions and the AFK room. Deleted channels disappear from Sugar, but their posts remain in the append-only log.
+- **Members**, **Bans** and **Invites** cover kicks, bans from an hour to permanent, and links. A ban covers one Sugar profile. Someone can make a new profile, so also reset the invite links to keep them out. Moderators can only remove members and readers.
+- **Activity** lists the last 200 management actions.
+- **Look** and **Backups** are for the owner and the hosting computer.
+
+Channel read permissions are enforced by the host, and Sugar sends direct copies only to people who can read the channel. Everyone should update first, since 0.9.1 and older send direct copies of a post to all connected members.
+
+New servers can start from a template. Save your own under **Server settings → Channels**.
 
 Select a member as owner to assign a role. Members can post and upload artwork. Moderators can also create channels and manage pins. Readers can read, use voice and exchange private messages, but cannot post to the room, react, or add shared artwork. The normal client also disables sending files for readers. Assignments are per local identity and server. They are useful for trusted groups. A fresh device or deleted profile can join as a new member with the invite.
 
@@ -190,7 +206,7 @@ The public GitHub Pages launcher uses the part after # to open Sugar. That part 
 
 For voice, webcam and screen sharing, WebRTC tries direct paths first. If still connecting after 2.5 seconds, Sugar adds a local IPv4 ICE candidate that forwards encrypted packets through the host's existing room connection. Live performance shows **Via host** for this path. It uses extra host bandwidth, can add delay, and may drop packets under congestion. Both peers and the host need this update. Direct media and the optional TURN settings remain available. No guaranteed frame rate or universal firewall compatibility.
 
-Use this early build with people you trust. Room members may see each other's network addresses. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts or ban lists. Avoid posting invitations publicly.
+Use this early build with people you trust. Room members may see each other's network addresses. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts, and a ban applies to one Sugar profile. Avoid posting invitations publicly.
 
 For rooms without history encryption the host saves plain JSON Lines history and private configuration files under the Electron user data folder, usually `%APPDATA%\-Sugar-\rooms` or `~/.config/-Sugar-/rooms`. The app loads the latest 500 posts across channels on connection. The full log remains on disk. Keep the room folder private, including backups. Uninstalling leaves your data in place.
 
@@ -239,7 +255,7 @@ To package the same Linux build for Nobara, install rpmbuild and run `bash build
 
 The fetch script downloads both Electron archives and checks them against the release checksums. Packages appear under ../output. To run locally after building the Linux core, use `linux/electron app` on a desktop with Chromium sandbox support. No runtime npm install is required.
 
-The source archive includes the FFmpeg 7.1.2 source and encoder header and dispatcher sources for rebuilding the Windows helper. Run `node linux-install-test.js` to check in-app Linux updates with a simulated package manager. Run `node hardware-test.js` and `node matrix-test.js` to check selection and profile settings. For protocol tests run `node core-test.js`. Run `node codec-test.js` for codec preference and bitrate checks with simulated capability data. For the two-window smoke test install `playwright@1.66.1` with npm and run `node test.js` in an isolated Linux test desktop. The test uses simulated devices, separate profiles and a sandbox-disabled Electron test process. Production launchers use the default sandbox. Use `node upgrade-test.js` to check profile compatibility under Linux, or `node pictures.js` to generate UI screenshots with sample users and messages. Test ports 47820, 47837 and 47839 must be free.
+The source archive includes the FFmpeg 7.1.2 source and encoder header and dispatcher sources for rebuilding the Windows helper. Run `node linux-install-test.js` to check in-app Linux updates with a simulated package manager. Run `node hardware-test.js` and `node matrix-test.js` to check selection and profile settings. For protocol tests run `node core-test.js`. Run `node robustness-test.js` to check recovery from damaged history, dead connections, busy password checks and full artwork storage. Run `node codec-test.js` for codec preference and bitrate checks with simulated capability data. For the two-window smoke test install `playwright@1.66.1` with npm and run `node test.js` in an isolated Linux test desktop. The test uses simulated devices, separate profiles and a sandbox-disabled Electron test process. Production launchers use the default sandbox. Use `node upgrade-test.js` to check profile compatibility under Linux, or `node pictures.js` to generate UI screenshots with sample users and messages. Test ports 47820, 47837 and 47839 must be free.
 
 Run `node playback-test.js` in the same isolated test desktop for the sustained playback check. The test verifies viewer opt-in, measures frames submitted for presentation on the viewer, and checks stop and resume. Exit status 2 means at least one sample fell below 1080p60.
 

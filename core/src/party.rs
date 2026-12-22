@@ -128,14 +128,6 @@ fn uuid(m: &V) -> Option<String> {
     (Uuid::parse_str(s).ok()?.to_string() == s).then(|| s.to_owned())
 }
 impl Room {
-    fn tell(&self, uid: &str, m: V) {
-        if let Some(p) = self.members.get(uid) {
-            let _ = p.tx.try_send(Arc::new(m.to_string()));
-        }
-    }
-    fn refuse(&self, uid: &str, message: &str) {
-        self.tell(uid, json!({"type":"error","message":message}));
-    }
     fn tell_party(&self, p: &Party, m: V) {
         let line = Arc::new(m.to_string());
         for peer in p.members.iter().filter_map(|uid| self.members.get(uid)) {

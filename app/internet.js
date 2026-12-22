@@ -105,8 +105,11 @@ function internet() {
   }
   return {
     stop,
-    async share(host, seconds = 0) {
+    // A number of seconds, or {seconds, uses, label} for a tracked invite.
+    async share(host, options = 0) {
       if (!host) throw Error("Start hosting first");
+      const { seconds, uses, label } =
+        typeof options === "object" && options ? options : { seconds: options };
       const local = host.invite("127.0.0.1");
       const job = active || launch(["host", new URL(local).port]);
       const peer = await job.ready;
@@ -114,7 +117,9 @@ function internet() {
       return pack(
         peer,
         local.slice(0, local.lastIndexOf("/") + 1) +
-          (seconds ? await host.ticket(seconds) : host.sessionToken),
+          (seconds || typeof options === "object"
+            ? await host.ticket({ seconds, uses, label, kind: "internet" })
+            : host.sessionToken),
       );
     },
     async route(raw) {

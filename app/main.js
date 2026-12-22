@@ -9,7 +9,7 @@ const {
 } = require("electron");
 const path = require("node:path");
 const { rooms, connect } = require("./room");
-let host, client, win, source, gaming, desktop;
+let host, client, win, source, gaming, desktop, backups;
 const { internet, deepLink } = require("./internet");
 const mediaRoutes = require("./media-route").routes((m) => client?.send(m));
 const storage = require("./storage");
@@ -50,7 +50,10 @@ function stop() {
   client = null;
   old?.close();
   host?.close();
+  const ended = host?.exited;
   host = null;
+  // Its files are only free once the process is gone.
+  if (ended) backups?.hold(() => ended);
 }
 // Reuse existing profiles on upgrade. Respect explicitly selected test profiles.
 const previous = path.join(app.getPath("appData"), "Rally");
@@ -211,11 +214,35 @@ app.whenReady().then(() => {
     storage.transfer(win, require("electron").dialog, options),
   );
   let archiving = false;
+  backups = require("./backups").backups({
+    root: path.join(app.getPath("userData"), "rooms"),
+    file: path.join(app.getPath("userData"), "backups.json"),
+    list: db.list,
+    host: () =>
+      host?.child.exitCode === null && host.child.signalCode === null
+        ? host
+        : null,
+    busy: () => archiving,
+    safeStorage: require("electron").safeStorage,
+  });
+  backups.start();
+  handle("backupPlan", (id) => backups.get(id ?? undefined));
+  handle("setBackupPlan", (input) => backups.set(input));
+  handle("backupNow", (id) => backups.now(id ?? undefined));
+  handle("chooseBackupDir", async (id) => {
+    const res = await require("electron").dialog.showOpenDialog(win, {
+      title: "Choose a folder for automatic backups",
+      properties: ["openDirectory", "createDirectory"],
+    });
+    if (res.canceled || !res.filePaths[0]) return false;
+    return backups.setDir(id ?? host?.id, res.filePaths[0]);
+  });
   handle("archive", async (input) => {
     if (archiving || client || host)
       throw Error("Stop hosting before managing backups");
     archiving = true;
     try {
+      await backups.idle();
       return await require("./archive").dialogAction(
         path.join(app.getPath("userData"), "rooms"),
         win,
@@ -226,15 +253,30 @@ app.whenReady().then(() => {
       archiving = false;
     }
   });
-  handle("internetInvite", (seconds) => relayLink.share(host, seconds));
+  handle("internetInvite", (options) => relayLink.share(host, options));
+  handle("directInvite", (options) => {
+    if (!host) throw Error("Start hosting first");
+    return host.direct(options);
+  });
   handle("stop", stop);
   handle("start", async (options) => {
     stop();
     if (archiving) throw Error("Finish the backup operation first");
-    if (!options.invite) host = await db.host(options);
+    const invitation = () => host.invite(host.addresses[0] || "127.0.0.1");
+    if (!options.invite)
+      await backups.hold(async () => {
+        const next = (host = await db.host(options));
+        next.onLinks(() => {
+          if (host === next && !win.isDestroyed())
+            win.webContents.send("event", {
+              type: "links",
+              invite: invitation(),
+            });
+        });
+      });
     let denied = false;
     const emit = (m) => {
-      if (m.type === "denied") denied = true;
+      if (["denied", "banned", "kicked"].includes(m.type)) denied = true;
       if (m.type === "closed" && denied) return;
       if (client === c && m.type === "media") return mediaRoutes.receive(m);
       if (client === c && !win.isDestroyed()) win.webContents.send("event", m);
@@ -255,7 +297,7 @@ app.whenReady().then(() => {
     return host
       ? {
           addresses: host.addresses,
-          invite: host.invite(host.addresses[0] || "127.0.0.1"),
+          invite: invitation(),
         }
       : null;
   });
@@ -267,4 +309,5 @@ app.whenReady().then(() => {
   win.loadFile("index.html");
 });
 app.on("before-quit", stop);
+app.on("will-quit", () => backups?.close());
 app.on("window-all-closed", () => app.quit());
