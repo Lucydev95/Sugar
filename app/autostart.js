@@ -87,7 +87,20 @@ function linux({ app, env, proc, files }) {
   }
   return { get, set };
 }
-function windows({ app, proc }) {
+const RUN = "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+// The command that Windows runs at sign-in.
+function readRun() {
+  try {
+    return require("node:child_process").execFileSync(
+      path.join(process.env.SystemRoot, "System32", "reg.exe"),
+      ["query", RUN, "/v", NAME],
+      { encoding: "utf8", windowsHide: true, timeout: 5000, stdio: "pipe" },
+    );
+  } catch {
+    return "";
+  }
+}
+function windows({ app, proc, readEntry }) {
   const [exe, ...args] = command(app, proc);
   // Unquoted, Electron would cut the path at its first space when searching.
   const target = '"' + exe + '"';
@@ -97,7 +110,12 @@ function windows({ app, proc }) {
     // Task Manager can switch an entry off without removing it.
     return {
       enabled: !!item?.enabled,
-      hidden: !!item?.args.includes(HIDDEN),
+      // Electron leaves options like this one out of the item's arguments.
+      hidden:
+        !!item &&
+        readEntry()
+          .trimEnd()
+          .endsWith(" " + HIDDEN),
     };
   }
   const set = ({ enabled, hidden }) =>
@@ -116,10 +134,11 @@ function autostart({
   env = process.env,
   proc = process,
   files = fs,
+  readEntry = readRun,
 }) {
   const system =
     platform === "win32"
-      ? windows({ app, proc })
+      ? windows({ app, proc, readEntry })
       : platform === "linux"
         ? linux({ app, env, proc, files })
         : null;

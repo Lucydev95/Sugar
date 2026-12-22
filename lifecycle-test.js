@@ -154,7 +154,8 @@ function unit() {
   assert.equal(parse(text + "Hidden=true\n").enabled, false);
 
   // Windows, with a stand-in for the registry.
-  let items = [];
+  let items = [],
+    entries = [];
   const calls = [];
   const app = {
     getAppPath: () => "C:\\dev\\app",
@@ -162,19 +163,25 @@ function unit() {
     setLoginItemSettings(o) {
       calls.push(o);
       items = o.openAtLogin
-        ? [{ name: o.name, args: o.args, scope: "user", enabled: o.enabled }]
+        ? [{ name: o.name, args: [], scope: "user", enabled: o.enabled }]
         : [];
+      entries = o.openAtLogin ? [o.path, ...o.args] : [];
     },
   };
   const exe = "C:\\Users\\A B\\Sugar\\-Sugar-.exe";
-  const win = autostart({ app, platform: "win32", proc: { execPath: exe } });
+  const win = autostart({
+    app,
+    platform: "win32",
+    proc: { execPath: exe },
+    readEntry: () => "    Sugar    REG_SZ    " + entries.join(" ") + "\r\n\r\n",
+  });
   assert.deepEqual(win.get(), { enabled: false, hidden: false });
   assert.deepEqual(win.set({ enabled: true, hidden: true }), {
     enabled: true,
     hidden: true,
   });
   assert(calls.every((c) => c.path === '"' + exe + '"'));
-  assert.deepEqual(items[0].args, ["--hidden"]);
+  assert.equal(entries.at(-1), "--hidden");
   items[0].enabled = false; // Switched off in Task Manager.
   assert.equal(win.get().enabled, false);
   win.set({ enabled: false });

@@ -32,7 +32,7 @@ const query = () => { try { return execFileSync("reg", ["query", "HKCU\\Software
     return "events " + seen;
   });
   await part("start at sign-in", async () => {
-    assert.equal(query(), ""); await p.evaluate(() => api.setStartup({ enabled: true, hidden: true })); const entry = query(); assert.match(entry, /-Sugar-\.exe.*--hidden/);
+    assert.equal(query(), ""); await p.evaluate(() => api.setStartup({ enabled: true, hidden: true })).catch((e) => console.log(e.message)); console.log(query(), JSON.stringify(await app.evaluate(({ app }) => app.getLoginItemSettings({ path: '"' + process.execPath + '"' })))); await p.evaluate(() => api.setStartup({ enabled: true, hidden: true })); const entry = query(); assert.match(entry, /-Sugar-\.exe.*--hidden/);
     const s = await p.evaluate(() => api.startup()); assert.equal(s.login.enabled, true); assert.equal(s.login.hidden, true);
     await p.evaluate(() => api.setStartup({ enabled: false, hidden: false })); assert.equal(query(), ""); return entry.split("\n").at(-1).trim();
   });
