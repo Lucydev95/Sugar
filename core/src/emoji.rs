@@ -207,7 +207,7 @@ impl Room {
         // Reactions keep their picture.
         let (old, new) = (format!(":{key}:"), format!(":{val}:"));
         for change in next["changes"].as_object_mut().into_iter().flatten() {
-            if let Some(all) = change.1["reactions"].as_object_mut() {
+            if let Some(all) = change.1.get_mut("reactions").and_then(V::as_object_mut) {
                 if let Some(who) = all.remove(&old) {
                     all.insert(new.clone(), who);
                 }

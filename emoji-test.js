@@ -258,7 +258,11 @@ async function main() {
     m.changes[post.from + "/" + post.id]?.reactions || {};
   meta = await change(ann, react(ann, ":cat:"));
   assert.deepEqual(reactions(meta), { ":cat:": { [ann.id]: true } });
+  const other = await say(owner, "general", "pinned without reactions");
+  await bob.take("post", (m) => m.id === other.id);
+  await change(mod, { type: "pin", id: other.id, from: other.from });
   meta = await change(ann, { type: "assetRename", key: "cat", value: "kitty" });
+  assert(!("reactions" in meta.changes[other.from + "/" + other.id]));
   assert(!meta.assets.cat && meta.assets.kitty.by === ann.id);
   assert.deepEqual(reactions(meta), { ":kitty:": { [ann.id]: true } });
   let admin = await mod.ask({

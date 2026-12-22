@@ -577,6 +577,43 @@ async function polls() {
   assert(!has(root, "extra", deleted.id));
   await h.stop();
 
+  // Hundreds of polls that end together, as after a computer slept, disconnect nobody.
+  const many = JSON.parse(fs.readFileSync(file)),
+    first = eve.id + "/" + randomUUID(),
+    poll = {
+      channel: "lobby",
+      options: 2,
+      many: false,
+      anonymous: false,
+      closed: false,
+      votes: {},
+    };
+  many.polls = { [first]: { ...poll, created: 1, ends: null } };
+  const soon = Date.now() + 3000;
+  for (let n = 2; n <= 300; n++)
+    many.polls[eve.id + "/" + randomUUID()] = {
+      ...poll,
+      created: n,
+      ends: soon,
+    };
+  fs.writeFileSync(file, JSON.stringify(many));
+  h = await start(root, { id });
+  const crowd = [await join(h, "Eve", eve.key), await join(h, "Bob", bob.key)];
+  for (const c of crowd) {
+    const m = await c.take("polls", (m) => !m.all);
+    assert.equal(Object.keys(m.polls).length, 299);
+    assert(Object.values(m.polls).every((p) => p.closed));
+    await c.fence();
+    assert(!c.all.some((m) => ["overflow", "closed"].includes(m.type)));
+  }
+  // A new poll replaces a finished one, not the older one that still runs.
+  const extra = make({ channel: "lobby" });
+  crowd[1].send(extra);
+  await state(crowd[0], () => true, bob.id + "/" + extra.id);
+  assert(has(root, "extra", first));
+  assert.equal(Object.keys(JSON.parse(fs.readFileSync(file)).polls).length, 300);
+  await h.stop();
+
   // A damaged file is set aside instead of locking everyone out.
   fs.writeFileSync(file, "{");
   h = await start(root, { id });

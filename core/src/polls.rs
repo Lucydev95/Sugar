@@ -73,7 +73,10 @@ impl Room {
         let mut next = self.extra.data.clone();
         if let Some(polls) = next["polls"].as_object_mut() {
             while polls.len() >= LIMIT {
-                let oldest = polls.iter().min_by_key(|(_, p)| p["created"].as_u64());
+                // Finished polls go first, so that nobody can push out one that is running.
+                let oldest = polls
+                    .iter()
+                    .min_by_key(|(_, p)| (!closed(p), p["created"].as_u64()));
                 let Some(oldest) = oldest.map(|(k, _)| k.clone()) else {
                     break;
                 };
@@ -186,10 +189,16 @@ impl Room {
         Some(state)
     }
     fn tell_poll(&self, key: &str) {
+        self.tell_polls(&[key.to_owned()]);
+    }
+    // One message for all of them. Hundreds can end at once, more than a member's queue holds.
+    fn tell_polls(&self, keys: &[String]) {
         for uid in self.members.keys() {
-            if let Some(state) = self.poll_state(key, uid) {
-                let mut polls = json!({});
-                polls[key] = state;
+            let polls: serde_json::Map<String, V> = keys
+                .iter()
+                .filter_map(|key| Some((key.clone(), self.poll_state(key, uid)?)))
+                .collect();
+            if !polls.is_empty() {
                 self.tell(
                     uid,
                     json!({"type":"polls","now":admin::now(),"polls":polls}),
@@ -230,8 +239,6 @@ impl Room {
         if self.save_extra(next.clone()).is_err() {
             self.extra.data = next;
         }
-        for key in &over {
-            self.tell_poll(key);
-        }
+        self.tell_polls(&over);
     }
 }
