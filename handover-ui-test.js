@@ -44,6 +44,14 @@ const say = async (p, text) => {
   await p.press("#message", "Enter");
 };
 const read = (p, text) => has(p, "#posts article", text);
+const local = (p) =>
+  p.evaluate(() => host.invite.replace(/\/\/[^:]+/, "//127.0.0.1"));
+async function join(p, invite) {
+  await p.click("#join");
+  await p.fill("#url", invite);
+  await p.click("#start");
+  await p.waitForSelector("#room");
+}
 async function shot(p, name) {
   if (!process.env.SHOT) return;
   await p.waitForTimeout(400);
@@ -55,15 +63,8 @@ async function shot(p, name) {
   await a.fill("#port", "47990");
   await a.click("#start");
   await a.waitForSelector("#room");
-  const invite = await a.evaluate(() =>
-    host.invite.replace(/\/\/[^:]+/, "//127.0.0.1"),
-  );
-  for (const p of [b, c]) {
-    await p.click("#join");
-    await p.fill("#url", invite);
-    await p.click("#start");
-    await p.waitForSelector("#room");
-  }
+  const invite = await local(a);
+  for (const p of [b, c]) await join(p, invite);
   await say(a, "from the start");
   await read(c, "from the start");
 
@@ -179,11 +180,17 @@ async function shot(p, name) {
   await has(b, "#heading", "Stop hosting?");
   await b.getByText("Stop server", { exact: true }).click();
   await b.waitForSelector("#home");
+  // Stopped on purpose, so Cas is told and does not go looking
+  await c.waitForSelector("#home");
+  await has(c, "#toast", "Ben stopped the server.");
   await has(b, "#saved", "You stand in for");
   await shot(b, "start-screen");
   await b.click("#saved [data-copy]");
   await b.click("#hostCopy");
+  // The status text of the last session is still in the hidden room.
+  await b.waitForSelector("#room");
   await has(b, "#status", "Hosting for Ann");
+  await join(c, await local(b));
   await has(c, "#status", "Hosted by Ben");
   a = await open(1);
   if (await a.isVisible("#modal")) {

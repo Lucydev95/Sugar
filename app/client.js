@@ -267,7 +267,17 @@ $("exit").onclick = () => {
       "Everyone will disconnect. You can reopen this server with its saved history.",
     ),
   );
-  button(c, "Stop server", leave, "log-out");
+  const stop = button(
+    c,
+    "Stop server",
+    async () => {
+      stop.disabled = true;
+      // Tells the others that nobody has to take over.
+      await api.closeServer().catch(() => {});
+      leave();
+    },
+    "log-out",
+  );
 };
 $("invite").onclick = () => {
   const c = modal("Invite friends"),

@@ -441,7 +441,6 @@ function handover({
     return back;
   }
   async function launch(id, owner) {
-    console.warn("TRACE launch", owner, stateOf(id).port, new Error().stack.split("\n")[2]);
     await undoing;
     const { port } = stateOf(id);
     let undo = null;
@@ -586,7 +585,6 @@ function handover({
   }
   // Called when the connection ended by itself. Where the page can look for the server.
   function lost(reason) {
-    console.warn("TRACE lost", reason, !!line, !!trail, state?.on, state?.closed);
     if (!line && trail) return { name: trail.name || "" };
     if (!line || !state?.on || state.closed) {
       const closed = state?.closed && line ? state.hostingName : null;
@@ -645,12 +643,7 @@ function handover({
     }
     return Promise.any(
       tries.map((t) => t.then((v) => v || Promise.reject(Error("Offline")))),
-    )
-      .catch(() => null)
-      .then((v) => {
-        console.warn("TRACE search", JSON.stringify(routes.map((r) => [r.id?.slice(0, 4), r.addresses, r.port, r.relay])), v?.slice(0, 40));
-        return v;
-      });
+    ).catch(() => null);
   }
   /* Looks for the server until someone hosts it, or this computer should.
      Returns options for "start", or null. */
@@ -766,7 +759,6 @@ function handover({
     return null;
   }
   function hosted(host, options = {}) {
-    console.warn("TRACE hosted", host.port, Object.keys(options));
     clearTimeout(hosting?.timer);
     const id = host.id;
     hosting = { id, host, acting: false, root: roomsRoot, ...options };
