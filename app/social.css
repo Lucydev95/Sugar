@@ -635,5 +635,7 @@ body:has(#room:not([hidden])) #windowControls { top: 18px }
 .focusGame #room main header { padding-right:112px }
 @media(max-width:1100px) {
   #room aside header span { font-size:0 }
-  #room aside header span::before {content:"";display:block;width:16px;height:16px;background:url(icons/users.svg) center/contain no-repeat}
+  #room aside header span::before {content:"";display:block;width:16px;height:16px;background:url(icons/users.svg) center/contain no-repeat;filter:invert(.85)}
 }
+#content button.primary { background:var(--aqua);color:#05273a }
+#content button.primary:hover { background:color-mix(in srgb,var(--aqua) 80%,white) }

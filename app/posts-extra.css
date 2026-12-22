@@ -365,6 +365,9 @@
 /* Events */
 #eventsNext {
   margin-left: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--muted);
   font-size: 11px;
   white-space: nowrap;
@@ -440,6 +443,9 @@ dialog.eventsDialog {
   padding: 7px 12px;
   font-size: 13px;
 }
+#content .eventAnswers button {
+  background: var(--deep);
+}
 #content .eventAnswers button[aria-pressed="true"] {
   background: var(--aqua);
   color: #05273a;
@@ -467,21 +473,17 @@ dialog.eventsDialog {
 #eventNew img {
   filter: none;
 }
+/* Stands with the stream invitations. */
 #eventAlert {
-  position: fixed;
-  right: 238px;
-  bottom: 100px;
-  z-index: 8;
   display: grid;
   gap: 4px;
-  width: 290px;
   padding: 16px;
   border: 1px solid var(--accent);
   border-radius: 16px;
   background: var(--panel);
-  box-shadow: 0 18px 50px #0008;
+  box-shadow: 0 12px 38px #0009;
   overflow-wrap: anywhere;
-  animation: rise 0.2s ease-out;
+  animation: rise 0.17s ease-out;
 }
 #eventAlert small {
   font-size: 10px;

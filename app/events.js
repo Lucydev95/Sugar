@@ -81,9 +81,9 @@ function readEvent(e) {
 const myAnswer = (e) => e.answers.find((a) => a.id === me)?.answer;
 const attending = (e) => ["going", "maybe"].includes(myAnswer(e));
 const upcoming = () => (planned || []).filter((e) => e.end > hostNow());
-function tellEvent(title, body, onClick = openEvents) {
+function tellEvent(title, body, onClick = openEvents, card = false) {
   if (typeof alertUser === "function")
-    alertUser({ kind: "event", title, body, onClick });
+    alertUser({ kind: "event", title, body, onClick, card });
   else notice(title + " · " + body);
 }
 function eventList(m) {
@@ -161,11 +161,15 @@ function scheduleReminders() {
     $("eventAlert") &&
     !upcoming().some((e) => e.id === $("eventAlert").event)
   )
-    $("eventAlert").remove();
+    closeEventAlert();
 }
 const inEventVoice = (e) => !!mic && $("zone").value === e.voice;
-function joinEvent(e) {
+function closeEventAlert() {
   $("eventAlert")?.remove();
+  placeInvites();
+}
+function joinEvent(e) {
+  closeEventAlert();
   if (!me || !meta.voice.includes(e.voice)) return openEvents();
   if ($("voice").disabled || inEventVoice(e)) return;
   if (!serverAdmin.canJoin(e.voice)) return serverAdmin.locked(e.voice);
@@ -174,12 +178,13 @@ function joinEvent(e) {
   else joinVoice();
 }
 function startEvent(e) {
-  $("eventAlert")?.remove();
+  closeEventAlert();
   const join = e.voice && !inEventVoice(e);
   tellEvent(
     e.title + " is starting",
     e.voice ? "Meet in " + e.voice : "Now",
     join ? () => joinEvent(e) : openEvents,
+    true,
   );
   const card = el("section");
   card.id = "eventAlert";
@@ -195,8 +200,9 @@ function startEvent(e) {
     const b = button(row, "Join voice", () => joinEvent(e), "volume-2");
     b.className = "primary";
   }
-  button(row, "Dismiss", () => card.remove());
-  $("room").append(card);
+  button(row, "Dismiss", closeEventAlert);
+  cardRoot.prepend(card);
+  placeInvites();
 }
 
 /* ---- Panel ---- */
@@ -217,6 +223,7 @@ function openEvents() {
   if (!me || !hostHas("events")) return;
   const root = modal("Events");
   $("modal").className = "eventsDialog";
+  dropCards("event");
   const list = el("div");
   list.id = "eventCards";
   root.append(list);
@@ -561,7 +568,7 @@ function resetPosts() {
   planned = null;
   postForm = null;
   clearTimeout(eventTimer);
-  $("eventAlert")?.remove();
+  closeEventAlert();
   $("eventsNext").textContent = "";
   $("record").hidden = !hostHas("voice-notes");
   $("more").hidden = !hostHas("polls") && !hostHas("events");

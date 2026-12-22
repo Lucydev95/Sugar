@@ -335,3 +335,25 @@ mark {
   width: auto;
   white-space: nowrap;
 }
+
+/* Posts and pins inside a dialog keep the look they have in the channel. */
+.pinned + .pinned {
+  margin-top: 20px;
+}
+#content .reactions .reaction,
+#content .quote {
+  width: auto;
+  background: none;
+}
+#content .quote {
+  margin: 7px 0;
+  padding: 5px 8px;
+  color: var(--aqua);
+}
+#content .reactions .reaction {
+  margin: 0;
+  padding: 5px 8px;
+}
+#content .reactions .reaction:disabled {
+  opacity: 0.8;
+}

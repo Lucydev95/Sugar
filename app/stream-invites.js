@@ -163,15 +163,17 @@ const cardRoot = el("div");
 cardRoot.id = "inviteCards";
 cardRoot.popover = "manual";
 cardRoot.setAttribute("role", "region");
-cardRoot.setAttribute("aria-label", "Invitations");
+cardRoot.setAttribute("aria-label", "Invitations and events");
 document.body.append(cardRoot);
 // Everything outside an open dialog is out of reach, so the cards move into it.
+// The card of a starting event stands in the same stack.
 function placeInvites() {
   const home = $("modal").open ? $("modal") : document.body,
-    open = cardRoot.matches(":popover-open");
+    open = cardRoot.matches(":popover-open"),
+    any = cardRoot.childElementCount > 0;
   if (cardRoot.parentElement !== home) home.append(cardRoot);
-  else if (open === !!inviteCards.size) return;
-  if (!inviteCards.size) return open && cardRoot.hidePopover();
+  else if (open === any) return;
+  if (!any) return open && cardRoot.hidePopover();
   if (!cardRoot.matches(":popover-open")) cardRoot.showPopover();
 }
 new MutationObserver(placeInvites).observe($("modal"), {
@@ -248,6 +250,7 @@ function showCard(peer, m, wanted) {
       kind: "invite",
       title,
       body,
+      card: true,
       onClick: () => main.isConnected && main.focus(),
     });
   else notice(title);
@@ -296,9 +299,17 @@ function watchInvite(peer, stream) {
 }
 function shareFor(id, asked) {
   if (display) return inviteToWatch(id, asked);
-  openPicker();
-  // The picker lists them as invited, so this can be changed there.
-  chosenInvites?.add(id, asked);
+  pickSourceFor(id, asked);
+}
+// The picker lists them as invited, so this can be changed there.
+function pickSourceFor(id, asked) {
+  const add = () => chosenInvites?.add(id, asked);
+  if (presenceDirect()) {
+    openPicker();
+    add();
+  }
+  // Asks to be visible first.
+  else openPicker().then((ok) => ok !== false && add());
 }
 function checkInvites() {
   refreshCards();
@@ -476,16 +487,16 @@ function streamInviteActions(root, id) {
     );
     ask.disabled = waitingInvite(id, "ask");
     if (ask.disabled) ask.title = "Asked a moment ago";
+    if (!presenceDirect()) {
+      ask.disabled = true;
+      ask.title = "Unavailable while you are invisible";
+    }
   }
   const invite = button(
     root,
     "Invite to watch",
     () => {
-      if (!display) {
-        openPicker();
-        chosenInvites?.add(id);
-        return;
-      }
+      if (!display) return pickSourceFor(id);
       inviteToWatch(id);
       $("modal").close();
       notice("Invited " + name + " to your stream.");

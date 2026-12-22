@@ -348,10 +348,16 @@ async function shot(p, name) {
     return d.getTime();
   });
   await shot(b, "event-form");
+  await a.evaluate(() => {
+    window.alerts = [];
+    const show = alertUser;
+    window.alertUser = (o) => (alerts.push(o), show(o));
+  });
   await b.click("#eventSave");
   await b.waitForSelector(".eventCard");
+  // Shown as a card or a desktop notification, depending on the window's focus.
   await a.waitForFunction(() =>
-    $("toast").textContent.startsWith("New event: Raid"),
+    alerts.some((x) => x.kind === "event" && /^New event: Raid/.test(x.title)),
   );
   assert.match(await a.innerText("#eventsNext"), /20:00|8:00/);
   await a.click("#events");
@@ -403,6 +409,12 @@ async function shot(p, name) {
   assert.deepEqual(
     await a.evaluate(() => alerts.map((x) => x.kind + ": " + x.title)),
     ["event: Quick match starts in 1 minute", "event: Quick match is starting"],
+  );
+  // It has a card of its own, so the alert must not add a second one.
+  assert.equal(await a.evaluate(() => alerts.at(-1).card), true);
+  assert.equal(
+    await a.locator("#inviteCards:popover-open #eventAlert").count(),
+    1,
   );
   await a.click("#eventAlert .primary");
   await a.waitForFunction(() => !!mic && $("zone").value === "Lounge");
