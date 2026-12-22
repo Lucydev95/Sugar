@@ -127,7 +127,7 @@ addEventListener("load", () => {
 $("create").onclick = () => mode(false);
 $("join").onclick = () => mode(true);
 async function saved() {
-  const { servers, unreadable } = await api.list();
+  const { servers, unreadable, copies } = await api.list();
   if (unreadable)
     notice(
       "Some saved rooms could not be read. Their files were left in place.",
@@ -141,6 +141,7 @@ async function saved() {
       () => (r.encrypted ? unlockRoom(r) : start({ id: r.id })),
       "server",
     );
+  handover.copies(copies);
 }
 $("setup").onsubmit = (e) => {
   e.preventDefault();
@@ -174,13 +175,20 @@ async function start(opts, retry = false) {
   $("start").disabled = true;
   $("start").textContent = "Connecting…";
   try {
-    host = await api.start({ ...opts, name, presence: presenceBook() });
+    const opened = await api.start({ ...opts, name, presence: presenceBook() });
+    host = opened?.member ? null : opened;
+    // A stand-in hosts this server right now, so this became a normal visit.
+    if (opened?.member) {
+      mode(true);
+      lastInvite = opened.invite;
+    }
     $("joinPassword").value = "";
     creation = {};
     $("template").value = "";
     $("secureHint").textContent = "";
     $("invite").hidden = !host;
   } catch (e) {
+    if (opts.follow && handover.failed()) return;
     if (retry && reconnect()) return;
     notice(e.message.split("Error: ").pop());
     leave();
@@ -251,6 +259,7 @@ function leave(keep) {
 }
 $("exit").onclick = () => {
   if (!host) return leave();
+  if (handover.exit()) return;
   const c = modal("Stop hosting?");
   c.append(
     el(
@@ -258,7 +267,17 @@ $("exit").onclick = () => {
       "Everyone will disconnect. You can reopen this server with its saved history.",
     ),
   );
-  button(c, "Stop server", leave, "log-out");
+  const stop = button(
+    c,
+    "Stop server",
+    async () => {
+      stop.disabled = true;
+      // Tells the others that nobody has to take over.
+      await api.closeServer().catch(() => {});
+      leave();
+    },
+    "log-out",
+  );
 };
 $("invite").onclick = () => {
   const c = modal("Invite friends"),
@@ -319,7 +338,11 @@ $("invite").onclick = () => {
   copyLink.className = "primary";
   const hint = el(
     "small",
-    "Uses Iroh relays for encrypted connections. Internet links also stop working when you stop hosting. People who already joined stay members when a link ends.",
+    "Uses Iroh relays for encrypted connections. " +
+      (handover.active()
+        ? "Internet links keep working when a stand-in takes over."
+        : "Internet links also stop working when you stop hosting.") +
+      " People who already joined stay members when a link ends.",
   );
   c.append(hint, el("h4", "Direct connection · optional"));
   options.id = "addresses";
@@ -631,7 +654,7 @@ api.listen((m) => {
     return;
   }
   if (m.type === "closed") {
-    if (recovery.closed(m)) return;
+    if (recovery.closed(m) || handover.closed(m)) return;
     const url = lastInvite;
     if (!reconnect()) {
       keepInvite(url);

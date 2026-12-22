@@ -1,3 +1,11 @@
+# Host handover checks (next release)
+
+- `handover-test.js` runs up to five computers with their own profiles against the real room server, over a stand-in for the relay network that can be cut. It covers who may ask for a copy, leaving, two crashes in a row, a split network with members on both sides, a stand-in that lost its own network, returning owners, old invites, bans, merged messages, failed takeovers and encrypted servers. `ONLY=rights,leaving,crash,split,alone,failing` picks parts. `RELAY=1` uses `sugar-link` and the public relays for `leaving` and `crash`.
+- `handover-ui-test.js` drives three desktop clients through asking, leaving, taking back, a killed host, the start screen and quitting, with calls and unsent text. Set SHOT to a folder to save pictures.
+- Not tested: separate home networks, a PC that goes to sleep, and very large servers.
+
+---
+
 # Sugar 1.0.0 release checks
 
 - Three separate reviews of the combined version found 21 bugs, all fixed before the release. `final-test.js` floods the room server with status changes and polls, sends oversized pictures, padded events and broken text. `final-ui-test.js` crashes the window six times and checks the room, relay and unsent text each time, then alerts, votes, renamed channels and edits.
