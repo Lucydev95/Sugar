@@ -63,6 +63,7 @@ class Peer {
     pc.ondatachannel = ({ channel: c }) => {
       if (c.label === "rally") this.bind(c);
       else if (c.label === "sugar-file") incomingFile(this, c);
+      else if (c.label === "sugar-clip") serveClip(this, c);
       else c.close();
     };
     if (me < user.id) {
@@ -139,6 +140,7 @@ class Peer {
       privateChat.opened(this);
       roster();
       this.state();
+      announceClips(this);
     };
     dc.onclose = () => {
       this.secure = false;
@@ -147,6 +149,7 @@ class Peer {
       endNative(this);
       this.camLive = false;
       this.requested = this.sharing = this.watching = false;
+      clearPreview(this);
       if (this.pc.signalingState !== "closed") this.update();
       roster();
     };
@@ -155,6 +158,7 @@ class Peer {
       try {
         const m = JSON.parse(data);
         if (privateChat.handle(this, m) || socialPacket(this, m)) return;
+        if (clipPacket(this, m)) return;
         handleVideo(this, m);
         if (m.type === "webcam") {
           this.camLive = m.active === true;
@@ -165,6 +169,7 @@ class Peer {
           if (!this.requested) {
             endNative(this);
             syncEncoder();
+            previewSoon();
           }
           this.report = null;
           this.update();
@@ -194,11 +199,14 @@ class Peer {
           if (this.remoteStream !== m.stream || !m.active) {
             startWatch(this, false);
             this.watching = false;
+            clearPreview(this);
           }
+          this.streamAudio = typeof m.audio === "boolean" ? m.audio : null;
           this.remoteStream = m.stream;
           this.sharing = m.active === true;
           this.update();
         }
+        if (m.type === "preview") receivePreview(this, m);
         if (
           m.type === "chat" &&
           typeof m.text === "string" &&
@@ -228,7 +236,13 @@ class Peer {
   }
   state() {
     this.control({ type: "webcam", active: !!camera });
-    this.control({ type: "screen", active: !!display, stream: display?.id });
+    this.control({
+      type: "screen",
+      active: !!display,
+      stream: display?.id,
+      audio: !!display?.getAudioTracks().length,
+    });
+    if (this.previewStream !== display?.id) previewSoon();
   }
   scheduleRoute() {
     clearTimeout(this.routeTimer);
@@ -331,6 +345,7 @@ class Peer {
     endNative(this);
     this.camLive = false;
     cameraTile(this);
+    clearPreview(this);
     this.remove?.();
     this.disconnectVoice();
     this.game.srcObject = null;
@@ -388,6 +403,7 @@ function updateMedia() {
   }
   $("share").classList.toggle("active", !!display);
   $("voice").classList.toggle("active", !!mic);
+  goLiveState();
 }
 function hangup() {
   clearInterval(gateTimer);
@@ -466,6 +482,7 @@ function stopShare() {
   finishRecording(false);
   resetEncoder();
   clearInterval(reportTimer);
+  stopPreviews();
   for (const p of peers.values()) {
     p.requested = false;
     endNative(p);

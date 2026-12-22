@@ -27,7 +27,7 @@ async function open(i) {
   const a = await open(1),
     b = await open(2);
   await a.screenshot({ path: "sugar-home.png" });
-  await a.fill("#port", "47883");
+  await a.fill("#port", process.env.PORT || "47883");
   await a.fill("#title", "Moon Club");
   await a.click("#start");
   await a.waitForSelector("#room");
@@ -176,9 +176,19 @@ x.XSync(display,False)`,
     await b.click("#allowRecording");
     await a.waitForSelector("#" + button);
     await a.waitForTimeout(mode === "Replay" ? 16200 : 2400);
-    if (mode === "Replay")
-      assert.equal(await a.evaluate(() => request.buffers.length), 2);
+    if (mode === "Replay") {
+      const { recorders, seconds } = await a.evaluate(() => ({
+        recorders: request.buffers.length,
+        seconds: request.buffers[0].ring.seconds,
+      }));
+      assert.equal(recorders, 1);
+      assert(seconds > 12 && seconds < 19, "Buffered " + seconds);
+    }
     await a.click("#" + button);
+    if (mode === "Replay") {
+      await a.click("#clipDisk");
+      assert(await a.evaluate(() => request.live));
+    }
     await a.waitForFunction(
       (mode) => $("toast").textContent.includes("Sugar-" + mode + "-"),
       mode,
@@ -197,6 +207,15 @@ x.XSync(display,False)`,
       ])
       .toString();
     assert(codec.includes("vp8"));
+    if (mode === "Replay") {
+      const seconds = Number(
+        require("node:child_process").execFileSync("ffprobe", [
+          ..."-v error -show_entries format=duration -of csv=p=0".split(" "),
+          file,
+        ]),
+      );
+      assert(seconds > 12 && seconds < 20, "Saved " + seconds);
+    }
     console.log(mode, "file verified", file);
   }
   const guest = await open(3);

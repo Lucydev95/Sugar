@@ -6,6 +6,8 @@ const defaults = {
   glass: 29,
   motion: true,
   gamingMode: false,
+  controller: true,
+  controllerSwap: false,
   input: "",
   output: "",
   gain: 100,
@@ -30,10 +32,17 @@ const defaults = {
   encoder: "auto",
   codec: "auto",
   stats: true,
+  goLiveAudio: true,
   adaptive: true,
+  sharePreviews: true,
+  clipSeconds: 60,
+  clipKey: false,
   autoCheck: true,
   autoDownload: true,
   autoInstall: true,
+  performanceMode: false,
+  hdrMode: "auto",
+  hdrStrength: 50,
 };
 let prefs = { ...defaults };
 try {
@@ -291,6 +300,7 @@ function quality(root, model) {
     ],
     model,
   );
+  performanceFields(root, model);
 }
 let cleanup = () => {};
 function tidy() {
@@ -407,7 +417,9 @@ function settings() {
   );
   quality(sharing, d);
   toggle(sharing, "adaptive", "Adaptive bitrate for direct WebCodecs video", d);
+  toggle(sharing, "goLiveAudio", "Include game sound when you Go Live", d);
   toggle(sharing, "stats", "Show playback stats on videos", d);
+  toggle(sharing, "sharePreviews", "Show others a preview of my stream", d);
   sharing.append(
     el(
       "small",
@@ -611,6 +623,7 @@ function settings() {
       if (next) connectInput(next);
       applyVoice();
       remember();
+      previewSoon();
       $("streams").classList.toggle("noStats", !prefs.stats);
       $("modal").close();
       notice("Settings saved");

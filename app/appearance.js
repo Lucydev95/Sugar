@@ -71,6 +71,9 @@ function appearanceFields(c, d) {
     "Gaming mode · hide member sidebar and minimize effects",
     d,
   );
+  const pad = group(c, "pair switches");
+  toggle(pad, "controller", "Navigate with a controller", d);
+  toggle(pad, "controllerSwap", "Swap A and B · Nintendo layout", d);
   c.addEventListener("change", () => applyLook(d));
   c.append(
     el(
@@ -80,7 +83,13 @@ function appearanceFields(c, d) {
   );
 }
 const talkingUntil = new Map();
+let talkingTick = 0;
 setInterval(() => {
+  if (
+    ++talkingTick % 2 &&
+    document.documentElement.classList.contains("saving")
+  )
+    return;
   if (!me || !mic) {
     talkingUntil.clear();
     document

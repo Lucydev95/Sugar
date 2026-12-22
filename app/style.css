@@ -981,4 +981,3 @@ figure .pip{left:10px;right:auto;font-size:12px;padding:6px 10px}
 main header{gap:6px;min-width:0}
 #search{min-width:70px;max-width:28%}
 #gaming.active{color:var(--aqua)}
-#streams:has(figure:nth-child(2)) figure{min-width:48%}

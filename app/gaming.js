@@ -5,12 +5,7 @@ let camera = null,
   appAudio,
   localLevel = 0;
 function gameTitle(s) {
-  return (
-    s.id.startsWith("window:") &&
-    /\b(orbit run|counter[- ]strike|cs2|valorant|warframe|apex legends|minecraft|fortnite|overwatch|league of legends|rocket league|roblox|dota 2|baldur.s gate|elden ring|cyberpunk 2077|grand theft auto|gta v|pubg|helldivers|call of duty|world of warcraft|battlefield|rust|terraria|path of exile|rainbow six|red dead redemption|the finals)\b/i.test(
-      s.name,
-    )
-  );
+  return s.id.startsWith("window:") && !!gameName(s.name);
 }
 function setupGate() {
   clearInterval(gateTimer);
@@ -133,6 +128,7 @@ function cameraTile(p) {
   v.onclick = () => fig.requestFullscreen().catch(() => {});
   fig.append(v, el("figcaption", p.user.name + " · Camera"));
   addPip(fig, v);
+  tileControls(fig);
   $("streams").append(fig);
   $("streams").hidden = false;
 }
@@ -308,6 +304,7 @@ $("gaming").onclick = () => {
     button(c, "Start camera", () => cameraOn(sel.value)).id = "camera";
   }
   recordingMenu(c);
+  clipMenu(c);
 };
 function cameraOffAndClose() {
   cameraOff();
