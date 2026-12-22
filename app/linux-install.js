@@ -4,7 +4,14 @@ const path = require("node:path");
 
 // Only the distro package manager runs with elevated privileges. Keep the
 // existing client alive through authorization, installation and verification.
-async function installLinux(file, item, app, run = runManager, files = fs) {
+async function installLinux(
+  file,
+  item,
+  app,
+  run = runManager,
+  files = fs,
+  reopen = reopenAfterExit,
+) {
   const rpm = item.name.endsWith(".rpm");
   const manager = rpm ? "/usr/bin/dnf" : "/usr/bin/apt-get";
   if (!files.existsSync("/usr/bin/pkexec") || !files.existsSync(manager))
@@ -24,12 +31,31 @@ async function installLinux(file, item, app, run = runManager, files = fs) {
     files.accessSync(executable, fs.constants.X_OK);
     // Explicitly use the new installed executable, never the old process
     // image or a stale invitation passed to the previous instance.
-    app.relaunch({ execPath: executable, args: [] });
+    await reopen(executable);
     app.quit();
     return "restarting";
   } catch {
     return "restartFailed";
   }
+}
+// app.relaunch() starts the new process with no_new_privs set. That disables
+// the setuid Chromium sandbox, so Sugar crashes where user namespaces are
+// restricted, and it blocks pkexec for the next update. Use a plain child.
+function reopenAfterExit(executable) {
+  const script =
+    'n=0; while kill -0 "$1" 2>/dev/null && [ $n -lt 150 ]; do sleep 0.2; n=$((n+1)); done; exec "$2"';
+  return new Promise((resolve, reject) => {
+    const child = require("node:child_process").spawn(
+      "/bin/sh",
+      ["-c", script, "sugar-reopen", String(process.pid), executable],
+      { detached: true, stdio: "ignore" },
+    );
+    child.once("error", reject);
+    child.once("spawn", () => {
+      child.unref();
+      resolve();
+    });
+  });
 }
 function runManager(manager, file) {
   return new Promise((resolve) => {
@@ -42,4 +68,4 @@ function runManager(manager, file) {
     child.once("close", resolve);
   });
 }
-module.exports = { installLinux };
+module.exports = { installLinux, reopenAfterExit };

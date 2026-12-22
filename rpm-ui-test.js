@@ -39,13 +39,19 @@ const { _electron } = require("playwright"),
       fs.accessSync = (f, ...a) =>
         f === "/opt/sugar-chat/electron" ? undefined : access(f, ...a);
       cp.spawn = (cmd, args, ...opts) => {
+        if (cmd === "/bin/sh" && args[2] === "sugar-reopen") {
+          global.restarted = args.slice(3);
+          const helper = new (process.getBuiltinModule("events").EventEmitter)();
+          helper.unref = () => {};
+          setTimeout(() => helper.emit("spawn"), 0);
+          return helper;
+        }
         if (cmd !== "/usr/bin/pkexec") return spawn(cmd, args, ...opts);
         global.commands.push([cmd, ...args]);
         const e = new (process.getBuiltinModule("events").EventEmitter)();
         setTimeout(() => e.emit("close", global.status), 100);
         return e;
       };
-      app.relaunch = (opts) => (global.restarted = opts);
       global.realQuit = app.quit.bind(app);
       app.quit = () => {
         global.didQuit = true;
@@ -141,10 +147,10 @@ const { _electron } = require("playwright"),
       ]);
       assert(cmd[5].endsWith("/updates/" + pkg));
     }
-    assert.deepEqual(out.restart, {
-      execPath: "/opt/sugar-chat/electron",
-      args: [],
-    });
+    assert.deepEqual(out.restart, [
+      String(app.process().pid),
+      "/opt/sugar-chat/electron",
+    ]);
     assert(out.quit);
     console.log(
       format,
