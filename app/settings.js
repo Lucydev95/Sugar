@@ -592,6 +592,7 @@ function settings() {
     describeDevices();
     info.textContent = "Defaults restored. Save to apply.";
   }).id = "reset";
+  button(actions, "Rules and privacy", showRules, "flag").id = "rules";
   const save = button(actions, "Save settings", saveAll, "check");
   save.id = "save";
   save.className = "primary";

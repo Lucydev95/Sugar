@@ -13,6 +13,7 @@ let host, client, win, source, gaming, desktop, backups;
 const { internet, deepLink } = require("./internet");
 const mediaRoutes = require("./media-route").routes((m) => client?.send(m));
 const storage = require("./storage");
+const store = require("./store");
 const relayLink = internet();
 const lifecycle = require("./lifecycle").create(require("electron"));
 let handover, leaving;
@@ -38,7 +39,8 @@ if (app.requestSingleInstanceLock) {
       if (argv.includes("--restore-window")) restoreRequested = true;
       pending = deepLink(argv) || pending;
       // Signing in must not open a window that is already in the tray.
-      if (argv.includes("--hidden") && !pending) return;
+      const quiet = ["--hidden", store.SIGNED_IN].some((x) => argv.includes(x));
+      if (quiet && !pending) return;
       presentInvite();
     });
 }
@@ -66,6 +68,7 @@ function stop(keep) {
 // Reuse existing profiles on upgrade. Respect explicitly selected test profiles.
 const previous = path.join(app.getPath("appData"), "Rally");
 if (
+  !store.active() &&
   !app.commandLine.hasSwitch("user-data-dir") &&
   require("node:fs").existsSync(path.join(previous, "rooms"))
 )
@@ -98,6 +101,7 @@ const started = app.whenReady().then(() => {
       backgroundThrottling: false,
       contextIsolation: true,
       sandbox: true,
+      additionalArguments: store.active() ? ["--sugar-store"] : [],
     },
   });
   require("./encoder").install(ipcMain, win, app);
@@ -137,6 +141,7 @@ const started = app.whenReady().then(() => {
     });
   });
   require("./platform").install(handle, app, win);
+  require("./pages").install(handle, require("electron").shell);
   require("./notify-main").install(handle, win, require("electron"), desktop);
   gaming = require("./gaming-main").install(handle, win, require("electron"));
   require("./presence-main").install(handle, win, require("electron"));
