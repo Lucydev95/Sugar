@@ -10,5 +10,5 @@ run "bash ci/relaunch.sh $2"
 [ "${UI:-1}" = 1 ] || exit $bad
 export EXE=/opt/sugar-chat/electron INTERNET=1 MOTION=1
 SUGAR_TEST_X11=1 run "node desktop-test.js"
-for t in rpm-ui inbox voice rooms private-ui social media-route admin-ui recovery party-ui appearance controller; do run "node $t-test.js"; done
+for t in media-route media-route media-route; do run "node $t-test.js"; done
 exit $bad

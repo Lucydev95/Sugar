@@ -5,6 +5,7 @@ const apps = [],
   tones = [];
 const port = process.env.PORT || "47901";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const windows = process.platform === "win32";
 let audio = true;
 try {
   execFileSync("pactl", ["info"], { stdio: "ignore", timeout: 3000 });
@@ -52,7 +53,7 @@ async function openGame(title) {
     [process.cwd() + "/game-fixture.html", title],
   );
   // No process number: the sound has to match by name.
-  execFileSync("xprop", ["-id", id, "-remove", "_NET_WM_PID"]);
+  if (!windows) execFileSync("xprop", ["-id", id, "-remove", "_NET_WM_PID"]);
   return id;
 }
 const closeGame = (id) =>
@@ -185,7 +186,8 @@ function tone(name, hz) {
     });
     console.log("Game tone and other app, dB:", own, other);
     assert(own > -50 && other < own - 30);
-  } else {
+  } else if (!windows) {
+    // Windows captures a game's sound without PulseAudio, if it has a device.
     assert.equal(await a.evaluate(() => display.getAudioTracks().length), 0);
     assert.match(await a.innerText("#toast"), /video only/);
   }

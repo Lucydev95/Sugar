@@ -2,6 +2,8 @@
 const { spawnSync } = require("node:child_process");
 const groups = {
   logic: "admin backup party robustness privacy core server transfer social-history record hardware codec consent cleanup effects devices cutoff golive-logic matrix platform updater invite",
+  retry1: "server devices golive",
+  retry2: "clips clips-ui media-route",
   ui1: "admin-ui recovery rooms social inbox appearance",
   ui2: "party-ui music listen voice private-ui controller protocol",
   ui3: "clips clips-ui previews performance golive options desktop",

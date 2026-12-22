@@ -25,7 +25,9 @@ async function test() {
     assert(out.toString().includes("ready"));
     const invite = path.join(root, "direct.invite"),
       link = fs.readFileSync(invite, "utf8").trim();
-    assert.equal(fs.statSync(invite).mode & 0o077, 0);
+    // Windows has no such file modes.
+    if (process.platform !== "win32")
+      assert.equal(fs.statSync(invite).mode & 0o077, 0);
     await new Promise((ok, no) => {
       const s = connect(
         link,
