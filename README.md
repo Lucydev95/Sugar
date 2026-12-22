@@ -2,7 +2,7 @@
 
 A self-hosted desktop chat app for small groups. The server is written in Rust using Tokio and rustls. The desktop interface runs in Electron 45.8.2 with JavaScript and Chromium WebRTC. No subscription, account, central room directory or paid feature gates.
 
-[Download Sugar 1.0.0](https://github.com/Lucydev95/Sugar/releases/tag/v1.0.0) · [Test results](TESTS.md)
+[Download Sugar 1.0.0](https://github.com/Lucydev95/Sugar/releases/tag/v1.0.0) · [What changed](CHANGELOG.md) · [Test results](TESTS.md)
 
 ## Sugar Party Mode
 
