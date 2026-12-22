@@ -8,7 +8,7 @@ Summary: Self-hosted chat, voice and screen sharing
 License: MIT AND BSD-3-Clause AND Apache-2.0
 ExclusiveArch: x86_64
 AutoReqProv: no
-Requires: gtk3, nss, alsa-lib, mesa-libgbm, libxkbcommon, libX11, libXcomposite, libXrandr, libXdamage, libXfixes, cups-libs, systemd-libs
+Requires: gtk3, gdk-pixbuf2, nss, alsa-lib, mesa-libgbm, libxkbcommon, libX11, libXcomposite, libXrandr, libXdamage, libXfixes, cups-libs, systemd-libs
 Recommends: google-noto-color-emoji-fonts, pulseaudio-utils
 %description
 -Sugar- is a desktop client and Rust server for small groups.
