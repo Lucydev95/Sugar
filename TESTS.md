@@ -1,3 +1,10 @@
+# UI overhaul checks (unreleased)
+
+- `theme-test.js` covers the theme editor, sharing, damaged settings, measured text contrast, OLED black, glass, wallpaper and accessibility options. `layout-test.js` drags, moves and hides panels with real mouse input and checks channel transitions and voice rings. `notify-sounds-test.js` records what the speakers play for each event and tries unusable sound files. `ui-together-test.js` checks that these parts and the separate windows work with each other.
+- Not tested: Windows, Wayland, several real monitors and real speakers.
+
+---
+
 # Separate windows checks (unreleased)
 
 - `popout-test.js` runs two desktop clients under X11. It pops out a shared screen and the chat, and checks moving video, playback reports, volume, full screen, always on top, themes, two streams at once, messages both ways, replies, reactions, edits, GIFs, deletes, roles, unread marks and drafts. It also covers the tray, a stream ending, leaving, a lost connection, reload, quitting, remembered positions and refused windows.

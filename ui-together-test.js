@@ -16,7 +16,8 @@ const { _electron } = require("playwright"),
   const errors = [];
   try {
     const p = await app.firstWindow();
-    p.on("pageerror", (e) => errors.push(e.message));
+    p.on("pageerror", (e) => (console.log(e.message), errors.push(e.message)));
+    await p.waitForLoadState();
     await p.fill("#nickname", "Mira");
     await p.fill("#title", "Campfire");
     await p.fill("#port", "47935");
@@ -69,7 +70,7 @@ const { _electron } = require("playwright"),
           getComputedStyle(document.querySelector("#room main"))
             .backgroundColor,
       ),
-      "rgb(0, 0, 0)",
+      "color(srgb 0 0 0)",
     );
     await chat.screenshot({ path: "together-oled.png" });
 
@@ -94,6 +95,9 @@ const { _electron } = require("playwright"),
     console.log(
       "Theme, wallpaper, layout reset, chat window, reading state and motion setting work together",
     );
+  } catch (e) {
+    console.log(await app.windows()[0].evaluate(() => $("toast").textContent + $("start").textContent).catch(String));
+    throw e;
   } finally {
     await app.close();
   }

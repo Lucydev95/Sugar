@@ -132,8 +132,10 @@ const fs = require("node:fs"),
   await b.locator('article [title="React"]').first().click();
   await click(b, "🔥");
   await a.waitForSelector(".reaction");
-  await b.evaluate(() => {
+  // A shrinking chat follows the newest message, so scroll up after that.
+  await b.evaluate(async () => {
     $("feed").style.maxHeight = "140px";
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
     $("feed").scrollTop = 0;
   });
   await a.locator('article [title="Pin"]').first().click();

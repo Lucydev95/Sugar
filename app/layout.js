@@ -461,21 +461,28 @@ const roomLayout = (() => {
 
   /* Keep the newest message in view while the chat changes size. */
   let following = true,
-    seen = "";
+    seen = "",
+    last = 0;
+  const atEnd = () =>
+    feed.scrollHeight - feed.scrollTop - feed.clientHeight < 45;
   const feedSize = () => feed.clientWidth + "x" + feed.clientHeight;
   feed.addEventListener(
     "scroll",
     () => {
       // Right after a size change this would misread where the reader was.
-      if (feedSize() === seen)
-        following = feed.scrollHeight - feed.scrollTop - feed.clientHeight < 45;
+      if (feedSize() !== seen) return;
+      following = atEnd();
+      last = feed.scrollTop;
     },
     { passive: true },
   );
   new ResizeObserver(() => {
     if (!feed.clientHeight) return;
     seen = feedSize();
+    // Someone who scrolled up at the same moment stays where they went.
+    if (feed.scrollTop < last && !atEnd()) following = false;
     if (following) bottom();
+    last = feed.scrollTop;
   }).observe(feed);
 
   addEventListener("resize", arrange);

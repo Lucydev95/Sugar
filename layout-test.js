@@ -622,6 +622,7 @@ try {
       0,
     );
   await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.waitForFunction(() => calm());
   await p.evaluate(() => select(channel === "general" ? "gaming" : "general"));
   assert.equal(await moves(), 0);
   await p.emulateMedia({ reducedMotion: null });

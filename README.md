@@ -19,6 +19,14 @@ A party closes when the last member leaves. If the last member loses their conne
 
 The host keeps party chat, votes, sounds and the highlight list in memory only. Clips go directly between members. They are never written to its disk.
 
+## A new look · next release
+
+- **Panels:** drag the line beside a panel to resize it, or the dots at its top to move it to the other side. Buttons above the chat hide and show panels, and streams can sit above or beside the chat.
+- **Windows of their own:** open the chat or any stream in a separate window, for example on a second screen. Closing it brings it back.
+- **Themes and OLED black:** make, save and share themes under **Settings → Appearance**. See [Appearance](#appearance-in-061).
+- **Notification sounds:** pick a sound for messages, mentions, direct messages and voice under **Settings → Notifications**, or add your own file of up to 5 seconds.
+- **Accessibility:** reduced motion, high contrast, larger text, less transparency, clear focus outlines and state marks that do not rely on color.
+
 ## Go Live and streaming · next release
 
 - **Go Live** appears in the sidebar. When Sugar recognizes an open game it names it, and one click starts the stream with your saved quality. With no game found, or on Wayland, it opens the source picker. The game's own sound is included where Sugar can match it, never other apps. Turn that off under **Settings → Screen sharing**.
