@@ -73,6 +73,8 @@ function gamingFor(platform) {
               ? { install: () => ({ show() {} }) }
               : x === "./backups"
                 ? { backups: () => ({ start() {} }) }
+                : x === "./handover-main"
+                  ? { handover: () => ({}) }
                 : x === "electron"
                   ? electron
                   : x === "./internet"
@@ -91,8 +93,8 @@ function gamingFor(platform) {
                             ? require("./app/encoder")
                             : x === "./media-route"
                               ? require("./app/media-route")
-                              : x === "./storage"
-                                ? require("./app/storage")
+                              : ["./storage", "./store", "./pages", "./support"].includes(x)
+                                ? require("./app/" + x)
                                 : ["./probe", "./report"].includes(x)
                                   ? { install() {} }
                                   : require(x),
