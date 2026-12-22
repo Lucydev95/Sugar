@@ -9,11 +9,12 @@ const sharingRules = [
   "No malware, scams or spam.",
   "Only share what you have the right to share.",
 ];
+const childReason = "Content that harms children";
 const reportReasons = [
   "Harassment or bullying",
   "Hate or threats",
   "Sexual content",
-  "Content that harms children",
+  childReason,
   "Violence or self-harm",
   "Spam, scam or malware",
   "Private information",
@@ -35,10 +36,15 @@ function showRules() {
       "p",
       "The owner and moderators of a server can remove people, and the owner can delete messages. You can also mute someone from their profile, or leave the server.",
     ),
+    el(
+      "p",
+      "If you come across content that harms children, tell the police or a hotline in your country. Never save, screenshot or forward it, not even as proof.",
+    ),
   );
   const row = group(root, "row");
   button(row, "Report", () => reportForm(modal("Report")), "flag");
-  button(row, "Read online", () => api.openPage("rules"), "external-link");
+  button(row, "Hotlines", () => api.openPage("hotlines"), "external-link");
+  button(row, "Online", () => api.openPage("rules"), "external-link");
   button(row, "Privacy", () => api.openPage("privacy"), "external-link");
 }
 // What is needed to understand a report, for the person to check and send.
@@ -48,6 +54,11 @@ function reportText({ reason, details, name, member, message }) {
     lines.push("About: " + name + (member ? ` (${member.slice(0, 8)})` : ""));
   if (message) lines.push("Message: " + message.slice(0, 700));
   lines.push("", details.trim() || "(Please describe what happened)");
+  if (reason === childReason)
+    lines.push(
+      "",
+      "Do not add, forward or ask for the pictures, videos or links, not even as proof. The police or a hotline needs to know about this: inhope.org",
+    );
   return lines.join("\n");
 }
 // The owner can act on a report, unless it is about the owner.
@@ -74,7 +85,8 @@ function reportForm(root, about = {}) {
   if (about.name) root.append(el("p", "About: " + about.name));
   const reason = el("select"),
     details = el("textarea"),
-    model = { reportMessage: true };
+    model = { reportMessage: true },
+    child = () => reason.value === childReason;
   reason.id = "reportReason";
   for (const text of reportReasons) reason.add(new Option(text, text));
   details.id = "reportDetails";
@@ -90,17 +102,40 @@ function reportForm(root, about = {}) {
     line.append(field);
     fields.append(line);
   }
+  const include = group(root, "reportInclude");
   if (about.message)
-    toggle(root, "reportMessage", "Include the message", model);
+    toggle(include, "reportMessage", "Include the message", model);
+  // The police and hotlines can act on this. Nobody else may even hold a copy.
+  const urgent = group(root, "reportUrgent");
+  urgent.id = "reportUrgent";
+  urgent.append(
+    el("strong", "Tell the police or a hotline first"),
+    el(
+      "p",
+      "If a child is in danger now, call your emergency number (112 in the EU, 911 in the US). A hotline takes reports about pictures and videos, in many countries without your name.",
+    ),
+    el(
+      "p",
+      "Never save, screenshot, attach or forward the content, not even as proof. That can be a crime too. Only describe in words where and when you saw it, and who shared it.",
+    ),
+  );
+  button(
+    group(urgent, "row"),
+    "Find a hotline",
+    () => api.openPage("hotlines"),
+    "external-link",
+  ).className = "primary";
   const text = () =>
     reportText({
       ...about,
-      message: model.reportMessage ? about.message : "",
+      message: model.reportMessage && !child() ? about.message : "",
       reason: reason.value,
       details: details.value,
     });
+  const email = () =>
+    text() + "\n\nPlease do not attach files or screenshots to this email.";
   function copy() {
-    api.copy("To: " + reportAddress + "\n\n" + text());
+    api.copy("To: " + reportAddress + "\n\n" + email());
     notice("Report copied. Send it to " + reportAddress);
   }
   const row = group(root, "row");
@@ -122,12 +157,11 @@ function reportForm(root, about = {}) {
       "send",
     );
     b.id = "reportOwner";
-    b.className = "primary";
   }
   button(
     row,
     "Email Sugar",
-    () => api.mailReport({ to: reportAddress, text: text() }).catch(copy),
+    () => api.mailReport({ to: reportAddress, text: email() }).catch(copy),
     "external-link",
   );
   button(row, "Copy", copy, "copy");
@@ -144,4 +178,13 @@ function reportForm(root, about = {}) {
     ),
     el("small", "If someone is in danger, call your local emergency number."),
   );
+  reason.onchange = () => {
+    urgent.hidden = !child();
+    include.hidden = child();
+    if (owner) $("reportOwner").className = child() ? "" : "primary";
+    details.placeholder = child()
+      ? "Where and when did you see it? Only words, no links."
+      : "What happened?";
+  };
+  reason.onchange();
 }

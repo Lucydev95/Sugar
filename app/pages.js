@@ -4,6 +4,7 @@ const site = "https://lucydev95.github.io/Sugar/";
 const pages = {
   rules: site + "rules.html",
   privacy: site + "privacy.html",
+  hotlines: "https://www.inhope.org/what-we-do/how-to-report",
   store: "ms-windows-store://downloadsandupdates",
 };
 function mail({ to, text }) {

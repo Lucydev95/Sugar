@@ -239,6 +239,15 @@ dialog.serverSettings {
   grid-template-columns: 1fr;
   margin: 12px 0;
 }
+.reportUrgent {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid #ff9a9a88;
+  border-radius: 10px;
+}
+.reportUrgent p {
+  margin: 8px 0;
+}
 .reportNotes small {
   display: block;
   margin-top: 10px;

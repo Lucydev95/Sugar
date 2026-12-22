@@ -77,6 +77,20 @@ async function open(i, store) {
   assert(mail.includes("Posts this every day"));
   await b.click("#reportMessage");
   assert(!(await email()).includes("cheap"));
+  // Child safety: hotlines come first, and the message never goes along.
+  await b.click("#reportMessage");
+  assert((await email()).includes("cheap"));
+  assert(await b.locator("#reportUrgent").isHidden());
+  await b.selectOption("#reportReason", "Content that harms children");
+  await b.locator("#reportUrgent").waitFor();
+  assert(await b.locator("#reportMessage").isHidden());
+  await shot(b, "report-child");
+  const urgent = await email();
+  assert(!urgent.includes("cheap"));
+  assert.match(urgent, /not even as proof/);
+  assert.match(urgent, /do not attach files or screenshots/);
+  await b.getByText("Find a hotline", { exact: true }).click();
+  assert.match((await opened()).at(-1), /^https:\/\/www\.inhope\.org\//);
   await b.click("#close");
   // About anyone else, it goes to the owner as a private message.
   await b.evaluate(() =>
