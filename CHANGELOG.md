@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Window buttons:** Minimize, maximize and close could stop responding when the draggable header reached under them and took their clicks. The buttons now always win over the header (`app/index.html`). They also work while a dialog such as Settings is open (`keepControls` in `app/client.js`). Test: `window-buttons-test.js`.
+- **Window buttons:** Minimize, maximize and close now also work while a dialog such as Settings is open (`keepControls` in `app/client.js`). They also come last in the page (`app/index.html`), so a header can never take their clicks again, as it did in rooms in 0.9.1. Test: `window-buttons-test.js`.
 
 ## 1.0.0
 
