@@ -195,24 +195,6 @@ article:hover .messageTools,
   vertical-align: middle;
   border-radius: 4px;
 }
-#content .artGrid {
-  max-height: 33vh;
-  overflow: auto;
-  grid-template-columns: repeat(3, 1fr);
-}
-#content .artGrid button {
-  flex-direction: column;
-  overflow: hidden;
-  font-size: 11px;
-  padding: 6px;
-  margin-top: 6px;
-}
-#content .artGrid img {
-  width: 100%;
-  height: 65px;
-  object-fit: contain;
-  filter: none;
-}
 @media (max-width: 1050px) {
   #compose button {
     padding: 6px;

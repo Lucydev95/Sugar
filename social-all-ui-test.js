@@ -39,7 +39,8 @@ async function open(i) {
 }
 const windowDo = (p, what) =>
   p.main.evaluate(({ BrowserWindow }, what) => {
-    const w = BrowserWindow.getAllWindows()[0];
+    // The chat window may be open too.
+    const [w] = BrowserWindow.getAllWindows().sort((x, y) => x.id - y.id);
     if (what === "hide") return w.hide();
     w.show();
     w.focus();
@@ -335,6 +336,215 @@ async function alerts(a, b) {
   console.log("One alert for each event and invitation passed");
 }
 
+async function openChat(b) {
+  const [chat] = await Promise.all([
+    b.main.waitForEvent("window"),
+    b.click("#popChat"),
+  ]);
+  chat.setDefaultTimeout(20000);
+  await chat.waitForSelector("article .poll");
+  return chat;
+}
+const mainStays = async (b) =>
+  assert(await b.evaluate(() => !$("modal").open && !$("message").value));
+async function chatWindow(a, b) {
+  await b.locator("#channels button").first().click();
+  const chat = await openChat(b),
+    row = (s) => chat.locator("article").filter({ has: chat.locator(s) });
+  await chat.waitForSelector("article .voicePost");
+  // Emoji: into this window's message, from the picker and while typing
+  await chat.click('[aria-label="Emoji"]');
+  await chat.fill("#emojiSearch", "sugar");
+  await chat.locator(".cell").first().click();
+  assert.equal(await chat.inputValue("#message"), ":sugar:");
+  assert.equal(await chat.evaluate(() => document.activeElement.id), "message");
+  await mainStays(b);
+  await chat.fill("#message", "");
+  await chat.focus("#message");
+  await chat.keyboard.type("hey @mi");
+  await chat.waitForSelector("#mentionList:not([hidden])");
+  await chat.keyboard.press("Enter");
+  await chat.keyboard.type(":sug");
+  await chat.waitForSelector("#emojiSuggest:popover-open");
+  await chat.keyboard.press("Enter");
+  assert.equal(await chat.inputValue("#message"), "hey @Mira :sugar: ");
+  await chat.keyboard.press("Enter");
+  await a.waitForSelector("article.mentioned:has-text('hey') img.art");
+  await chat.waitForSelector("article:has-text('hey') img.art");
+  // A name that is typed in full needs no choice.
+  await chat.keyboard.type("bye @mira");
+  await chat.waitForSelector("#mentionList:not([hidden])");
+  await chat.keyboard.press("Enter");
+  await a.waitForSelector("article.mentioned:has-text('bye')");
+  // Reactions, with names and focus
+  const said = row(':text("hey")').first();
+  await said.hover();
+  await said.locator('[title="React"]').click();
+  await chat.fill("#emojiSearch", "sugar");
+  await chat.keyboard.press("Enter");
+  const chip = said.locator('[data-emoji=":sugar:"]');
+  await chip.waitFor();
+  await mainStays(b);
+  await chip.hover();
+  await chat.waitForSelector("#reactionTip:popover-open");
+  assert.match(
+    await chat.innerText("#reactionTip"),
+    /You reacted with :sugar:/,
+  );
+  await chat.mouse.move(2, 2);
+  await chat.waitForSelector("#reactionTip:popover-open", {
+    state: "detached",
+  });
+  await chip.focus();
+  await chat.keyboard.press("Enter");
+  await chip.waitFor({ state: "detached" });
+  await said.hover();
+  await said.locator('[title="React"]').click();
+  await chat.locator(".cell", { hasText: "🔥" }).first().click();
+  const fire = said.locator('[data-emoji="🔥"]');
+  await a.locator('article:has-text("hey") [data-emoji="🔥"]').click();
+  await chat.waitForSelector('[data-emoji="🔥"]:has-text("2")');
+  await fire.focus();
+  await chat.keyboard.press("Space");
+  await chat.waitForSelector('[data-emoji="🔥"]:has-text("1")');
+  assert.equal(
+    await chat.evaluate(() => document.activeElement.dataset.emoji),
+    "🔥",
+  );
+  assert.equal(
+    await b.evaluate(() => !!document.activeElement.dataset.emoji),
+    false,
+  );
+  // Polls count in both windows. The list of voters opens here.
+  await chat.locator(".pollOption").nth(1).click();
+  for (const p of [chat, b])
+    await p.waitForSelector('.pollOption[aria-pressed="true"]:has-text("No")');
+  await chat.click(".poll button:has-text('Show votes')");
+  await chat.waitForSelector("#modal[open] #content p:has-text('Nova')");
+  await mainStays(b);
+  await chat.click("#close");
+  // Voice messages: one player, shown in both, and it survives redraws.
+  await chat.locator(".voicePlay").first().click();
+  for (const p of [chat, b])
+    await p.waitForSelector('.voicePlay[data-icon="pause"]');
+  await chat.focus(".voiceWave");
+  await chat.evaluate(
+    () => (window.oldPost = document.querySelector("article")),
+  );
+  await a.locator('article:has-text("hey") [data-emoji="🔥"]').click();
+  await chat.waitForFunction(() => !oldPost.isConnected);
+  assert.equal(
+    await chat.evaluate(() => document.activeElement.className),
+    "voiceWave",
+  );
+  await b.locator(".voicePlay").first().click();
+  await chat.waitForSelector('.voicePlay[data-icon="play"]');
+  // Bookmarks agree in both windows.
+  await said.hover();
+  await said.locator('[title="Bookmark"]').click();
+  await b.waitForSelector('article:has-text("hey") .bookmarkTool.on');
+  await said.locator('[title="Remove bookmark"]').click();
+  await b.waitForSelector('article:has-text("hey") .bookmarkTool:not(.on)', {
+    state: "attached",
+  });
+  console.log("Everything on a message works in the chat window passed");
+  return chat;
+}
+
+// Every message makes at most one sound and one alert, wherever it is read.
+async function oneEach(a, b, chat) {
+  await b.evaluate(() => {
+    presenceSet("online");
+    window.played = [];
+    window.shown = [];
+    const play = playNotify,
+      card = alertCard;
+    window.playNotify = (kind) => (played.push(kind), play(kind));
+    window.alertCard = (item) => (shown.push(item.kind), card(item));
+  });
+  const mira = await a.evaluate(() => me),
+    post = (channel, text) => () =>
+      a.evaluate(([c, t]) => sendPost(c, t), [channel, text]);
+  const whisper = () =>
+    a.evaluate(async () => {
+      const [p] = [...peers.values()];
+      if (!(await privateChat.send(p, "psst"))) throw Error("not sent");
+    });
+  const is = async (what, act, sounds, cards, desktop = []) => {
+    await clear(b);
+    await b.main.evaluate(() => void (globalThis.sent = []));
+    await b.evaluate(() => {
+      played.length = shown.length = 0;
+      latestSound = null;
+      for (const o of [lastHeard, lastPlayed]) for (const k in o) delete o[k];
+    });
+    await act();
+    await wait(900);
+    const got = await b.evaluate(() => [played, shown]),
+      sent = await b.main.evaluate(() => globalThis.sent);
+    assert.deepEqual([...got, sent], [sounds, cards, desktop], what);
+  };
+  await windowDo(b, "show");
+  await b.waitForFunction(() => windowFocused);
+  await chat.selectOption("#popChannel", "gaming");
+  await is("main window", post("general", "@Nova"), [], []);
+  await is("chat window", post("gaming", "@Nova"), [], []);
+  await is("elsewhere", post("off-topic", "hi"), ["message"], []);
+  await is("mention", post("off-topic", "@Nova"), ["mention"], ["mention"]);
+  await is("private", whisper, ["dm"], ["dm"]);
+  assert(await b.isHidden("#toast"), "no third message about it");
+  // The rules are in the settings too, and also silence sounds.
+  await b.evaluate(() => settings());
+  await b.click("#alertsTab");
+  await b.selectOption("#serverLevel", "mentions");
+  await b.click("#close");
+  await is("only mentions", post("off-topic", "hi"), [], []);
+  await b.evaluate(() => {
+    alertSettings().level = "all";
+    saveAlertSettings();
+  });
+  await is("all", post("off-topic", "hi"), ["message"], ["message"]);
+  await b.evaluate(() => {
+    alertSettings().channels["off-topic"] = { level: "", mute: -1 };
+    saveAlertSettings();
+  });
+  await is("muted", post("off-topic", "@Nova"), [], []);
+  await b.evaluate(() => {
+    alertSettings().channels["off-topic"].mute = 0;
+    saveAlertSettings();
+    presenceSet("dnd");
+  });
+  await is("do not disturb", post("off-topic", "@Nova"), [], []);
+  await is("private, do not disturb", whisper, [], []);
+  await b.evaluate(() => presenceSet("online"));
+  // Reading in the chat window while the main one is in the tray
+  await windowDo(b, "hide");
+  await b.waitForFunction(() => !windowFocused);
+  await is("chat window alone", post("gaming", "@Nova"), [], []);
+  await is(
+    "in the tray",
+    post("general", "@Nova"),
+    ["mention"],
+    [],
+    ["Mira in #general"],
+  );
+  await is(
+    "private in the tray",
+    whisper,
+    ["dm"],
+    [],
+    ["Private message from Mira"],
+  );
+  // Pictures keep moving in the window that can be seen.
+  await b.waitForFunction(() => hiddenPages.has(document));
+  assert(await b.evaluate(() => hiddenPages.size === 1));
+  await windowDo(b, "show");
+  await b.waitForFunction(() => windowFocused);
+  await b.evaluate((id) => (delete book[id].unread, saveBook()), mira);
+  await clear(b);
+  console.log("One sound and one alert for each message passed");
+}
+
 async function invisible(a, b) {
   await b.evaluate(() => {
     presenceSet("online");
@@ -366,12 +576,32 @@ async function invisible(a, b) {
   console.log("Reminders and invitations while invisible passed");
 }
 
-async function leaving(b) {
+async function leaving(b, chat) {
   await startNow(b);
+  // The chat window goes too, with whatever is open in it.
+  await chat.selectOption("#popChannel", "general");
+  const chip = chat.locator(".reaction[data-emoji]").first();
+  await chip.scrollIntoViewIfNeeded();
+  await wait(200);
+  await chip.hover();
+  await chat.waitForSelector("#reactionTip:popover-open");
+  await chat.focus("#message");
+  await chat.keyboard.type(":sug");
+  await chat.waitForSelector("#emojiSuggest:popover-open");
+  const closed = chat.waitForEvent("close");
   await b.click("#record");
   await b.waitForSelector("#noteStop");
   await b.evaluate(() => leave());
   await b.waitForSelector("#home");
+  await closed;
+  assert(
+    await b.evaluate(
+      () =>
+        pages.size === 1 &&
+        !emojiTyping &&
+        [reactionTip, emojiMenu].every((n) => n.ownerDocument === document),
+    ),
+  );
   assert.deepEqual(await cards(b), [0, 0, 0]);
   assert(
     await b.evaluate(
@@ -410,8 +640,10 @@ async function leaving(b) {
   await copies(a, b);
   await composer(b);
   await alerts(a, b);
+  const chat = await chatWindow(a, b);
+  await oneEach(a, b, chat);
   await invisible(a, b);
-  await leaving(b);
+  await leaving(b, chat);
 })()
   .catch((e) => {
     console.error(e);

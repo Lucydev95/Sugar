@@ -440,7 +440,7 @@ const calm = (p) =>
   await say(a, "@Nova Star quiet please");
   await b.waitForFunction(() => /gaming.*1/s.test($("channels").textContent));
   assert.equal((await sent(b)).length, 0);
-  assert.equal(await b.locator("#channels .quiet").count(), 1);
+  assert.equal(await b.locator("#channels .silenced").count(), 1);
   assert.equal(await b.locator("#channels .tagged").count(), 0);
   assert.equal(await b.evaluate(() => $("inboxCount").hidden), true);
   // The settings follow a rename.
@@ -460,7 +460,7 @@ const calm = (p) =>
     alertSettings().channels.play.mute = Date.now() + 700;
     saveAlertSettings();
   });
-  await b.waitForFunction(() => !document.querySelector("#channels .quiet"));
+  await b.waitForFunction(() => !document.querySelector("#channels .silenced"));
 
   // Private messages, without their text when previews are off.
   await b.evaluate(() => {

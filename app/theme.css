@@ -646,6 +646,7 @@ nav > .pad.tools button {
 }
 #feed,
 #compose,
+#voiceNote,
 #replying,
 #transfers,
 #clipStrip,
@@ -653,6 +654,9 @@ nav > .pad.tools button {
 dialog > header,
 #content,
 #home .card > *,
+.alertCard,
+.inviteCard,
+#eventAlert,
 #toast {
   zoom: var(--text-zoom);
 }

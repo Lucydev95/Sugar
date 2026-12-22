@@ -37,7 +37,7 @@ Backups include all of this. Backups made by this version need this version to r
 - **Private messages** in the Inbox menu searches your private chats on this device only.
 - **Bookmarks**: point at a message and choose the bookmark icon. Find, annotate and open your bookmarks next to the pins or from the Inbox. They are readable copies on this device, up to 500 per server, and known deletions remove them.
 - **Mentions**: type @ to pick a person. **@everyone** and **@here** work only for the owner and moderators. @here skips people who are away.
-- **Notifications**: by default Sugar alerts you to mentions and private messages. Use the bell, or right-click a channel, to choose all messages, only mentions or nothing, or to mute it for 1 hour, 8 hours or until you turn it back on. While you use Sugar, alerts appear inside it. In the background or the tray they are desktop notifications, and a click opens the message. Bursts are grouped. Turn off **Show message text in notifications** to keep the text off your screen.
+- **Notifications**: by default Sugar alerts you to mentions and private messages, and plays only a sound for other messages. Use the bell, **Settings → Notifications**, or right-click a channel, to choose all messages, only mentions or nothing, or to mute it for 1 hour, 8 hours or until you turn it back on. While you use Sugar, alerts appear inside it. In the background or the tray they are desktop notifications, and a click opens the message. Bursts are grouped. Muted channels and Do Not Disturb silence the sounds too. Turn off **Show message text in notifications** to keep the text off your screen.
 
 ## Status and activity · next release
 
@@ -66,9 +66,9 @@ Hosts need this version for new reactions and for renaming and deleting. Members
 ## A new look · next release
 
 - **Panels:** drag the line beside a panel to resize it, or the dots at its top to move it to the other side. Buttons above the chat hide and show panels, and streams can sit above or beside the chat.
-- **Windows of their own:** open the chat or any stream in a separate window, for example on a second screen. Closing it brings it back.
+- **Windows of their own:** open the chat or any stream in a separate window, for example on a second screen. Closing it brings it back. Reactions, polls, voice messages, bookmarks, emojis and the @ and : suggestions work there too. To record a voice message or start a poll, use the main window.
 - **Themes and OLED black:** make, save and share themes under **Settings → Appearance**. See [Appearance](#appearance-in-061).
-- **Notification sounds:** pick a sound for messages, mentions, direct messages and voice under **Settings → Notifications**, or add your own file of up to 5 seconds.
+- **Notification sounds:** pick a sound for messages, mentions, direct messages, voice, parties, invitations and events under **Settings → Notifications**, or add your own file of up to 5 seconds.
 - **Accessibility:** reduced motion, high contrast, larger text, less transparency, clear focus outlines and state marks that do not rely on color.
 
 ## Go Live and streaming · next release

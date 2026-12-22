@@ -410,7 +410,9 @@ const sounds = [
     return a.evaluate(() => played.splice(0));
   };
   const is = async (what, act, expected) =>
-    assert.deepEqual(await after(act), expected, what);
+    after(act).then((got) =>
+      assert.deepEqual(got, expected, what + ": " + got),
+    );
 
   await b.evaluate(() => (prefs.notifySounds = false));
   await focus(0);
@@ -461,8 +463,10 @@ const sounds = [
     async () => {
       await a.evaluate(() => {
         window.asked = [];
-        window.shouldNotify = (kind, info) => {
-          asked.push([kind, info.channel, info.from === info.message.from]);
+        window.usual = shouldNotify;
+        // Alerts on the screen ask too, with a third argument.
+        window.shouldNotify = (kind, info, card) => {
+          if (!card) asked.push([kind, info.channel, info.from === info.message.from]);
           return kind !== "message";
         };
       });
@@ -476,7 +480,7 @@ const sounds = [
     ["message", "general", true],
     ["mention", "general", true],
   ]);
-  await a.evaluate(() => delete window.shouldNotify);
+  await a.evaluate(() => void (window.shouldNotify = usual));
   await a.evaluate(() => (prefs.soundMessage = "off"));
   await is("event off", () => say(b, "Off"), []);
   await a.evaluate(() => {

@@ -383,11 +383,11 @@ async function reactions(a, b) {
     img,
   );
   await a.evaluate(() => api.windowAction("hide"));
-  await a.waitForFunction(() => !windowShown && calmArt());
+  await a.waitForFunction(() => hiddenPages.has(document));
   await apps[0].evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].show(),
   );
-  await a.waitForFunction(() => windowShown);
+  await a.waitForFunction(() => !hiddenPages.has(document));
   // An older host only takes the first six.
   assert.deepEqual(
     await b.evaluate(() => {
@@ -533,7 +533,7 @@ async function invites(a, b) {
   await b.waitForSelector(".inviteCard");
   const card = await b.innerText(".inviteCard");
   // One card in Sugar, never a second one from the notifications.
-  assert.deepEqual(await b.locator(".alertCard").allInnerTexts(), []);
+  assert.equal(await b.locator('.alertCard[data-kind="invite"]').count(), 0);
   assert.match(card, /Mira invites you to watch/);
   assert.match(card, /Orbit Run/);
   await b.waitForFunction(

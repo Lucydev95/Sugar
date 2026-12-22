@@ -100,14 +100,10 @@ const artNames = () =>
 const bareName = (v) => /^:([a-zA-Z0-9_-]{1,28}):$/.exec(v)?.[1];
 
 /* ---- Movement ---- */
-const lessMotion = matchMedia("(prefers-reduced-motion: reduce)"),
-  stillArt = new Map();
-let windowShown = true,
-  hoveredArt = [];
-const calmArt = () =>
-  !windowShown ||
-  lessMotion.matches ||
-  document.documentElement.classList.contains("quiet");
+const stillArt = new Map(),
+  // Pages whose window is minimized or in the tray.
+  hiddenPages = new Set();
+let hoveredArt = [];
 // The first frame as a picture of its own.
 function stillOf(art) {
   if (art.still) return Promise.resolve(art.still);
@@ -144,17 +140,23 @@ function artImage(name, art, cls = "art " + art.kind) {
   if (!art.moving) img.src = art.src;
   else {
     img.artwork = art;
-    moveArt(img, art, !calmArt());
+    moveArt(img, art, !calm());
   }
   return img;
 }
 function settleArt() {
-  for (const img of document.querySelectorAll("img[data-moves]"))
+  for (const img of everywhere("img[data-moves]"))
     moveArt(
       img,
       img.artwork,
-      !calmArt() || (windowShown && hoveredArt.includes(img)),
+      !hiddenPages.has(img.ownerDocument) &&
+        (!calm() || hoveredArt.includes(img)),
     );
+}
+function pageShown(page, shown) {
+  if (shown) hiddenPages.delete(page);
+  else hiddenPages.add(page);
+  settleArt();
 }
 function hoverArt(target) {
   const next = !target?.closest
@@ -168,22 +170,14 @@ function hoverArt(target) {
   if (!next.length && !hoveredArt.length) return;
   const before = hoveredArt;
   hoveredArt = next;
-  if (!calmArt()) return;
+  if (!calm()) return;
   for (const img of new Set([...before, ...next]))
     moveArt(img, img.artwork, next.includes(img));
 }
-document.addEventListener("mouseover", (e) => hoverArt(e.target));
-document.addEventListener("focusin", (e) => {
-  if (e.target.matches(":focus-visible")) hoverArt(e.target);
-});
-lessMotion.addEventListener("change", settleArt);
 new MutationObserver(settleArt).observe(document.documentElement, {
   attributeFilter: ["class"],
 });
-api.onShown((shown) => {
-  windowShown = shown;
-  settleArt();
-});
+api.onShown((shown) => pageShown(document, shown));
 
 /* ---- Messages ---- */
 // Fills an element with text and pictures. Unknown names stay readable text.
@@ -267,8 +261,10 @@ let reactionTipFor = null,
 function showTip(chip) {
   if (chip === reactionTipFor) return;
   reactionTipFor = chip;
-  if (!chip)
-    return reactionTip.matches(":popover-open") && reactionTip.hidePopover();
+  if (reactionTip.matches(":popover-open")) reactionTip.hidePopover();
+  if (!chip) return;
+  const { body, defaultView } = chip.ownerDocument;
+  if (reactionTip.parentNode !== body) body.append(reactionTip);
   const art = chip.querySelector("img");
   reactionTip.replaceChildren(
     art
@@ -280,20 +276,23 @@ function showTip(chip) {
   const at = chip.getBoundingClientRect(),
     { width, height } = reactionTip.getBoundingClientRect();
   reactionTip.style.left =
-    Math.max(8, Math.min(at.left, innerWidth - width - 8)) + "px";
+    Math.max(8, Math.min(at.left, defaultView.innerWidth - width - 8)) + "px";
   reactionTip.style.top =
     (at.top - height - 8 > 0 ? at.top - height - 6 : at.bottom + 6) + "px";
 }
 const chipAt = (e) => e.target.closest?.(".reaction[data-emoji]");
-$("posts").addEventListener("mouseover", (e) => showTip(chipAt(e)));
-$("posts").addEventListener("mouseleave", () => showTip(null));
-$("posts").addEventListener("focusin", (e) => {
-  if (e.target.matches(":focus-visible")) showTip(chipAt(e));
-});
-$("posts").addEventListener("focusout", () => showTip(null));
-$("feed").addEventListener("scroll", () => showTip(null));
+function watchReactions(list, feed) {
+  list.addEventListener("mouseover", (e) => showTip(chipAt(e)));
+  list.addEventListener("mouseleave", () => showTip(null));
+  list.addEventListener("focusin", (e) => {
+    if (e.target.matches(":focus-visible")) showTip(chipAt(e));
+  });
+  list.addEventListener("focusout", () => showTip(null));
+  feed.addEventListener("scroll", () => showTip(null));
+}
+watchReactions($("posts"), $("feed"));
 
-function drawReactions(root, key, reactions, send) {
+function drawReactions(root, key, reactions, send, view = mainView) {
   if (reactionTipFor && !reactionTipFor.isConnected) showTip(null);
   const all = Object.entries(
     reactions && typeof reactions === "object" ? reactions : {},
@@ -314,7 +313,12 @@ function drawReactions(root, key, reactions, send) {
       // The list is drawn again once the host answers. Stay on the same chip.
       refocusReaction = e.detail
         ? null
-        : { key, value, time: performance.now() };
+        : {
+            key,
+            value,
+            page: chip.ownerDocument,
+            time: performance.now(),
+          };
       send(value);
     });
     if (art) chip.append(artImage(name, art, "chipArt"), " " + ids.length);
@@ -334,28 +338,34 @@ function drawReactions(root, key, reactions, send) {
       performance.now() - refocusReaction.time < 3000
     )
       queueMicrotask(() => {
-        if (document.activeElement === document.body)
+        const page = chip.ownerDocument;
+        if (refocusReaction?.page === page && page.activeElement === page.body)
           chip.focus({ preventScroll: true });
       });
   }
   if (!reader && all.length < maxReactions) {
-    const add = button(row, "", () => pickReaction(send), "smile");
+    const add = button(row, "", () => pickReaction(send, view), "smile");
     add.className = "reaction addReaction";
     add.title = "Add a reaction";
     add.setAttribute("aria-label", add.title);
   }
   root.append(row);
 }
-function pickReaction(send) {
+function pickReaction(send, view = mainView) {
   if (hostHas("emoji"))
-    return openEmojis({ title: "Add a reaction", reaction: true, pick: send });
-  const root = modal("React"),
+    return openEmojis({
+      title: "Add a reaction",
+      reaction: true,
+      pick: send,
+      view,
+    });
+  const root = view.modal("React"),
     grid = el("div", null, "grid emoji");
   root.append(grid);
   for (const v of firstReactions)
     button(grid, v, () => {
       send(v);
-      $("modal").close();
+      view.close();
     });
   root.append(
     el("small", "The host needs a newer Sugar version for other reactions."),
@@ -477,10 +487,17 @@ function insertText(box, text, from = box.selectionStart) {
 }
 
 /* ---- Picker ---- */
-let emojiPicker = null;
-function openEmojis({ title, tab = "Emoji", reaction = false, pick }) {
-  const root = modal(title);
-  $("modal").className = "emojiModal";
+// Pickers that may be open, at most one in each window.
+const openPickers = new Map();
+function openEmojis({
+  title,
+  tab = "Emoji",
+  reaction = false,
+  pick,
+  view = mainView,
+}) {
+  const root = view.modal(title);
+  view.dialog.className = "emojiModal";
   const head = group(root, "emojiHead"),
     search = el("input"),
     skin = button(head, "✋", () => {
@@ -671,7 +688,7 @@ function openEmojis({ title, tab = "Emoji", reaction = false, pick }) {
   }
   function choose(b, keep) {
     usedEmoji(b.emoji.value);
-    if (reaction || !keep) $("modal").close();
+    if (reaction || !keep) view.close();
     pick(b.emoji.value);
   }
   const cellOf = (e) => e.target.closest?.(".cell");
@@ -732,37 +749,35 @@ function openEmojis({ title, tab = "Emoji", reaction = false, pick }) {
       if (first && search.value.trim()) choose(first, e.shiftKey);
     }
   };
-  emojiPicker = {
-    root: list,
-    refresh() {
-      if (tab === "Manage") manageEmojis(manage);
-      else draw();
-    },
-  };
+  openPickers.set(view, () => {
+    if (!list.isConnected || !view.dialog.open) return openPickers.delete(view);
+    if (tab === "Manage") manageEmojis(manage);
+    else draw();
+  });
   show(tab);
   if (!unicodeEmojis) loadUnicode().then(() => list.isConnected && draw());
   if (tab !== "Manage") search.focus();
 }
 // Called after every change of the room. The old artwork tells what is new.
 function emojiChanged(before) {
-  if (
-    before !== meta.assets &&
-    emojiPicker?.root.isConnected &&
-    $("modal").open
-  )
-    emojiPicker.refresh();
+  if (before !== meta.assets)
+    for (const refresh of [...openPickers.values()]) refresh();
 }
-const toMessage = (value) => {
-  insertText($("message"), value);
-  if (!$("modal").open) $("message").focus();
+const intoMessage = (view) => (value) => {
+  insertText(view.box, value);
+  if (!view.dialog.open) view.box.focus();
 };
-$("smile").onclick = () => openEmojis({ title: "Emoji", pick: toMessage });
-$("library").onclick = () =>
+const emojiPicker = (view = mainView) =>
+  openEmojis({ title: "Emoji", pick: intoMessage(view), view });
+const artPicker = (view = mainView) =>
   openEmojis({
     title: "Emojis, stickers & GIFs",
     tab: "GIFs & stickers",
-    pick: toMessage,
+    pick: intoMessage(view),
+    view,
   });
+$("smile").onclick = () => emojiPicker();
+$("library").onclick = () => artPicker();
 $("smile").title = "Emojis";
 $("smile").setAttribute("aria-label", "Emojis");
 
@@ -1263,7 +1278,7 @@ function drawArtList(root) {
     );
 }
 
-/* ---- :name suggestions while emojiTyping ---- */
+/* ---- :name suggestions while typing ---- */
 const emojiMenu = el("div");
 emojiMenu.id = "emojiSuggest";
 emojiMenu.popover = "manual";
@@ -1297,7 +1312,9 @@ function suggestFor(box) {
   const word = /(?:^|[^\w:]):([a-zA-Z0-9_+-]{2,28})$/.exec(before)?.[1];
   if (!word) return endSuggest();
   if (!unicodeEmojis)
-    loadUnicode().then(() => document.activeElement === box && suggestFor(box));
+    loadUnicode().then(
+      () => box.ownerDocument.activeElement === box && suggestFor(box),
+    );
   const found = findEmojis(word, { limit: 8 });
   if (!found.length) return endSuggest();
   emojiTyping = { box, found, from: at - word.length - 1, index: 0 };
@@ -1320,10 +1337,19 @@ function suggestFor(box) {
       return row;
     }),
   );
+  // Only the open dialog can be clicked, so its suggestions go inside it.
+  const home = box.closest("dialog") || box.ownerDocument.body;
+  if (emojiMenu.parentNode !== home) home.append(emojiMenu);
   if (!emojiMenu.matches(":popover-open")) emojiMenu.showPopover();
   const r = box.getBoundingClientRect();
   emojiMenu.style.left =
-    Math.min(r.left, innerWidth - emojiMenu.offsetWidth - 8) + "px";
+    Math.max(
+      8,
+      Math.min(
+        r.left,
+        box.ownerDocument.defaultView.innerWidth - emojiMenu.offsetWidth - 8,
+      ),
+    ) + "px";
   const above = r.top - emojiMenu.offsetHeight - 8;
   emojiMenu.style.top = (above > 0 ? above : r.bottom + 8) + "px";
   box.setAttribute("aria-controls", emojiMenu.id);
@@ -1344,41 +1370,54 @@ function acceptSuggestion(i) {
   insertText(box, value + " ", from);
   box.focus();
 }
-document.addEventListener("input", (e) => {
-  if (e.target.matches?.(suggestable) && !e.isComposing) suggestFor(e.target);
-});
-document.addEventListener("selectionchange", () => {
-  if (!emojiTyping) return;
-  const { box, from } = emojiTyping;
-  if (
-    document.activeElement !== box ||
-    box.selectionStart <= from ||
-    /\s/.test(box.value.slice(from, box.selectionStart))
-  )
-    endSuggest();
-});
-document.addEventListener("focusout", (e) => {
-  // Switching to another window keeps the message focused.
-  if (e.target === emojiTyping?.box && document.activeElement !== e.target)
-    endSuggest();
-});
+// Everything here that listens to a whole page.
+function watchPage(page) {
+  page.addEventListener("mouseover", (e) => hoverArt(e.target));
+  page.addEventListener("focusin", (e) => {
+    if (e.target.matches(":focus-visible")) hoverArt(e.target);
+  });
+  page.addEventListener("input", (e) => {
+    if (e.target.matches?.(suggestable) && !e.isComposing) suggestFor(e.target);
+  });
+  page.addEventListener("selectionchange", () => {
+    if (emojiTyping?.box.ownerDocument !== page) return;
+    const { box, from } = emojiTyping;
+    if (
+      page.activeElement !== box ||
+      box.selectionStart <= from ||
+      /\s/.test(box.value.slice(from, box.selectionStart))
+    )
+      endSuggest();
+  });
+  page.addEventListener("focusout", (e) => {
+    // Switching to another window keeps the message focused.
+    if (e.target === emojiTyping?.box && page.activeElement !== e.target)
+      endSuggest();
+  });
+  // Only takes keys while the suggestions are open.
+  page.addEventListener("keydown", suggestKeys, true);
+}
+function suggestKeys(e) {
+  if (!emojiTyping || e.target !== emojiTyping.box || e.isComposing) return;
+  if (!emojiMenu.matches(":popover-open") || e.ctrlKey || e.altKey) return;
+  const n = emojiTyping.found.length;
+  if (e.key === "ArrowDown") markSuggestion((emojiTyping.index + 1) % n);
+  else if (e.key === "ArrowUp") markSuggestion((emojiTyping.index + n - 1) % n);
+  else if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab")
+    acceptSuggestion(emojiTyping.index);
+  else if (e.key === "Escape") endSuggest();
+  else return;
+  e.preventDefault();
+  e.stopPropagation();
+}
+watchPage(document);
 $("modal").addEventListener("close", endSuggest);
-// Only takes keys while the suggestions are open.
-document.addEventListener(
-  "keydown",
-  (e) => {
-    if (!emojiTyping || e.target !== emojiTyping.box || e.isComposing) return;
-    if (!emojiMenu.matches(":popover-open") || e.ctrlKey || e.altKey) return;
-    const n = emojiTyping.found.length;
-    if (e.key === "ArrowDown") markSuggestion((emojiTyping.index + 1) % n);
-    else if (e.key === "ArrowUp")
-      markSuggestion((emojiTyping.index + n - 1) % n);
-    else if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab")
-      acceptSuggestion(emojiTyping.index);
-    else if (e.key === "Escape") endSuggest();
-    else return;
-    e.preventDefault();
-    e.stopPropagation();
-  },
-  true,
-);
+// The page of a closed window takes everything in it along, so move out first.
+function leavePage(page) {
+  showTip(null);
+  if (emojiTyping?.box.ownerDocument === page) endSuggest();
+  for (const node of [reactionTip, emojiMenu])
+    if (node.ownerDocument === page) document.body.append(node);
+  hiddenPages.delete(page);
+  hoveredArt = [];
+}

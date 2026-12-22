@@ -68,10 +68,11 @@ article:hover .addReaction,
   max-width: 280px;
   padding: 9px 13px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: calc(12px * var(--round));
   background: var(--panel);
-  color: #eff8ff;
-  font-size: 12px;
+  color: var(--text);
+  /* These two are placed by script, where zoom would move them. */
+  font-size: calc(12px * var(--text-zoom));
   line-height: 1.45;
   box-shadow: 0 8px 28px #0007;
   pointer-events: none;
@@ -202,7 +203,7 @@ dialog.emojiModal {
   gap: 5px;
   padding: 8px;
   font-size: 11px;
-  background: #ffffff0a;
+  background: var(--wash);
 }
 .cell.big .cellArt {
   width: 100%;
@@ -255,7 +256,7 @@ img.footArt {
   height: 7px;
   margin-top: 8px;
   border-radius: 7px;
-  background: #ffffff17;
+  background: var(--line);
   overflow: hidden;
 }
 .artMeter span {
@@ -266,7 +267,7 @@ img.footArt {
   background: var(--accent);
 }
 .artMeter.full span {
-  background: #ff8a6b;
+  background: var(--warn);
 }
 .artFields {
   display: flex;
@@ -282,9 +283,9 @@ img.footArt {
 }
 .artFields select {
   padding: 0 10px;
-  border: 1px solid #29455d;
-  border-radius: 10px;
-  background: #091624;
+  border: 1px solid var(--edge);
+  border-radius: calc(10px * var(--round));
+  background: var(--field);
   color: inherit;
   font: inherit;
 }
@@ -292,7 +293,7 @@ img.footArt {
   margin-right: 12px;
   padding: 7px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(8px * var(--round));
   background: var(--tint);
   color: var(--aqua);
   font: inherit;
@@ -301,7 +302,7 @@ img.footArt {
 }
 #content .artUpload button.primary {
   background: var(--aqua);
-  color: #05273a;
+  color: var(--on-accent);
 }
 .artPreview {
   display: flex;
@@ -309,8 +310,8 @@ img.footArt {
   gap: 22px;
   margin: 10px 0;
   padding: 10px 16px;
-  border-radius: 12px;
-  background: #ffffff0a;
+  border-radius: calc(12px * var(--round));
+  background: var(--wash);
 }
 .artRow,
 .inviteRow {
@@ -365,9 +366,9 @@ img.footArt {
   width: 290px;
   padding: 6px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: calc(14px * var(--round));
   background: var(--panel);
-  color: #eff8ff;
+  color: var(--text);
   box-shadow: 0 10px 34px #0008;
 }
 #emojiSuggest div {
@@ -375,8 +376,8 @@ img.footArt {
   align-items: center;
   gap: 10px;
   padding: 5px 9px;
-  border-radius: 9px;
-  font-size: 13px;
+  border-radius: calc(9px * var(--round));
+  font-size: calc(13px * var(--text-zoom));
   cursor: pointer;
 }
 #emojiSuggest div > span:nth-child(2) {
@@ -408,7 +409,7 @@ img.footArt {
   padding: 0;
   border: 0;
   background: none;
-  color: #eff8ff;
+  color: var(--text);
   overflow: visible;
 }
 #inviteCards:popover-open {
@@ -422,7 +423,7 @@ img.footArt {
   gap: 12px;
   padding: 13px;
   border: 1px solid color-mix(in srgb, var(--accent) 38%, transparent);
-  border-radius: 16px;
+  border-radius: calc(16px * var(--round));
   background: var(--panel);
   box-shadow: 0 12px 38px #0009;
   animation: rise 0.17s ease-out;
@@ -457,7 +458,7 @@ img.footArt {
   font-size: 13px;
 }
 .inviteActions button:not(.primary) {
-  background: #ffffff12;
+  background: var(--raised);
 }
 .inviteActions .inviteMute {
   flex: none;
@@ -483,7 +484,7 @@ img.footArt {
 .inviteChooser {
   margin: 14px 0;
   padding: 11px 14px;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--round));
   background: var(--deep);
 }
 .inviteChooser summary {
@@ -516,6 +517,6 @@ img.footArt {
 .inviteChooser .avatar {
   width: 24px;
   height: 24px;
-  border-radius: 9px;
+  border-radius: calc(9px * var(--round));
   font-size: 11px;
 }

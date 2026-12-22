@@ -173,9 +173,48 @@ function placeInvites() {
     any = cardRoot.childElementCount > 0;
   if (cardRoot.parentElement !== home) home.append(cardRoot);
   else if (open === any) return;
+  besideMessages();
   if (!any) return open && cardRoot.hidePopover();
   if (!cardRoot.matches(":popover-open")) cardRoot.showPopover();
 }
+// Cards stand in the corner of the messages, whichever panels are beside them, so
+// that the buttons in the panels stay in reach. With a dialog open they go beside
+// it, or alerts over its title where there is no room.
+function besideMessages() {
+  const place = (cards, values) => {
+    for (const key in values)
+      if (cards.style[key] !== values[key]) cards.style[key] = values[key];
+  };
+  let right = 16,
+    width = "",
+    over = false;
+  if ($("modal").open) {
+    const room = innerWidth - $("modal").getBoundingClientRect().right - 28;
+    over = room < 240;
+    if (!over && room < 350) width = Math.floor(room) + "px";
+  } else {
+    // Not getBoundingClientRect, because the panels may still be gliding.
+    const main = $("room").querySelector("main"),
+      end =
+        main.offsetLeft +
+        main.offsetWidth -
+        parseFloat(getComputedStyle(main).paddingRight);
+    if (end) right = Math.max(16, innerWidth - end + 16);
+  }
+  place(cardRoot, { right: right + "px", width });
+  if (over) {
+    const x = $("close").getBoundingClientRect();
+    right = innerWidth - x.left + 6;
+  }
+  alertCards.classList.toggle("over", over);
+  place(alertCards, {
+    right: right + "px",
+    width,
+    top: over ? $("modal").getBoundingClientRect().top + 4 + "px" : "",
+  });
+}
+new ResizeObserver(besideMessages).observe($("modal"));
+addEventListener("sugar:layout", besideMessages);
 new MutationObserver(placeInvites).observe($("modal"), {
   attributeFilter: ["open"],
 });
@@ -245,15 +284,14 @@ function showCard(peer, m, wanted) {
   placeInvites();
   startInviteTimer();
   const body = watch ? node.querySelector("small").textContent : "";
-  if (typeof alertUser === "function")
-    alertUser({
-      kind: "invite",
-      title,
-      body,
-      card: true,
-      onClick: () => main.isConnected && main.focus(),
-    });
-  else notice(title);
+  notifySound("call", { from: peer.user.id });
+  alertUser({
+    kind: "invite",
+    title,
+    body,
+    card: true,
+    onClick: () => main.isConnected && main.focus(),
+  });
 }
 function closeCard(id) {
   const card = inviteCards.get(id);

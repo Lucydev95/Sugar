@@ -1,6 +1,10 @@
 "use strict";
 const $ = (id) => document.getElementById(id),
   api = window.bridge;
+// The pages that show messages. popout.js adds the chat window.
+const pages = new Set([document]);
+const everywhere = (selector) =>
+  [...pages].flatMap((page) => [...page.querySelectorAll(selector)]);
 const el = (tag, text, cls) => {
   const e = document.createElement(tag);
   if (text != null) e.textContent = text;
@@ -454,6 +458,9 @@ function draw(m) {
 const mainView = {
   modal: (text) => modal(text),
   close: () => $("modal").close(),
+  get dialog() {
+    return $("modal");
+  },
   jump: (key) => jump(key),
   reply: (m) => startReply(m),
   person: (id) => openPerson(id),
@@ -496,23 +503,23 @@ function bottom() {
 }
 // Every reaction, pin and channel change draws the posts again. The keyboard stays
 // on the same control of the same post.
-function focusedPart() {
-  const at = document.activeElement,
-    post = at?.closest("#posts article"),
+function focusedPart(list = $("posts")) {
+  const at = list.ownerDocument.activeElement,
+    post = list.contains(at) && at.closest("article"),
     parts = (a) => [...a.querySelectorAll("button, [tabindex]")];
   if (!post || at.matches(".reaction")) return;
   const n = parts(post).indexOf(at),
     name = at.getAttribute("aria-label") || at.textContent;
   return () => {
-    const now = [...$("posts").children].find(
+    const now = [...list.children].find(
       (a) => a.dataset.post === post.dataset.post,
     );
     if (!now) return;
-    const list = parts(now),
+    const found = parts(now),
       same = (b) => (b.getAttribute("aria-label") || b.textContent) === name;
-    (list[n]?.className === at.className ? list[n] : list.find(same))?.focus({
-      preventScroll: true,
-    });
+    (found[n]?.className === at.className ? found[n] : found.find(same))?.focus(
+      { preventScroll: true },
+    );
   };
 }
 function render(preserve = false) {

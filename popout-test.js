@@ -413,7 +413,7 @@ const shot = (p, name) =>
   await chat.click(".quote");
   await chat.hover(first);
   await chat.click(first + " >> nth=0 >> [title=React]");
-  await chat.click("#modal button:has-text('🔥')");
+  await chat.click("#modal .cell:text-is('🔥') >> nth=0");
   await chat.waitForSelector(".reaction.mine");
   await a.click(".reaction");
   await chat.waitForSelector(".reaction:has-text('2')");
@@ -426,9 +426,9 @@ const shot = (p, name) =>
   await a.waitForSelector("article:has-text('one minute')");
   await chat.waitForSelector("article:has-text('one minute')");
   await chat.click("#library");
-  await chat.waitForSelector("#content .artGrid img");
+  await chat.waitForSelector("#content .bigGrid img");
   await shot(chat, "chat-library.png");
-  await chat.click("#content .artGrid button:has-text('hype')");
+  await chat.click("#content .bigGrid button:has-text('hype')");
   assert.equal(await chat.inputValue("#message"), ":hype:");
   await chat.press("#message", "Enter");
   await a.waitForSelector("article img[alt=':hype:']");
