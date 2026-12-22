@@ -603,7 +603,6 @@ function decorate(a, d, m) {
     change = meta.changes[key] || {},
     text = d.querySelector("p");
   a.dataset.post = key;
-  const special = postExtras(text, m);
   function send(type, value) {
     api.send({ type, id: m.id, from: m.from, value });
   }
@@ -619,6 +618,7 @@ function decorate(a, d, m) {
     b.className = "quote";
     text.before(b);
   }
+  const special = postExtras(text, m);
   if (!special) {
     emojiText(text, m.text);
     markMentions(text, m);

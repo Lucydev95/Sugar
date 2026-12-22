@@ -166,7 +166,7 @@ cardRoot.setAttribute("role", "region");
 cardRoot.setAttribute("aria-label", "Invitations");
 document.body.append(cardRoot);
 // Everything outside an open dialog is out of reach, so the cards move into it.
-function placeCards() {
+function placeInvites() {
   const home = $("modal").open ? $("modal") : document.body,
     open = cardRoot.matches(":popover-open");
   if (cardRoot.parentElement !== home) home.append(cardRoot);
@@ -174,7 +174,7 @@ function placeCards() {
   if (!inviteCards.size) return open && cardRoot.hidePopover();
   if (!cardRoot.matches(":popover-open")) cardRoot.showPopover();
 }
-new MutationObserver(placeCards).observe($("modal"), {
+new MutationObserver(placeInvites).observe($("modal"), {
   attributeFilter: ["open"],
 });
 function showCard(peer, m, wanted) {
@@ -240,7 +240,7 @@ function showCard(peer, m, wanted) {
   cardRoot.append(node);
   while (inviteCards.size > 3) closeCard(inviteCards.keys().next().value);
   refreshCards();
-  placeCards();
+  placeInvites();
   startInviteTimer();
   const body = watch ? node.querySelector("small").textContent : "";
   if (typeof alertUser === "function")
@@ -258,7 +258,7 @@ function closeCard(id) {
   const focused = card.node.contains(document.activeElement);
   inviteCards.delete(id);
   card.node.remove();
-  placeCards();
+  placeInvites();
   if (focused && !$("modal").open) $("message").focus();
 }
 function refreshCards() {
