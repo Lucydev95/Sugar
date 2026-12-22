@@ -85,7 +85,8 @@ function rooms(root) {
       child.on("exit", () => reject(Error(error || "Server exited")));
       // The server answers every command with one line, in order.
       const replies = [],
-        listeners = [];
+        listeners = [],
+        events = [];
       let ready, secret;
       const exited = new Promise((ok) =>
         child.on("exit", () => {
@@ -112,6 +113,7 @@ function rooms(root) {
           uses = 0,
           label = "",
           kind = "direct",
+          lasting = false,
         } = typeof options === "number" ? { seconds: options } : options || {};
         if (
           !Number.isInteger(seconds) ||
@@ -131,6 +133,7 @@ function rooms(root) {
           uses,
           label,
           kind,
+          lasting,
         });
         if (!/^[a-f0-9]{64}$/.test(ticket)) throw Error("Invalid invite");
         return ticket;
@@ -157,7 +160,7 @@ function rooms(root) {
               secret = message.secret;
               ready.sessionToken = message.sessionToken;
               listeners.forEach((fn) => fn());
-            }
+            } else events.forEach((fn) => fn(message));
             return;
           }
           if (ready) {
@@ -198,6 +201,8 @@ function rooms(root) {
             ticket,
             snapshot,
             onLinks: (fn) => listeners.push(fn),
+            onEvent: (fn) => events.push(fn),
+            request,
             exited,
             child,
           };
@@ -257,6 +262,7 @@ function connect(
         slim: true,
         presence,
         delta: true,
+        handover: true,
       });
     },
   );
