@@ -452,10 +452,12 @@ async function channels() {
       voice: ["Lounge", "Den", "AFK"],
       perms: { "text/staff": { view: "Moderator", send: "Member" } },
       afk: { zone: "AFK", minutes: 10 },
+      music: { Den: true },
     },
   });
   const hostKey = identity();
   const owner = await join(h.link(), "Host", { owner: h.owner, key: hostKey });
+  assert.deepEqual(owner.welcome.meta.music, { Den: true });
   assert.deepEqual(owner.welcome.meta.perms["text/staff"], {
     view: "Moderator",
     send: "Moderator",
@@ -553,6 +555,8 @@ async function channels() {
   });
   assert.equal((await guest.take("moved")).zone, "Cave");
   await owner.take("users", inZone(guest, "Cave", true));
+  // Music quality follows a rename and leaves with the channel.
+  await owner.take("social", (m) => m.meta.music?.Cave && !m.meta.music.Den);
   await owner.ask({
     type: "perms",
     kind: "voice",
@@ -560,6 +564,10 @@ async function channels() {
     send: "Owner",
   });
   await owner.ask({ type: "deleteChannel", kind: "voice", key: "Cave" });
+  await owner.take(
+    "social",
+    (m) => !m.meta.voice.includes("Cave") && !m.meta.music.Cave,
+  );
   assert.equal((await guest.take("moved")).zone, "AFK");
   await owner.ask({ type: "perms", kind: "voice", key: "AFK", send: "Owner" });
   assert.equal((await guest.take("moved")).zone, null);

@@ -57,6 +57,8 @@ const fs = require("node:fs"),
     await p.waitForFunction(() => !![...peers.values()][0].guard);
   }
   await b.click("#options");
+  // RNNoise removes test tones.
+  await b.uncheck("#denoise");
   await b.locator("#micLimit").evaluate((r) => {
     r.value = 60;
     r.oninput();

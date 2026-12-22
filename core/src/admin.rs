@@ -152,7 +152,7 @@ pub(super) fn template(t: &V) -> Result<V> {
     let obj = t.as_object().context("Invalid server template")?;
     ensure!(
         obj.keys()
-            .all(|k| matches!(k.as_str(), "text" | "voice" | "perms" | "afk")),
+            .all(|k| matches!(k.as_str(), "text" | "voice" | "perms" | "afk" | "music")),
         "Unknown server template setting"
     );
     for kind in ["text", "voice"] {
@@ -197,6 +197,15 @@ pub(super) fn template(t: &V) -> Result<V> {
             };
             meta["perms"][key] =
                 permission(kind, get("view", "Reader"), send).context("Invalid template roles")?;
+        }
+    }
+    if !t["music"].is_null() {
+        for (zone, on) in t["music"].as_object().context("Invalid template music")? {
+            ensure!(
+                has(&meta, "voice", zone) && *on == true,
+                "Invalid template music"
+            );
+            meta["music"][zone] = json!(true);
         }
     }
     let afk = &t["afk"];
@@ -1016,6 +1025,13 @@ impl Room {
                         {
                             meta["perms"][format!("{kind}/{to}")] = p;
                         }
+                        if kind == "voice" {
+                            if let Some(map) = meta["music"].as_object_mut() {
+                                if let Some(on) = map.remove(key) {
+                                    map.insert(to.into(), on);
+                                }
+                            }
+                        }
                         if kind == "voice" && meta["afk"]["zone"] == key {
                             meta["afk"]["zone"] = json!(to);
                         }
@@ -1035,6 +1051,11 @@ impl Room {
                         list.retain(|n| n != key);
                         if let Some(p) = meta["perms"].as_object_mut() {
                             p.remove(&path);
+                        }
+                        if kind == "voice" {
+                            if let Some(map) = meta["music"].as_object_mut() {
+                                map.remove(key);
+                            }
                         }
                         if kind == "voice" && meta["afk"]["zone"] == key {
                             meta.as_object_mut().context(FULL)?.remove("afk");

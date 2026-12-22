@@ -463,6 +463,7 @@ const serverAdmin = (() => {
           "Only the owner can delete channels or change who can use them.",
         ),
       );
+    root.append(musicHint());
     const afk = owner ? afkForm(root) : null;
     const saved = owner ? templateForm(root) : null;
     function make(kind, item) {
@@ -493,7 +494,17 @@ const serverAdmin = (() => {
       });
       rename.setAttribute("aria-label", "Rename " + key);
       const selects = {};
-      let remove;
+      let remove, music;
+      if (kind === "voice") {
+        music = toggle(row.node, "music-" + key, "Music quality (stereo)", {
+          ["music-" + key]: musicRoom(key),
+        });
+        music.dataset.music = key;
+        music.addEventListener("change", () =>
+          send({ type: "music", key, value: music.checked }),
+        );
+        row.node.insertBefore(music.parentNode, row.extra);
+      }
       if (owner) {
         remove = button(row.tools, "Delete", () =>
           confirmIn(
@@ -547,6 +558,7 @@ const serverAdmin = (() => {
         update() {
           const r = rule(kind, key);
           for (const [id, s] of Object.entries(selects)) follow(s, r[id]);
+          if (music) music.checked = musicRoom(key);
           if (!owner)
             setText(
               row.detail,
@@ -936,6 +948,15 @@ const serverAdmin = (() => {
           " ",
         );
       }
+      case "music":
+        return (
+          who +
+          " turned music quality " +
+          more.toLowerCase() +
+          " in " +
+          name +
+          "."
+        );
       case "afk":
         return more === "Off"
           ? who + " turned off the AFK room."
@@ -1277,8 +1298,14 @@ const serverAdmin = (() => {
         ? builtin[name]
         : savedTemplates().find((t) => t.name === name);
     if (!t) return undefined;
-    const { text, voice, perms = {}, afk } = t;
-    return { text, voice, perms, ...(afk ? { afk } : {}) };
+    const { text, voice, perms = {}, afk, music } = t;
+    return {
+      text,
+      voice,
+      perms,
+      ...(afk ? { afk } : {}),
+      ...(music ? { music } : {}),
+    };
   }
   function templateForm(root) {
     root.append(el("h4", "Save as template"));
@@ -1296,7 +1323,7 @@ const serverAdmin = (() => {
       form,
       el(
         "small",
-        "Saves the channels, permissions and AFK room on this device for new servers. Messages, members and keys are never included.",
+        "Saves the channels, permissions, music quality and AFK room on this device for new servers. Messages, members and keys are never included.",
       ),
       list,
     );
@@ -1321,6 +1348,9 @@ const serverAdmin = (() => {
       };
       if (meta.afk)
         next.afk = { zone: meta.afk.zone, minutes: meta.afk.minutes };
+      const music = meta.voice.filter((name) => musicRoom(name));
+      if (music.length)
+        next.music = Object.fromEntries(music.map((name) => [name, true]));
       const others = savedTemplates().filter((t) => t.name !== title),
         replaced = others.length < savedTemplates().length;
       try {
@@ -1418,6 +1448,10 @@ const serverAdmin = (() => {
       for (const o of $("zone").options)
         if (o.value === from) o.value = o.textContent = to;
       for (const u of users) if (u.zone === from) u.zone = to;
+      if (meta.music?.[from]) {
+        delete meta.music[from];
+        meta.music[to] = true;
+      }
       return roster();
     }
     if (at >= 0) gone ? list.splice(at, 1) : (list[at] = to);
@@ -1461,6 +1495,7 @@ const serverAdmin = (() => {
     $("zone").value = zone;
     roster();
     updateMedia();
+    roomTypeChanged();
     if (!same) notice("You were moved to " + zone + ".");
   }
   function history(next) {

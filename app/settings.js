@@ -16,6 +16,12 @@ const defaults = {
   streamVolume: 80,
   echo: true,
   noise: true,
+  denoise: true,
+  clicks: true,
+  voiceEffect: "none",
+  autoHeadset: true,
+  spatial: false,
+  micMonitor: true,
   gate: 20,
   micLimit: 75,
   globalTalk: "",
@@ -52,8 +58,18 @@ try {
   // Keep existing download choices. Upgraded profiles can enable installation in Settings.
   if ("autoDownload" in previousPrefs && !("autoInstall" in previousPrefs))
     prefs.autoInstall = false;
+  // Respect an earlier choice to keep the microphone unprocessed.
+  if (previousPrefs.noise === false && !("denoise" in previousPrefs))
+    prefs.denoise = false;
 } catch {}
-const remember = () => (localStorage.sugarPrefs = JSON.stringify(prefs));
+// Automatic device changes are temporary: prefs holds the devices in use, while
+// the saved copy keeps the person's own choice. See voice-devices.js.
+const detours = {};
+const remember = () => {
+  const saved = { ...prefs };
+  for (const kind in detours) saved[kind] = detours[kind].trail[0];
+  localStorage.sugarPrefs = JSON.stringify(saved);
+};
 const devices = navigator.mediaDevices;
 const tracksOff = (s) => s?.getTracks().forEach((t) => t.stop());
 const audioInputs = (list, kind) =>
@@ -64,14 +80,28 @@ const audioInputs = (list, kind) =>
       !["default", "communications"].includes(d.deviceId),
   );
 function audioOptions(p) {
+  const deviceId = p.input ? { exact: p.input } : undefined;
+  if (musicRoom())
+    return {
+      deviceId,
+      channelCount: { ideal: 2 },
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    };
   return {
-    deviceId: p.input ? { exact: p.input } : undefined,
+    deviceId,
     echoCancellation: p.echo,
-    noiseSuppression: p.noise,
-    autoGainControl: p.auto,
+    noiseSuppression: p.noise && !cleansVoice(p),
+    autoGainControl: p.auto && !cleansVoice(p),
   };
 }
-const openInput = (p) => devices.getUserMedia({ audio: audioOptions(p) });
+async function openInput(p) {
+  const music = musicRoom(),
+    stream = await devices.getUserMedia({ audio: audioOptions(p) });
+  stream.music = music;
+  return stream;
+}
 async function setOutput(node, id) {
   if (!node.setSinkId) {
     if (id) throw Error("Output switching unavailable");
@@ -81,31 +111,39 @@ async function setOutput(node, id) {
 }
 let deaf = false,
   holding = false,
+  testingMic = false,
   micGain,
   boardGain,
-  sourceNode;
+  voiceChain;
 function connectInput(stream) {
-  sourceNode?.disconnect();
+  voiceChain?.stop();
   const old = mic;
   mic = stream;
-  mic.getAudioTracks()[0].onended = () => {
-    if (mic === stream) {
-      hangup();
-      notice("Microphone disconnected. Check Settings.");
-    }
-  };
-  sourceNode = context.createMediaStreamSource(stream);
-  setupGate();
+  mic.getAudioTracks()[0].onended = () => micEnded(stream);
+  context.onerror = scanSoon;
+  const music = musicRoom();
+  stream.music ??= music;
+  const chain = (voiceChain = micChain(context, stream, prefs, {
+    music,
+    onLevel: (n) => (localLevel = n),
+    onCut: (cut) => {
+      if (voiceChain === chain) $("micCut").hidden = !cut;
+    },
+  }));
+  chain.music = music;
+  $("micCut").hidden = true;
+  micGain = chain.gain;
+  chain.output.connect(mix);
   applyVoice();
   if (old !== stream) tracksOff(old);
+  syncInput();
 }
 function applyVoice() {
   if (mic) {
-    micGain.gain.value = prefs.gain / 100;
-    micGuard.parameters.get("limit").value = prefs.micLimit;
+    voiceChain.set(prefs);
     boardGain.gain.value = prefs.board / 100;
     mic.getAudioTracks()[0].enabled =
-      !muted && !deaf && (prefs.mode === "Open" || holding);
+      !testingMic && !muted && !deaf && (prefs.mode === "Open" || holding);
   }
   for (const p of peers.values()) p.levels();
   label(
@@ -337,26 +375,83 @@ function settings() {
     btn.classList.toggle("selected", !share);
     sb.classList.toggle("selected", share === true);
   }
+  const hint = (text) => {
+    const note = el("small", text);
+    voice.append(note);
+    return note;
+  };
+  const section = (title) => voice.append(el("h4", title));
+  section("Devices and test");
   const dev = group(voice),
+    deviceNote = hint(""),
     checks = group(voice, "checks");
+  deviceNote.id = "deviceNote";
   const meter = el("meter");
   meter.min = 0;
   meter.max = 1;
-  meter.title = "Local microphone level";
+  meter.title = "Microphone level after cleanup and effects";
   const micTest = button(checks, "Test mic", testMic, "mic");
   micTest.id = "testMic";
   checks.append(meter);
   button(checks, "Test output", testTone, "volume-2").id = "testOutput";
   button(checks, "", () => refresh(true), "refresh-cw").title =
     "Refresh devices";
+  const testCut = el("small", "Mic paused · too loud");
+  testCut.id = "testCut";
+  testCut.setAttribute("role", "status");
+  testCut.hidden = true;
+  voice.append(testCut);
+  const testing = group(voice, "pair switches");
+  toggle(testing, "micMonitor", "Hear yourself", d);
+  toggle(testing, "autoHeadset", "Switch when a headset connects", d);
+  hint(
+    "The test plays your mic the way friends hear it, and only to you. Wear headphones to avoid feedback.",
+  );
+  section("Microphone cleanup");
+  const cleaning = group(voice, "pair switches");
+  for (const [id, title] of [
+    ["denoise", "AI noise removal"],
+    ["clicks", "Remove keyboard and mouse clicks"],
+    ["noise", "Noise suppression"],
+    ["echo", "Echo cancellation"],
+    ["auto", "Automatic mic volume"],
+  ])
+    toggle(cleaning, id, title, d);
+  const noiseNote = hint("");
+  noiseNote.id = "noiseNote";
+  const limits = group(voice);
+  slider(limits, "gate", "Background noise gate", 100, d);
+  slider(limits, "micLimit", "Loud mic cutoff", 100, d);
+  hint(
+    "A higher gate blocks louder background sounds. Mic peaks at or above the cutoff pause your voice until it stays below the limit for ¼ second. Lower is stricter, 0 is off. Right-click a member to adjust their incoming cutoff.",
+  );
+  section("Voice effect");
+  selectField(
+    group(voice),
+    "voiceEffect",
+    "Voice changer",
+    [
+      ["none", "None"],
+      ["deep", "Deep"],
+      ["high", "High"],
+      ["chipmunk", "Chipmunk"],
+      ["giant", "Giant"],
+      ["robot", "Robot"],
+      ["radio", "Radio"],
+      ["cave", "Cave"],
+      ["alien", "Alien"],
+    ],
+    d,
+  );
+  section("Levels");
   const levels = group(voice);
   slider(levels, "gain", "Microphone gain", 200, d);
   slider(levels, "volume", "Voice playback", 100, d);
-  const extras = group(voice);
-  slider(extras, "board", "Soundboard level", 100, d);
-  slider(extras, "streamVolume", "Stream playback", 100, d);
+  slider(levels, "board", "Soundboard level", 100, d);
+  slider(levels, "streamVolume", "Stream playback", 100, d);
+  section("Talking");
   const mode = group(voice);
-  const inputMode = selectField(
+  selectField(
     mode,
     "mode",
     "Voice mode",
@@ -373,42 +468,40 @@ function settings() {
     ["V", "T", "B", "X"].map((k) => ["Key" + k, k]),
     d,
   );
-  key.disabled = d.mode === "Open";
-  inputMode.addEventListener(
-    "change",
-    () => (key.disabled = d.mode === "Open"),
-  );
-  const switches = group(voice, "pair switches");
-  for (const [id, title] of [
-    ["echo", "Echo cancellation"],
-    ["noise", "Noise suppression"],
-    ["auto", "Auto gain control"],
-    ["joinMuted", "Join muted"],
-  ])
-    toggle(switches, id, title, d);
-  slider(voice, "gate", "Background noise gate", 100, d);
-  slider(voice, "micLimit", "Loud mic cutoff", 100, d);
-  voice.append(
-    el(
-      "small",
-      "Mic peaks at or above this level pause your outgoing voice. It fades back after ¼ second below the limit. Lower is stricter. Set to 0 to disable. Right-click a member to adjust their incoming cutoff.",
-    ),
-  );
   selectField(
-    voice,
+    mode,
     "globalTalk",
     "Global hold key · push-to-talk mode",
     [["", "Off"], ...["F6", "F7", "F8", "F9", "F10"].map((k) => [k, k])],
     d,
   );
-  toggle(switches, "boardKeys", "Global soundboard · Ctrl+Alt+1–9", d);
+  const switches = group(voice, "pair switches");
+  toggle(switches, "joinMuted", "Join muted", d);
   toggle(switches, "hotkey", "Global mute · Ctrl+Shift+M", d);
-  voice.append(
-    el(
-      "small",
-      "Letter keys work inside Sugar. Global keys work in other apps on Windows and X11 while in voice. Higher gate levels block louder background sounds.",
-    ),
+  toggle(switches, "boardKeys", "Global soundboard · Ctrl+Alt+1–9", d);
+  hint(
+    "Letter keys work inside Sugar. Global keys work in other apps on Windows and X11 while in voice.",
   );
+  section("Listening");
+  toggle(group(voice, "pair switches"), "spatial", "Spatial voice", d);
+  hint("Spreads friends out around you. Works best with headphones.");
+  function dependents() {
+    key.disabled = d.mode === "Open";
+    $("clicks").disabled = !cleansVoice(d);
+    $("noise").disabled = cleansVoice(d);
+    noiseNote.textContent = cleansVoice(d)
+      ? "Noise suppression is off while AI noise removal does its job."
+      : d.denoise
+        ? "AI noise removal is unavailable. Noise suppression is used instead."
+        : "Turn on AI noise removal to filter clicks too.";
+  }
+  dependents();
+  // Fields update d first, then these bubble up to a running test.
+  for (const type of ["input", "change"])
+    voice.addEventListener(type, () => {
+      dependents();
+      tuneTest();
+    });
   sharing.append(
     el(
       "p",
@@ -428,10 +521,12 @@ function settings() {
   );
   const info = el("small", "", "info");
   info.setAttribute("role", "status");
-  c.append(info);
-  const actions = group(c, "actions");
+  const bar = group(c, "savebar");
+  bar.append(info);
+  const actions = group(bar, "actions");
   button(actions, "Reset defaults", () => {
     Object.assign(d, defaults);
+    picked.add("input").add("output");
     applyLook(d);
     for (const [id, val] of Object.entries(d)) {
       const input = $(id);
@@ -444,7 +539,8 @@ function settings() {
     }
     endTests();
     $("encoder").dispatchEvent(new Event("change"));
-    key.disabled = true;
+    dependents();
+    describeDevices();
     info.textContent = "Defaults restored. Save to apply.";
   }).id = "reset";
   const save = button(actions, "Save settings", saveAll, "check");
@@ -452,20 +548,32 @@ function settings() {
   save.className = "primary";
   let monitor,
     ctx,
+    chain,
+    speaker,
+    opened,
     sound,
     frame,
+    retuning = false,
     generation = 0,
     dead = false;
+  const picked = new Set();
   function endTests() {
     generation++;
     cancelAnimationFrame(frame);
+    chain?.stop();
     tracksOff(monitor);
-    monitor = null;
     ctx?.close();
     sound?.close();
-    sound = ctx = null;
+    monitor = chain = speaker = sound = ctx = null;
+    retuning = false;
     meter.value = 0;
+    testCut.hidden = true;
+    meter.classList.remove("cut");
     label("testMic", "Test mic", "mic");
+    if (testingMic) {
+      testingMic = false;
+      applyVoice();
+    }
   }
   let previousDevices = "",
     revision = 0;
@@ -499,54 +607,151 @@ function settings() {
           title,
           [["", "System default"], ...choices],
           d,
-        ).addEventListener("change", endTests);
+        ).addEventListener("change", () => {
+          picked.add(id);
+          describeDevices();
+        });
       }
+      describeDevices();
     } catch {
       info.textContent = "Could not read the device list.";
     }
   }
+  function describeDevices() {
+    const notes = ["input", "output"]
+      .filter((kind) => detours[kind] && !picked.has(kind))
+      .map((kind) => detours[kind].headset);
+    const headset = notes.find(Boolean);
+    deviceNote.hidden = !notes.length;
+    deviceNote.textContent = headset
+      ? "Using " +
+        headset +
+        " while it is connected. Pick a device to change that."
+      : "Your usual device is disconnected. Sugar returns to it when it is back.";
+  }
+  // Follow a headset that connects while Settings is open, but leave alone
+  // anything already picked here.
+  devicesMoved = () => {
+    let moved = false;
+    for (const kind of ["input", "output"]) {
+      if (picked.has(kind) || d[kind] === prefs[kind]) continue;
+      d[kind] = prefs[kind];
+      moved = true;
+    }
+    if (!moved) return describeDevices();
+    previousDevices = "";
+    refresh();
+    tuneTest();
+  };
+  const testKey = () => JSON.stringify(audioOptions(d));
+  async function connectTest(token) {
+    const key = testKey(),
+      s = await openInput(d);
+    if (dead || generation !== token) return tracksOff(s);
+    const next = micChain(ctx, s, d, {
+      onCut: (cut) => {
+        if (chain !== next) return;
+        testCut.hidden = !cut;
+        meter.classList.toggle("cut", cut);
+      },
+    });
+    chain?.stop();
+    tracksOff(monitor);
+    testCut.hidden = true;
+    meter.classList.remove("cut");
+    monitor = s;
+    chain = next;
+    opened = key;
+    chain.output.connect(speaker.input);
+    s.getAudioTracks()[0].onended = () => {
+      if (monitor !== s) return;
+      endTests();
+      info.textContent = "That microphone was disconnected.";
+    };
+  }
+  // Applies the unsaved settings to a running test. Only a different device or
+  // browser setting needs the mic to be opened again.
+  async function tuneTest() {
+    if (!chain) return;
+    speaker.volume.gain.setTargetAtTime(
+      d.micMonitor ? 1 : 0,
+      ctx.currentTime,
+      0.01,
+    );
+    chain.set(d);
+    if (retuning) return;
+    retuning = true;
+    const token = generation;
+    try {
+      while (
+        generation === token &&
+        (opened !== testKey() || ctx.sinkId !== d.output)
+      ) {
+        if (ctx.sinkId !== d.output) await setOutput(ctx, d.output);
+        if (generation === token && opened !== testKey())
+          await connectTest(token);
+      }
+    } catch {
+      if (generation !== token) return;
+      endTests();
+      info.textContent = "That device is unavailable. Choose another one.";
+    } finally {
+      if (generation === token) retuning = false;
+    }
+  }
   async function testMic() {
-    if (monitor) {
+    if (testingMic) {
       endTests();
       info.textContent = "Test stopped.";
       return;
     }
     endTests();
     const token = generation;
+    // A call keeps its own mic open. Silence it so the room hears no test.
+    testingMic = true;
+    applyVoice();
+    label("testMic", "Stop test", "mic-off");
     try {
-      const s = await openInput(d);
-      if (dead || generation !== token) {
-        tracksOff(s);
-        return;
-      }
-      monitor = s;
-      ctx = new AudioContext();
-      const analyser = ctx.createAnalyser(),
-        buf = new Float32Array(512);
-      const silent = ctx.createGain();
-      silent.gain.value = 0;
-      ctx.createMediaStreamSource(s).connect(analyser);
-      analyser.connect(silent);
-      silent.connect(ctx.destination);
-      ctx.resume();
+      await loadCleanup();
+      if (generation !== token) return;
+      const ac = (ctx = new AudioContext({ sampleRate: 48000 }));
+      ac.onerror = () => {
+        if (ctx !== ac) return;
+        endTests();
+        info.textContent = "That output was disconnected.";
+      };
+      await setOutput(ac, d.output);
+      await ac.resume();
+      await prepareVoice(ac);
+      if (generation !== token) return;
+      const analyser = ac.createAnalyser(),
+        volume = ac.createGain(),
+        buf = new Float32Array(1024);
+      analyser.fftSize = buf.length;
+      volume.gain.value = d.micMonitor ? 1 : 0;
+      analyser.connect(volume).connect(ac.destination);
+      speaker = { input: analyser, volume };
+      await connectTest(token);
+      if (generation !== token) return;
+      dependents();
       function loop() {
         analyser.getFloatTimeDomainData(buf);
         meter.value = Math.min(
           1,
-          (Math.sqrt(buf.reduce((v, n) => v + n * n, 0) / buf.length) *
-            d.gain) /
-            25,
+          Math.sqrt(buf.reduce((v, n) => v + n * n, 0) / buf.length) * 4,
         );
         frame = requestAnimationFrame(loop);
       }
       loop();
-      label("testMic", "Stop test", "mic-off");
-      info.textContent =
-        "Local input meter. The test does not send audio to the room.";
+      info.textContent = mic
+        ? "Only you hear this test. Friends in voice can't hear you until it stops."
+        : "Only you hear this test.";
       refresh();
+      tuneTest();
     } catch {
+      if (generation !== token) return;
       endTests();
-      info.textContent = "Check microphone access or choose another input.";
+      info.textContent = "Check microphone access or choose another device.";
     }
   }
   async function testTone() {
@@ -589,7 +794,12 @@ function settings() {
       return;
     }
     save.disabled = true;
+    // Wait for a headset switch in progress, then hold off the next one.
+    await takeTurn(() => applyAll(nextRelay)).catch(() => {});
+  }
+  async function applyAll(nextRelay) {
     let next;
+    await syncInput();
     const current = mic,
       model = { ...d };
     try {
@@ -616,7 +826,11 @@ function settings() {
       const changedUpdate = ["autoCheck", "autoDownload", "autoInstall"].some(
         (k) => model[k] !== prefs[k],
       );
+      const left = {};
+      for (const kind of picked) left[kind] = prefs[kind];
+      const enabling = model.autoHeadset && !prefs.autoHeadset;
       prefs = model;
+      devicesPicked(left, enabling);
       if (changedUpdate) updatePolicy();
 
       holding = false;
@@ -649,6 +863,7 @@ function settings() {
   devices.addEventListener("devicechange", changed);
   cleanup = () => {
     dead = true;
+    devicesMoved = () => {};
     applyLook(prefs);
     clearInterval(poll);
     endTests();

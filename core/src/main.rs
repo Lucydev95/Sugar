@@ -86,7 +86,7 @@ impl Room {
     fn dispatch(&mut self, uid: &str, m: V) {
         match field(&m, "type") {
             "profile" | "role" | "asset" | "theme" | "channel" | "delete" | "pin" | "edit"
-            | "react" => self.social(uid, &m),
+            | "react" | "music" => self.social(uid, &m),
             "admin" | "kick" | "ban" | "unban" | "revokeInvite" | "resetLinks"
             | "renameChannel" | "deleteChannel" | "perms" | "afk" => self.manage(uid, &m),
             "party" => self.party(uid, &m),

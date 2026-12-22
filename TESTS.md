@@ -6,6 +6,14 @@
 - `admin-test.js`, `party-test.js`, `robustness-test.js`, `privacy-test.js` and the desktop part of `backup-test.js` also passed on a Windows runner with a Windows build of the room server.
 - Not tested: the new screens on Windows, a real system keyring, limited invites over public relays, Docker, and AFK over real elapsed time.
 
+# Voice quality checks (next release)
+
+- `cleanup-test.js` runs the bundled RNNoise build on synthetic speech: noise reduction in pauses, preserved speech level, click removal, automatic volume, peaks, live switching and bad samples. `effects-test.js`, `devices-test.js` and `cutoff-test.js` cover the other processing and the headset decisions without a desktop.
+- With virtual microphones and outputs on Linux, `mictest-test.js`, `listen-test.js`, `music-test.js`, `voice-test.js` and `options-test.js` drive two or three clients through mic test playback, headset connects and disconnects during a call, the equalizer, spatial seats and stereo channels including simulated older clients.
+- Generated speech over pink noise in a two-client call: noise between words fell from -45 dBFS to silence and speech stayed within 1 dB.
+- RNNoise used about 14% of one core on the cloud test machine, and about 1% while muted.
+- Not tested: real voices, physical headsets and Bluetooth, Windows, and real older versions of Sugar. `gaming-test.js` and `extras-test.js` fail on this test machine with and without these changes.
+
 ---
 
 # Sugar 0.9.1 release checks

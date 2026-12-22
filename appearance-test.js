@@ -103,6 +103,9 @@ async function open(i) {
   await b.fill("#url", invite);
   await b.click("#start");
   await b.waitForSelector("#room");
+  // RNNoise removes the fake microphone's beeps.
+  for (const page of [p, b])
+    await page.evaluate(() => (prefs.denoise = false));
   await p.click('[data-room="Lounge"]');
   await b.click('[data-room="Lounge"]');
   await p.waitForFunction(
