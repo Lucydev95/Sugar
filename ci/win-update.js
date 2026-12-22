@@ -23,7 +23,13 @@ async function update(from, to) {
       : new Response(process.getBuiltinModule("fs").readFileSync(a.file));
   }, { v: to, name, size: body.length, file, hash: crypto.createHash("sha256").update(body).digest("hex") });
   assert.equal(await p.evaluate(() => api.updates(true)), to);
-  assert.equal(await p.evaluate((v) => api.stageUpdate(v), to), true);
+  // 0.9.1 finds the published 1.0.0 at startup by itself. While it downloads that, it refuses another.
+  let staged = false;
+  for (let i = 0; i < 60 && !staged; i++) {
+    staged = await p.evaluate(async (v) => (await api.updates(true)) === v && (await api.stageUpdate(v)), to);
+    if (!staged) await wait(2000);
+  }
+  assert.equal(staged, true);
   const t = Date.now();
   await p.evaluate(() => api.windowAction("quit")).catch(() => {});
   await until(() => running(name), "setup starts", 20).catch((e) => { if (version() !== to) throw e; });
