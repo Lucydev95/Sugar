@@ -89,7 +89,8 @@ const started = app.whenReady().then(() => {
     minHeight: 625,
     backgroundColor: "#0b192a",
     frame: false,
-    show: !lifecycle.startHidden,
+    show:
+      !lifecycle.startHidden && !app.commandLine.hasSwitch("self-test"),
     icon: path.join(__dirname, "sugar.png"),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),

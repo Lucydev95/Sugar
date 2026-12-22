@@ -34,7 +34,7 @@ const { rooms, connect } = require("./app/room");
     assert.equal(profile, path.join(cfg, "Rally"));
     await p.fill("#nickname", "Alice");
     await p.click("#saved button", { timeout: 5000 });
-    assert.equal(await p.innerText("#server"), "Saved host");
+    await p.waitForFunction(() => $("server").innerText === "Saved host");
     console.log("Upgrade and legacy invites passed");
   } finally {
     await app.close();
