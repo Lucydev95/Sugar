@@ -6,13 +6,18 @@ permissions:
   contents: write
 jobs:
   payload:
+    if: "!contains(github.event.head_commit.message, '[tests]')"
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
-      - timeout-minutes: 4
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full gcc-mingw-w64-x86-64
+      - run: |
+          for i in 1 2 3; do
+            timeout 80 sudo apt-get -o Acquire::Retries=0 -o Acquire::http::Timeout=12 install -y -qq gcc-mingw-w64-x86-64 && exit 0
+            sudo sed -i 's|azure.archive.ubuntu.com|archive.ubuntu.com|g' /etc/apt/sources.list /etc/apt/sources.list.d/* /etc/apt/apt-mirrors.txt || true
+            timeout 80 sudo apt-get update -qq || true
+          done; exit 1
       - run: bash ci/payload.sh
         env: {GH_TOKEN: '${{ github.token }}'}
       - uses: actions/upload-artifact@v4
@@ -40,9 +45,10 @@ jobs:
         env: {GH_TOKEN: '${{ github.token }}'}
         run: |
           gh release delete store-test -R "$GITHUB_REPOSITORY" --yes || true
-          gh release create store-test -R "$GITHUB_REPOSITORY" --draft --prerelease --title 'Store package (temporary)' --notes 'Not for users.' out/SugarChat-1.0.0-x64.msix
+          gh release create store-test -R "$GITHUB_REPOSITORY" --draft --prerelease --title 'Store package (temporary)' --notes 'Not for users.' out/*.msix
   test:
     needs: package
+    if: "!cancelled() && (needs.package.result == 'success' || contains(github.event.head_commit.message, '[tests]'))"
     runs-on: windows-latest
     timeout-minutes: 35
     strategy:
@@ -51,8 +57,9 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with: {name: msix, path: out}
+      - shell: bash
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: gh release download store-test -R "$GITHUB_REPOSITORY" -D out -p '*.msix'
       - name: Install with a certificate that only this machine trusts
         shell: powershell
         run: |
