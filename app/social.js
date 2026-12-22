@@ -120,6 +120,7 @@ function drawRooms() {
     join.setAttribute("aria-pressed", String(active));
     join.append(el("small", String(occupants.length)));
     serverAdmin.markVoice(join, name);
+    channelMenu.attach(join, "voice", name);
     for (const u of occupants) {
       const row = button(root, "", () => openPerson(u.id));
       row.className = "roomMember";
