@@ -5,13 +5,14 @@ const fs = require("node:fs"),
   crypto = require("node:crypto");
 const { pipeline } = require("node:stream/promises"),
   { promisify } = require("node:util");
-const magic = Buffer.from("SUGAR09!"),
-  ext = ["json", "jsonl", "social", "admin"];
-// Older backups hold three files, without the administration data.
+const magic = Buffer.from("SUGAR10!"),
+  ext = ["json", "jsonl", "social", "admin", "extra", "voice"];
+// Older backups lack the administration data, or polls, events and voice messages.
 const formats = {
   __proto__: null,
   "SUGAR08!": ext.slice(0, 3),
-  "SUGAR09!": ext,
+  "SUGAR09!": ext.slice(0, 4),
+  "SUGAR10!": ext,
 };
 const rootFile = (root, id) => {
   if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id))
@@ -81,10 +82,10 @@ async function restore(root, file, pass) {
   const created = [];
   try {
     const size = (await fh.stat()).size;
-    const start = Buffer.alloc(68),
+    const start = Buffer.alloc(36 + 8 * ext.length),
       tag = Buffer.alloc(16);
     if (size < 77) throw Error("Incomplete backup");
-    await fh.read(start, 0, 68, 0);
+    await fh.read(start, 0, start.length, 0);
     await fh.read(tag, 0, 16, size - 16);
     const files = formats[start.toString("latin1", 0, 8)];
     if (!files) throw Error("Invalid backup");
@@ -146,7 +147,7 @@ async function restore(root, file, pass) {
     config.secret = crypto.randomBytes(32).toString("hex");
     await fs.promises.writeFile(staged[0], JSON.stringify(config));
     // The configuration goes last, so a partial room is never listed.
-    for (const i of [1, 2, 3, 0])
+    for (const i of [...ext.keys()].slice(1).concat(0))
       if (lengths[i]) {
         const dest = base + "." + ext[i];
         await fs.promises.copyFile(staged[i], dest, fs.constants.COPYFILE_EXCL);

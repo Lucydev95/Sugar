@@ -36,6 +36,8 @@ function room(root, title = "Clubhouse") {
   fs.writeFileSync(base + ".jsonl", '{"text":"hello"}\n');
   fs.writeFileSync(base + ".social", '{"roles":{}}');
   fs.writeFileSync(base + ".admin", '{"known":{}}');
+  fs.writeFileSync(base + ".extra", '{"polls":{},"events":[]}');
+  fs.writeFileSync(base + ".voice", "sound");
   return id;
 }
 const keyring = (over) => ({
@@ -114,14 +116,14 @@ async function oldFormat() {
   );
   await assert.rejects(restore(dest, file, pass), /already exists/);
 
-  // New format: all four files, with damaged lengths and leftovers refused.
+  // New format: all files, with damaged lengths and leftovers refused.
   const now = path.join(temp(), "new.sugarbackup"),
     second = temp();
   await save(root, id, now, pass);
-  assert.equal(fs.readFileSync(now).toString("latin1", 0, 8), "SUGAR09!");
+  assert.equal(fs.readFileSync(now).toString("latin1", 0, 8), "SUGAR10!");
   const good = fs.readFileSync(now),
     bad = now + ".bad";
-  for (const at of [36, 44, 52, 60])
+  for (const at of [36, 44, 52, 60, 68, 76])
     for (const value of [2n ** 64n - 1n, 2n ** 53n, 0n]) {
       const copy = Buffer.from(good);
       copy.writeBigUInt64BE(value, at);

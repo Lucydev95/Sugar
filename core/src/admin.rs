@@ -12,7 +12,8 @@ use std::{
 };
 
 const FULL: &str = "Room storage full or unavailable";
-const FILES: [&str; 4] = ["json", "social", "admin", "jsonl"];
+// The first four are small and copied at once for a backup.
+const FILES: [&str; 6] = ["json", "social", "admin", "extra", "jsonl", "voice"];
 
 #[derive(Default)]
 pub(super) struct Traffic {
@@ -72,6 +73,7 @@ pub(super) async fn sampler(room: Arc<Mutex<Room>>) {
         let mut room = lock(&room);
         room.stats.sample();
         room.party_tick();
+        room.extra_tick();
     }
 }
 pub(super) fn now() -> u64 {
@@ -357,7 +359,7 @@ pub(super) fn history(
 pub(super) fn post_key(p: &V) -> String {
     format!("{}/{}", field(p, "from"), field(p, "id"))
 }
-fn private(path: &str) -> Result<File> {
+pub(super) fn private(path: &str) -> Result<File> {
     let mut options = OpenOptions::new();
     options.write(true).create(true).truncate(true);
     #[cfg(unix)]
@@ -391,7 +393,7 @@ fn audit(admin: &mut V, by: &Actor, action: &str, target: (&str, &str), detail: 
 // Text channels that an activity entry names.
 fn channels_in(e: &V) -> Vec<&str> {
     let mut found = Vec::new();
-    if field(e, "action") == "message.delete" {
+    if matches!(field(e, "action"), "message.delete" | "poll.close") {
         found.push(field(e, "detail"));
     } else if let Some(name) = field(e, "target").strip_prefix("text/") {
         found.push(name);
@@ -456,7 +458,7 @@ impl Room {
             name: field(&self.members[uid].user, "name").into(),
         }
     }
-    fn name_of(&self, uid: &str) -> String {
+    pub(super) fn name_of(&self, uid: &str) -> String {
         let online = self.members.get(uid).map(|p| field(&p.user, "name"));
         online
             .or(self.admin["known"][uid]["name"].as_str())
@@ -630,6 +632,8 @@ impl Room {
         }
         self.publish_social(&old);
         self.resync(&old, &ranks, moved);
+        let moved = moved.map(|m| (m.kind.as_str(), m.from.as_str(), m.to.as_deref()));
+        self.extra_synced(&old, moved);
         Ok(())
     }
     fn resync(&mut self, old: &V, ranks: &HashMap<String, u8>, moved: Option<&Moved>) {
@@ -1286,7 +1290,7 @@ fn snapshot(room: &Mutex<Room>) -> Result<V> {
     let copy = || -> Result<()> {
         let (name, length) = {
             let room = lock(room);
-            for ext in &FILES[..3] {
+            for ext in &FILES[..4] {
                 let file = format!("{}.{ext}", room.id);
                 if Path::new(&file).exists() {
                     private(&format!("{dir}/{file}"))?.write_all(&fs::read(&file)?)?;
@@ -1296,9 +1300,9 @@ fn snapshot(room: &Mutex<Room>) -> Result<V> {
         };
         // The log only grows beyond this point, so the rest needs no lock.
         let mut out = private(&format!("{dir}/{name}"))?;
-        let copied = std::io::copy(&mut File::open(name)?.take(length), &mut out)?;
+        let copied = std::io::copy(&mut File::open(&name)?.take(length), &mut out)?;
         ensure!(copied == length, "Incomplete copy");
-        Ok(())
+        voice_notes::copy(room, format!("{dir}/{}", name.replace(".jsonl", ".voice")))
     };
     let mut builder = fs::DirBuilder::new();
     #[cfg(unix)]
