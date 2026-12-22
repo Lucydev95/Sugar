@@ -35,12 +35,26 @@ const { once } = require("node:events");
       await waitVisibility(true);
       await p.bringToFront();
     }
+    async function control(id) {
+      if (!process.env.SUGAR_TEST_X11) return p.click(id);
+      await p.waitForTimeout(300);
+      const rect = await p.locator(id).boundingBox();
+      const bounds = await app.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows()[0].getContentBounds(),
+      );
+      console.log("Native pointer", id, bounds.x + rect.x, bounds.y + rect.y);
+      require("node:child_process").execFileSync("python3", [
+        "native-click.py",
+        String(Math.round(bounds.x + rect.x + rect.width / 2)),
+        String(Math.round(bounds.y + rect.y + rect.height / 2)),
+      ]);
+    }
     await p.waitForSelector("#minWindow");
-    await p.click("#maxWindow");
+    await control("#maxWindow");
     await p.waitForSelector("#maxWindow.restoring");
-    await p.click("#maxWindow");
+    await control("#maxWindow");
     await p.waitForSelector("#maxWindow:not(.restoring)");
-    await p.click("#minWindow");
+    await control("#minWindow");
     await recover();
     await p.fill("#nickname", "Mira");
     await p.fill("#title", "Test room");
@@ -50,7 +64,27 @@ const { once } = require("node:events");
     await p.fill("#message", "keep this draft");
     if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
     const id = await p.evaluate(() => me);
-    await p.click("#hideWindow");
+    for (const gaming of [false, true]) {
+      await p.evaluate(
+        (active) =>
+          document.documentElement.classList.toggle("focusGame", active),
+        gaming,
+      );
+      await control("#maxWindow");
+      await p.waitForSelector("#maxWindow.restoring");
+      await control("#maxWindow");
+      await p.waitForSelector("#maxWindow:not(.restoring)");
+      await control("#minWindow");
+      await recover();
+      if (gaming) {
+        await control("#hideWindow");
+        await recover();
+      }
+    }
+    await p.evaluate(() =>
+      document.documentElement.classList.remove("focusGame"),
+    );
+    await control("#hideWindow");
     await waitVisibility(false);
     if (process.env.TRAY_PROBE) {
       require("child_process").execFileSync(process.env.TRAY_PROBE, [], {

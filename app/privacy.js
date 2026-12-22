@@ -139,7 +139,7 @@ $("security").onclick = async () => {
   );
   root.append(el("h4", "Backups & host migration"));
   button(root, "Restore a backup", () => backupDialog());
-  const rooms = await api.list();
+  const { servers: rooms } = await api.list();
   if (!guest.isConnected) return;
   for (const room of rooms)
     button(root, "Back up " + room.title, () => backupDialog(room));

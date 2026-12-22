@@ -16,9 +16,14 @@ const storage = require("./storage");
 const relayLink = internet();
 let pending = deepLink(process.argv || []),
   loaded = false;
+let restoreRequested =
+  process.platform === "win32" &&
+  (process.argv || []).includes("--restore-window");
 function presentInvite() {
-  if (!loaded || !win || win.isDestroyed()) return;
-  desktop.show();
+  if (!desktop || !win || win.isDestroyed()) return;
+  desktop.show(restoreRequested);
+  restoreRequested = false;
+  if (!loaded) return;
   if (pending) {
     win.webContents.send("invitation", pending);
     pending = null;
@@ -28,10 +33,12 @@ if (app.requestSingleInstanceLock) {
   if (!app.requestSingleInstanceLock()) app.quit();
   else
     app.on("second-instance", (_, argv) => {
+      if (argv.includes("--restore-window")) restoreRequested = true;
       pending = deepLink(argv) || pending;
       presentInvite();
     });
 }
+if (restoreRequested) app.disableHardwareAcceleration();
 const muteKey = "CommandOrControl+Shift+M";
 function stop() {
   storage.clear();
@@ -112,7 +119,11 @@ app.whenReady().then(() => {
   });
   require("./platform").install(handle, app, win);
   gaming = require("./gaming-main").install(handle, win, require("electron"));
-  handle("list", db.list);
+  handle("list", () => {
+    let unreadable = 0;
+    const servers = db.list(() => unreadable++);
+    return { servers, unreadable };
+  });
   handle("copy", (text) => clipboard.writeText(text));
   handle("sources", async () => {
     const enumerate = (thumbnailSize) =>
@@ -216,7 +227,7 @@ app.whenReady().then(() => {
   ipcMain.on("send", (_, msg) => client?.send(msg));
   win.webContents.on("did-finish-load", () => {
     loaded = true;
-    if (pending) presentInvite();
+    if (pending || restoreRequested) presentInvite();
   });
   win.loadFile("index.html");
 });

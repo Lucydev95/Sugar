@@ -1,14 +1,43 @@
 "use strict";
 const path = require("node:path");
-function install(win, { app, Tray, Menu, nativeImage, ipcMain }) {
+function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
   let tray,
     quitting = false;
-  function show() {
+  function show(recover = false) {
     if (quitting || win.isDestroyed()) return;
     win.setSkipTaskbar(false);
     if (win.isMinimized()) win.restore();
+    if (process.platform === "win32") {
+      const bounds = win.getBounds();
+      const visible = screen
+        .getAllDisplays()
+        .some(
+          ({ workArea: r }) =>
+            Math.min(r.x + r.width, bounds.x + bounds.width) -
+              Math.max(r.x, bounds.x) >=
+              100 &&
+            Math.min(r.y + r.height, bounds.y + bounds.height) -
+              Math.max(r.y, bounds.y) >=
+              60,
+        );
+      if (recover === true || !visible) {
+        if (win.isFullScreen()) win.setFullScreen(false);
+        if (win.isMaximized()) win.unmaximize();
+        const r = screen.getPrimaryDisplay().workArea;
+        const width = Math.min(1210, r.width),
+          height = Math.min(800, r.height);
+        win.setBounds({
+          x: r.x + Math.max(0, Math.floor((r.width - width) / 2)),
+          y: r.y + Math.max(0, Math.floor((r.height - height) / 2)),
+          width,
+          height,
+        });
+      }
+    }
+    if (win.webContents.isCrashed()) win.reload();
     win.show();
     win.focus();
+    if (process.platform === "win32") win.moveTop();
   }
   function hide() {
     if (quitting || win.isDestroyed()) return;

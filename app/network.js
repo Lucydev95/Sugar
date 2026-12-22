@@ -41,13 +41,15 @@ function networkSettings(c, model) {
   toggle(
     c,
     "autoInstall",
-    "Install downloaded updates when Sugar quits",
+    api.windows
+      ? "Install downloaded updates when Sugar quits"
+      : "Install and restart automatically outside rooms",
     model,
   );
   c.append(
     el(
       "small",
-      "Source · Lucydev95/Sugar on GitHub. Requires both checks and downloads. Linux may ask for administrator approval. Closing a hosted room alone never installs an update.",
+      "Source · Lucydev95/Sugar on GitHub. Requires both checks and downloads. Linux asks for system approval and restarts after installation. Automatic restarts wait until you leave the room.",
     ),
   );
   const info = el("small");
@@ -73,7 +75,151 @@ function networkSettings(c, model) {
     return { server, only: state.relayOnly };
   };
 }
+let installingLinux = false,
+  deferredLinux = null,
+  checkingUpdate = false;
+function offerLinux(version, format, info) {
+  const b = $("update");
+  const auto = () => prefs.autoCheck && prefs.autoDownload && prefs.autoInstall;
+  const title = "Install " + version + " · " + format + " & restart";
+  b.title = "Install the verified package and restart Sugar";
+  b.textContent = title;
+  const show = (text) => {
+    if (info?.isConnected) info.textContent = text;
+    b.textContent = text;
+  };
+  let action;
+  async function apply(automatic = false) {
+    if (installingLinux || b.disabled) return;
+    deferredLinux = null;
+    b.disabled = true;
+    if (action) action.disabled = true;
+    let result;
+    try {
+      show("Downloading and verifying " + format + "…");
+      if (!(await api.stageUpdate(version))) {
+        if (!automatic || auto()) show("Update unavailable · Check again");
+        return;
+      }
+      if (automatic && !auto()) return;
+      if (
+        automatic &&
+        (me ||
+          $("start").disabled ||
+          $("modal").open ||
+          $("url").value ||
+          document.activeElement?.matches("input,textarea"))
+      ) {
+        show(title);
+        deferredLinux = () => apply(true);
+        return;
+      }
+      if (!automatic && !me && $("start").disabled) {
+        show("Connecting · Retry update later");
+        return;
+      }
+      installingLinux = true;
+      show("Installing " + format + " · Approve the Linux prompt");
+      result = await api.installLinux(version);
+      if (result === "hidden") {
+        show(title);
+        deferredLinux = () => apply(true);
+        return;
+      }
+      if (result === "restarting") {
+        show("Restarting Sugar…");
+        return;
+      }
+      const reason =
+        {
+          cancelled: "Approval cancelled",
+          denied: "Approval denied or no Linux authentication agent",
+          unavailable:
+            "Install pkexec and " +
+            (format === "RPM" ? "DNF" : "APT") +
+            " or use Download only",
+          unchanged: "New version not installed",
+          invalid: "Package verification failed",
+          restartFailed: "Check the installed version and reopen Sugar",
+        }[result] || "Package installation failed";
+      show(reason + " · Retry");
+    } catch {
+      show("Update failed · Retry or use Download only");
+    } finally {
+      if (result !== "restarting") {
+        installingLinux = false;
+        b.disabled = false;
+        if (action) action.disabled = false;
+      }
+    }
+  }
+  function manual() {
+    if (!me) return apply();
+    const root = modal("Install and restart Sugar?");
+    root.append(
+      el(
+        "p",
+        host
+          ? "Restarting stops this hosted server and disconnects everyone."
+          : "Restarting disconnects you from the room and stops sharing.",
+      ),
+    );
+    button(root, "Install and restart", () => {
+      $("modal").close();
+      apply();
+    });
+    button(root, "Later", () => $("modal").close());
+  }
+  b.onclick = manual;
+  if (info?.isConnected) {
+    const root = info.parentElement;
+    root.querySelector(".installActions")?.remove();
+    const actions = el("div", null, "installActions");
+    root.append(actions);
+    action = button(actions, "Install and restart", manual, "refresh-cw");
+    button(actions, "Download only", async () => {
+      try {
+        info.textContent = (await api.download(version))
+          ? "Verified package saved to Downloads."
+          : "Updater busy. Try again.";
+      } catch {
+        info.textContent = "Download failed. Check Downloads or retry.";
+      }
+    });
+  } else if (prefs.autoCheck && prefs.autoDownload) {
+    if (prefs.autoInstall) return apply(true);
+    return api
+      .download(version)
+      .catch(() => notice("Download failed. Retry in Network & updates."));
+  }
+}
+function resumeLinuxUpdate() {
+  if (
+    !deferredLinux ||
+    me ||
+    $("modal").open ||
+    $("start").disabled ||
+    $("url").value ||
+    document.activeElement?.matches("input,textarea")
+  )
+    return;
+  deferredLinux();
+}
+let queuedCheck;
 async function checkRelease(info) {
+  if (checkingUpdate) {
+    if (info) {
+      queuedCheck = info;
+      info.textContent = "Finishing the current check…";
+    }
+    return;
+  }
+  if (installingLinux || $("update").disabled) {
+    if (info) info.textContent = "Update in progress. Please wait.";
+    return;
+  }
+  checkingUpdate = true;
+  info?.parentElement?.querySelector(".installActions")?.remove();
   try {
     if (info) info.textContent = "Checking GitHub…";
     const format = await api.installerFormat();
@@ -90,8 +236,11 @@ async function checkRelease(info) {
         ? "Update available · " + version + " · " + format
         : "Up to date · " + (await api.version()) + " · " + format;
     const b = $("update");
+    deferredLinux = null;
     b.hidden = !version;
     if (!version) return;
+    if (format === "RPM" || format === "DEB")
+      return await offerLinux(version, format, info);
     b.textContent = "Download " + version + " · " + format;
     b.onclick = async () => {
       b.disabled = true;
@@ -135,6 +284,11 @@ async function checkRelease(info) {
     }
   } catch {
     if (info) info.textContent = "Could not reach GitHub. Try again later.";
+  } finally {
+    checkingUpdate = false;
+    const next = queuedCheck;
+    queuedCheck = null;
+    if (next?.isConnected) void checkRelease(next);
   }
 }
 function tune(j, mbps, backlog) {
@@ -304,9 +458,19 @@ $("health").onclick = () => {
 };
 function updatePolicy() {
   if (!prefs.autoCheck || !prefs.autoDownload || !prefs.autoInstall) {
+    deferredLinux = null;
     api.cancelUpdate();
     $("update").hidden = true;
   } else checkRelease();
+}
+if (typeof window !== "undefined") {
+  window.addEventListener("focus", () => setTimeout(resumeLinuxUpdate, 500));
+  document.addEventListener("focusout", () =>
+    setTimeout(resumeLinuxUpdate, 500),
+  );
+  $("modal").addEventListener("close", () =>
+    setTimeout(resumeLinuxUpdate, 500),
+  );
 }
 if (prefs.autoCheck) checkRelease();
 if (typeof window !== "undefined")
