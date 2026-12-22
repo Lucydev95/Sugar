@@ -262,6 +262,7 @@ function openPerson(id) {
       );
       const mute = toggle(mixer, "localMute", "Mute participant", peer);
       mute.addEventListener("change", () => peer.levels());
+      equalizer(mixer, id);
     }
     button(root, "Copy member ID", () => api.copy(id), "copy");
     function action(title, action, state) {
