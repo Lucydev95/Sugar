@@ -366,7 +366,11 @@ const calm = (p) =>
   assert.deepEqual(await sent(b), [
     {
       title: "Mira in #general",
-      body: "@Nova Star are &lt;b&gt;you&lt;/b&gt; &amp; me on?",
+      // Linux desktops read markup in notifications. Windows does not.
+      body:
+        process.platform === "win32"
+          ? "@Nova Star are <b>you</b> & me on?"
+          : "@Nova Star are &lt;b&gt;you&lt;/b&gt; &amp; me on?",
     },
   ]);
   // An edit is not a new message.

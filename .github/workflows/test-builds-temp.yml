@@ -4,8 +4,10 @@ on:
     branches: [claude/project-thread-wzi15d]
 permissions:
   contents: read
+  actions: read
 jobs:
   build:
+    if: false
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -44,17 +46,16 @@ jobs:
           npm install --ignore-scripts --no-audit --no-save playwright@1.66.1
           bash ci/ui.sh DEB out/Sugar-1.0.1-amd64.deb
   windows-tests:
-    needs: build
     runs-on: windows-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: {part: [again, slow]}
+      matrix: {part: [again]}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: out, path: out}
+        with: {name: out, path: out, run-id: 51128028121, github-token: '${{ github.token }}'}
       - shell: pwsh
         run: |
           choco install ffmpeg -y --no-progress | Select-Object -Last 3

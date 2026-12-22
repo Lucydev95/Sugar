@@ -51,7 +51,17 @@ async function open(name, { extra = [], env = {} } = {}) {
       if (last === true) return;
       await wait(150);
     }
-    throw Error(name + " timed out: " + label + " (" + last + ")");
+    const seen = await js(
+      "JSON.stringify([$('toast').textContent, $('modal').textContent, $('start').disabled, $('room').hidden])",
+    ).catch((e) => e.message);
+    const files = ["session.json", "crash-log.json"].map((f) =>
+      JSON.stringify(read(path.join(root, name, f))),
+    );
+    throw Error(
+      [name + " timed out: " + label + " (" + last + ")", seen, ...files].join(
+        "\n",
+      ),
+    );
   }
   await until("document.readyState === 'complete'");
   await app.evaluate(({ dialog }) => {
