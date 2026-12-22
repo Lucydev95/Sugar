@@ -60,9 +60,7 @@ function applyMeta(data) {
     $("zone").value = current;
   $("crest").hidden = !safeImg(meta.icon);
   if (safeImg(meta.icon)) $("crest").src = meta.icon;
-  $("feed").style.backgroundImage = safeImg(meta.background)
-    ? 'linear-gradient(#041526bf,#041526e8),url("' + meta.background + '")'
-    : "";
+  wallpaper.refresh();
   tabs();
   syncBookmarks();
   roomTypeChanged();
@@ -215,6 +213,8 @@ function socialPacket(p, m, authenticated = false) {
     m.text.length <= 4000
   ) {
     c.messages.push({ text: m.text, time: Date.now() });
+    if (!isReadingPrivate(id))
+      notifySound("dm", { from: id, message: { text: m.text } });
     if (chatWith === id && $("modal").open && $("dmList")) drawDM(id);
     else c.unread = (c.unread || 0) + 1;
     alertUser({
@@ -598,7 +598,16 @@ function jump(key) {
     1000,
   );
 }
-function decorate(a, d, m) {
+function startReply(m) {
+  replyKey = keyOf(m);
+  $("replying").hidden = false;
+  $("replying").replaceChildren(
+    el("span", "Replying to " + m.name + " · " + m.text.slice(0, 55)),
+  );
+  button($("replying"), "", clearReply, "x");
+  $("message").focus();
+}
+function decorate(a, d, m, view = mainView) {
   const key = keyOf(m),
     change = meta.changes[key] || {},
     text = d.querySelector("p");
@@ -613,7 +622,7 @@ function decorate(a, d, m) {
     const b = button(
       d,
       "↳ " + original.name + " · " + visibleText(original).slice(0, 65),
-      () => jump(m.reply),
+      () => view.jump(m.reply),
     );
     b.className = "quote";
     smallEmojis(b);
@@ -632,22 +641,12 @@ function decorate(a, d, m) {
     b.setAttribute("aria-label", title);
   }
   if (serverAdmin.canPost(m.channel))
-    tool("Reply", "reply", () => {
-      replyKey = key;
-      $("replying").hidden = false;
-      $("replying").replaceChildren(
-        smallEmojis(
-          el("span", "Replying to " + m.name + " · " + m.text.slice(0, 55)),
-        ),
-      );
-      button($("replying"), "", clearReply, "x");
-      $("message").focus();
-    });
+    tool("Reply", "reply", () => view.reply(m));
   if (roleOf(me) !== "Reader") {
-    tool("React", "smile", () => pickReaction((v) => send("react", v)));
+    tool("React", "smile", () => pickReaction((v) => send("react", v), view));
     if (m.from === me && !special && serverAdmin.canPost(m.channel))
       tool("Edit", "pencil", () => {
-        const root = modal("Edit message"),
+        const root = view.modal("Edit message"),
           field = el("textarea");
         field.value = m.text;
         field.rows = 5;
@@ -656,7 +655,7 @@ function decorate(a, d, m) {
         button(root, "Save edit", () => {
           if (field.value.trim()) {
             send("edit", field.value.trim());
-            $("modal").close();
+            view.close();
           }
         });
         field.focus();
@@ -664,7 +663,7 @@ function decorate(a, d, m) {
   }
   if (roleOf(me) === "Owner")
     tool("Delete message", "x", () => {
-      const root = modal("Delete this message?");
+      const root = view.modal("Delete this message?");
       root.append(
         el(
           "p",
@@ -676,11 +675,11 @@ function decorate(a, d, m) {
         "Delete message",
         () => {
           send("delete");
-          $("modal").close();
+          view.close();
         },
         "x",
       ).className = "danger";
-      button(root, "Cancel", () => $("modal").close());
+      button(root, "Cancel", () => view.close());
     });
   if (manager())
     tool(change.pinned ? "Unpin" : "Pin", "pin", () => send("pin"));

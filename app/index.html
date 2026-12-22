@@ -8,12 +8,20 @@
     />
     <title>-Sugar-</title>
     <link rel="stylesheet" href="style.css" />
-  <link rel="stylesheet" href="appearance.css" /><link rel="stylesheet" href="social.css"/><link rel="stylesheet" href="streaming.css"/><link rel="stylesheet" href="party.css"/><link rel="stylesheet" href="server-admin.css"/>
-  <link rel="stylesheet" href="posts-extra.css" />
-  <link rel="stylesheet" href="find.css" />
-  <link rel="stylesheet" href="presence.css" />
-  <link rel="stylesheet" href="emoji.css" />
-</head>
+  <link rel="stylesheet" href="appearance.css"/>
+  <link rel="stylesheet" href="social.css"/>
+  <link rel="stylesheet" href="streaming.css"/>
+  <link rel="stylesheet" href="party.css"/>
+  <link rel="stylesheet" href="server-admin.css"/>
+  <link rel="stylesheet" href="posts-extra.css"/>
+  <link rel="stylesheet" href="find.css"/>
+  <link rel="stylesheet" href="presence.css"/>
+  <link rel="stylesheet" href="emoji.css"/>
+  <link rel="stylesheet" href="layout.css"/>
+  <link rel="stylesheet" href="notify-sounds.css"/>
+  <link rel="stylesheet" href="popout.css"/>
+  <link rel="stylesheet" href="theme.css"/>
+  </head>
   <body>
     <div id="windowControls" role="group" aria-label="Window controls">
       <button id="minWindow" title="Minimize to tray" aria-label="Minimize to tray"></button>
@@ -30,7 +38,7 @@
             data-i="settings"
             title="Settings"
           ></button
-          ><strong><img src="mark.svg" /> -Sugar-</strong>
+          ><strong><img src="mark.svg" alt="" /> -Sugar-</strong>
           <h1>Your crew, your server.</h1>
           <span>Peer-to-peer chat, voice & screen sharing</span>
         </div>
@@ -84,7 +92,7 @@
     </section>
     <div id="room" hidden>
       <nav>
-        <header><img src="mark.svg" />-Sugar-</header>
+        <header><img src="mark.svg" alt="" />-Sugar-</header>
         <div class="pad">
           <div class="serverRow"><img id="crest" hidden/><h2 id="server"></h2><button id="manage" title="Server settings" data-i="sliders-horizontal"></button></div>
           <small id="status"></small>
@@ -116,7 +124,7 @@
         <header>
           <i data-i="hash"></i><b id="channel"></b>
           <div class="grow"></div>
-          <button id="gaming" data-i="gamepad-2">Gaming</button><button id="health" title="Live performance" data-i="audio-lines">Stats</button><button id="notifications" data-i="bell" title="Notifications" aria-label="Notifications"></button><input id="search" type="search" placeholder="Search channel" />
+          <button id="popChat" data-i="external-link" title="Open chat in its own window" aria-label="Open chat in its own window"></button><button id="gaming" data-i="gamepad-2">Gaming</button><button id="health" title="Live performance" data-i="audio-lines">Stats</button><button id="notifications" data-i="bell" title="Notifications" aria-label="Notifications"></button><input id="search" type="search" placeholder="Search channel" aria-label="Search channel" />
         </header>
         <div id="consent" hidden></div><div id="live" hidden></div>
         <div id="streams" hidden></div>
@@ -132,7 +140,7 @@
  <button type="button" id="more" data-i="plus" title="Poll or event" aria-label="Poll or event" aria-haspopup="menu" aria-expanded="false" hidden></button>
  <button type="button" id="attach" data-i="paperclip" title="Share a file"></button>
  <button type="button" id="library" data-i="images" title="GIFs, stickers and custom emoji">GIF</button>
-          <textarea id="message" rows="1" maxlength="4000"></textarea
+          <textarea id="message" aria-label="Message" rows="1" maxlength="4000"></textarea
           ><button
             type="button"
             id="smile"
@@ -161,6 +169,7 @@
     </dialog>
     <div id="toast" popover="manual" hidden></div>
     <script src="client.js"></script>
+    <script src="layout.js"></script>
     <script src="stream.js"></script>
     <script src="hardware.js"></script>
     <script src="media.js"></script>
@@ -170,7 +179,7 @@
     <script src="settings.js"></script>
     <script src="voice-devices.js"></script>
     <script src="network.js"></script><script src="picker.js"></script>
-  <script src="gaming.js"></script><script src="record.js"></script><script src="appearance.js"></script><script src="social.js"></script><script src="files.js"></script><script src="privacy.js"></script><script src="secure-chat.js"></script><script src="inbox.js"></script>
+  <script src="gaming.js"></script><script src="record.js"></script><script src="theme.js"></script><script src="appearance.js"></script><script src="social.js"></script><script src="files.js"></script><script src="privacy.js"></script><script src="secure-chat.js"></script><script src="inbox.js"></script>
     <script src="notify.js"></script>
     <script src="presence.js"></script>
     <script src="activity.js"></script>
@@ -185,8 +194,10 @@
     <script src="previews.js"></script>
     <script src="clips.js"></script>
     <script src="performance.js"></script>
+    <script src="notify-sounds.js"></script>
     <script src="party.js"></script>
     <script src="server-admin.js"></script>
+    <script src="popout.js"></script>
     <script src="controller.js"></script>
   </body>
 </html>

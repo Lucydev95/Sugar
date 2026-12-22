@@ -1,0 +1,401 @@
+/* Panels. layout.js sets the columns, so they win over the media queries. */
+#room {
+  position: relative;
+  /* Panels slide past the edges for a moment. */
+  overflow: clip;
+}
+#room > nav {
+  grid-area: nav;
+}
+#room > main {
+  grid-area: main;
+}
+#room > aside {
+  grid-area: aside;
+}
+#room > [data-side="left"] {
+  border-left: 0;
+  border-right: 1px solid var(--line);
+}
+#room > [data-side="right"] {
+  border-right: 0;
+  border-left: 1px solid var(--line);
+}
+/* The window buttons float over the top right corner. Whatever is there keeps
+   them free and stays out of the window's drag region. */
+#room[data-corner="nav"] nav header {
+  app-region: no-drag;
+  padding: 0 105px 0 10px;
+  /* Only the logo fits. */
+  font-size: 0;
+}
+#room:not([data-corner="aside"]) aside header {
+  padding-right: 10px;
+}
+#room[data-corner="main"] main > header {
+  padding-right: 112px;
+}
+.focusGame #room:not([data-corner="main"]) main > header {
+  padding-right: 10px;
+}
+#room > * > header {
+  container-type: inline-size;
+}
+#room nav header {
+  padding-right: 10px;
+}
+#room aside header span::before {
+  filter: var(--icon);
+}
+@container (max-width: 118px) {
+  #room aside header span {
+    font-size: 0;
+  }
+  #room aside header span::before {
+    content: "";
+    display: block;
+    width: 16px;
+    height: 16px;
+    background: url(icons/users.svg) center/contain no-repeat;
+  }
+}
+@media (max-width: 1100px) {
+  #room:not([data-corner="aside"]) aside header span {
+    font-size: 13px;
+  }
+  #room:not([data-corner="aside"]) aside header span::before {
+    content: none;
+  }
+}
+/* Icons alone still have a title and a name for screen readers. */
+@container (max-width: 560px) {
+  #room main > header :is(#gaming, #health) {
+    font-size: 0;
+    gap: 0;
+  }
+}
+
+.panelGrip,
+#room main > header .panelToggle {
+  flex: none;
+  width: auto;
+  padding: 7px;
+  margin: 0;
+}
+#room .panelGrip {
+  margin-left: auto;
+  padding: 7px 1px;
+  cursor: grab;
+  touch-action: none;
+  opacity: 0.55;
+}
+#room .panelGrip:is(:hover, :focus-visible, :active) {
+  opacity: 1;
+}
+.panelGrip:active {
+  cursor: grabbing;
+}
+#room .panelGrip img,
+.panelToggle img {
+  filter: var(--icon);
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+.panelToggle[aria-expanded="false"] {
+  color: var(--aqua);
+  background: var(--tint);
+}
+.panelToggle {
+  position: relative;
+}
+/* The microphone may be on while its buttons are hidden. */
+#room:has(#voice:not([hidden])) #navToggle[aria-expanded="false"]::after {
+  content: "";
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.lifted {
+  z-index: 8;
+  opacity: 0.88;
+  pointer-events: none;
+  box-shadow: 0 0 40px #000a;
+}
+#dropSide {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 7;
+  border: 2px solid var(--accent);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  pointer-events: none;
+}
+#dropSide.right {
+  left: auto;
+  right: 0;
+}
+
+.divider {
+  z-index: 6;
+  outline: none;
+  touch-action: none;
+  app-region: no-drag;
+}
+/* It sits to the right of the edge, clear of the scrollbar on the left. */
+#room > .divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  margin-left: -1px;
+  cursor: col-resize;
+}
+.divider::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+.divider:hover::before {
+  opacity: 0.55;
+}
+.divider:is(:focus-visible, .held)::before {
+  opacity: 1;
+}
+.quiet .divider::before {
+  transition: none;
+}
+#streamsDivider {
+  position: relative;
+  flex: none;
+  height: 8px;
+  margin: -1px 0 -7px;
+  cursor: row-resize;
+}
+#streamsDivider::before {
+  inset: 0 0 auto;
+  width: auto;
+  height: 3px;
+}
+#streams[hidden] + .divider {
+  display: none;
+}
+
+/* A chosen height gives way before the chat gets too small. */
+#room main.sized > #streams {
+  flex: 0 1 var(--tall);
+  height: auto;
+  min-height: 120px;
+  max-height: none;
+}
+#room main.sized > #streams:not([hidden]) ~ #feed {
+  min-height: 150px;
+}
+#room main.sized > #streams:not([hidden]) ~ #partyView {
+  min-height: 260px;
+}
+#room main.sized > :is(#live, #consent, #compose, #streamsDivider) {
+  flex-shrink: 0;
+}
+#room main.beside {
+  position: relative;
+  padding-right: var(--side);
+}
+#room main.beside > header {
+  margin-right: calc(-1 * var(--side));
+  anchor-name: --chatHead;
+}
+#room main.beside > :is(#streams, #streamsDivider) {
+  position: absolute;
+  top: anchor(--chatHead bottom);
+  right: 0;
+  bottom: 0;
+  height: auto;
+  max-height: none;
+  min-height: 0;
+}
+#room main.beside > #streams {
+  width: var(--side);
+  border-left: 1px solid var(--line);
+  grid-template-columns: minmax(0, 1fr);
+}
+#room main.beside > #streams > figure:nth-child(3):last-child {
+  grid-column: auto;
+}
+#room main.beside > #streams:has(> :nth-child(5)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#room main.beside > #streams.focused {
+  grid-template: minmax(0, 3fr) / repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+}
+#room main.beside > #streams.focused > .large {
+  grid-area: 1/1/2/-1;
+}
+#room main.beside > #streams.focused:has(> :last-child:nth-child(2)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+#room main.beside > #streamsDivider {
+  right: calc(var(--side) - 7px);
+  width: 8px;
+  margin: 0;
+  cursor: col-resize;
+}
+#room main.beside > #streamsDivider::before {
+  inset: 0 auto 0 0;
+  width: 3px;
+  height: auto;
+}
+
+/* Leave room to type in a narrow chat. */
+#compose {
+  container-type: inline-size;
+}
+#message {
+  overflow-x: hidden;
+}
+#message::placeholder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container (max-width: 400px) {
+  #compose button {
+    padding: 6px;
+  }
+  #compose #library img {
+    display: none;
+  }
+}
+
+/* Channel transitions. The bar moves to the new channel, see layout.js. */
+#channels button {
+  position: relative;
+}
+#channels .selected,
+.evil #channels .selected {
+  box-shadow: none;
+}
+#channels .selected::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+}
+#room:has(.partyOpen) #channels .selected::before {
+  opacity: 0;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+#feed,
+#partyView {
+  animation: appear 0.15s ease-out;
+}
+
+/* Voice. --loud goes from 0 to 1 and only drives a transform. */
+.speaking.person,
+.speaking.roomMember,
+.evil #room .speaking:is(.person, .roomMember) {
+  color: var(--aqua);
+  background: linear-gradient(
+    100deg,
+    color-mix(in srgb, var(--accent) 20%, transparent),
+    transparent
+  );
+  box-shadow: inset 2px 0 var(--accent);
+}
+.evil :is(#me, figure).speaking {
+  color: inherit;
+  background: none;
+}
+#me {
+  overflow: visible;
+}
+[data-speaker] .avatar {
+  position: relative;
+}
+[data-speaker] .avatar::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+  border: 2px solid var(--accent);
+  border-radius: 14px;
+  box-shadow: 0 0 9px color-mix(in srgb, var(--accent) 60%, transparent);
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    transform 0.13s linear,
+    opacity 0.16s ease;
+  pointer-events: none;
+}
+.roomMember .avatar {
+  overflow: visible;
+}
+.roomMember .avatar::before {
+  border-radius: 12px;
+}
+[data-speaker].speaking .avatar {
+  box-shadow: none;
+  animation: none;
+}
+[data-speaker].speaking .avatar::before {
+  opacity: 1;
+  transform: scale(calc(1 + 0.16 * var(--loud, 0)));
+}
+#streams figure[data-speaker]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  opacity: 0;
+  transition: opacity 0.16s ease;
+  pointer-events: none;
+}
+#streams figure.speaking:not(:fullscreen)::after {
+  opacity: calc(0.55 + 0.45 * var(--loud, 0));
+}
+:is(.quiet, .saving) [data-speaker] .avatar::before,
+:is(.quiet, .saving) #streams figure[data-speaker]::after {
+  transition: none;
+}
+:is(.quiet, .saving) [data-speaker].speaking .avatar::before {
+  transform: none;
+  box-shadow: none;
+}
+:is(.quiet, .saving) #streams figure.speaking:not(:fullscreen)::after {
+  opacity: 1;
+}
+/* Muted and deafened */
+#room :is(.micOff, .deafOff):not(figure) .avatar::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--deep);
+  border-radius: 50%;
+  background: #ffabb7 url(icons/mic-off.svg) center/9px no-repeat;
+}
+#room .deafOff:not(figure) .avatar::after {
+  background-image: url(icons/headphone-off.svg);
+}
+#partyFaces :is(.micOff, .deafOff)::after {
+  content: none;
+}

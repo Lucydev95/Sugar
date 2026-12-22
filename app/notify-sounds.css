@@ -1,0 +1,63 @@
+/* Five tabs share one row, which leaves no room for icons. */
+.wide:not(.serverSettings) #content .tabs:has(> :nth-child(5)) button {
+  padding-inline: 6px;
+}
+.wide:not(.serverSettings) #content .tabs:has(> :nth-child(5)) button img {
+  display: none;
+}
+.wide .soundRows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  margin: 14px 0 12px;
+}
+.wide .soundRow {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.wide .soundRow label {
+  flex: 1;
+}
+.wide #content .soundRow button,
+.wide #content .ownSound button {
+  width: 38px;
+  height: 38px;
+  flex: none;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.wide #content .soundRow button img,
+.wide #content .ownSound button img {
+  margin: 0;
+}
+.wide #content .soundRow button {
+  height: 40px;
+}
+.wide #content .soundRow button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.wide .ownSounds {
+  margin: 10px 0;
+}
+.wide .ownSound {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--line);
+}
+.wide .ownSound span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.wide #content #addSound {
+  width: auto;
+  margin-bottom: 8px;
+}

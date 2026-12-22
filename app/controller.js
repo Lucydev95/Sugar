@@ -82,7 +82,7 @@ if (typeof window !== "undefined")
     // Hiding the window would leave a couch user without a way back.
     const reachable =
       ":is(button, input, select, textarea, a[href], summary, video, " +
-      '[tabindex]:not([tabindex="-1"])):not(:disabled, #windowControls *)';
+      '[tabindex]:not([tabindex="-1"])):not(:disabled, #windowControls *, [role="separator"])';
     let listening = false,
       greeted = false,
       frameId = 0,

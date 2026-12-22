@@ -378,6 +378,7 @@ function roster() {
   }
   presenceRoster();
   liveBadges();
+  voiceRings.refresh();
 }
 function tabs() {
   $("channels").replaceChildren();
@@ -392,8 +393,11 @@ function tabs() {
       () => select(key),
       "hash",
     );
-    if (channel === key) b.className = "selected";
-    else if (drafts.has(key)) b.append(el("small", "Draft", "draftLabel"));
+    if (counts.has(key)) b.classList.add("unread");
+    if (channel === key) {
+      b.classList.add("selected");
+      b.setAttribute("aria-current", "true");
+    } else if (drafts.has(key)) b.append(el("small", "Draft", "draftLabel"));
     if (tags.has(key)) b.classList.add("tagged");
     serverAdmin.markText(b, key);
     notifyMark(b, key);
@@ -402,7 +406,8 @@ function tabs() {
 // A forced switch happens when a channel disappears. It must not pull someone
 // who is typing in a party into a public channel.
 function select(key, forced = false) {
-  const covered = forced && partyMode.cover();
+  const covered = forced && partyMode.cover(),
+    old = channelMotion.from();
   if (!covered) partyMode.hide();
   clearReply();
   if ($("message").value) drafts.set(channel, $("message").value);
@@ -422,6 +427,7 @@ function select(key, forced = false) {
   if (covered) return;
   $("message").focus();
   if (fresh.length) jump(keyOf(fresh[0]));
+  channelMotion.play(old);
 }
 const topics = new Map([
   ["general", "The gathering spot for everyone."],
@@ -436,14 +442,27 @@ function showChannel(key) {
     : "No text channels are open to your role.";
 }
 function draw(m) {
-  m = { ...m, text: visibleText(m) };
   if (
-    m.channel !== channel ||
-    !(m.name + " " + m.text)
+    m.channel === channel &&
+    (m.name + " " + visibleText(m))
       .toLowerCase()
       .includes($("search").value.toLowerCase())
   )
-    return;
+    $("posts").append(postRow(m));
+}
+// What a message row needs from the window it is shown in. popout.js has its own.
+const mainView = {
+  modal: (text) => modal(text),
+  close: () => $("modal").close(),
+  jump: (key) => jump(key),
+  reply: (m) => startReply(m),
+  person: (id) => openPerson(id),
+  get box() {
+    return $("message");
+  },
+};
+function postRow(m, view = mainView) {
+  m = { ...m, text: visibleText(m) };
   const a = el("article"),
     d = el("div"),
     date = new Date(m.time);
@@ -464,13 +483,13 @@ function draw(m) {
   for (const target of [face, d.firstElementChild])
     target.oncontextmenu = (e) => {
       e.preventDefault();
-      if (member(m.from)) openPerson(m.from);
+      if (member(m.from)) view.person(m.from);
     };
   if (mentionsMe(m)) a.classList.add("mentioned");
-  decorate(a, d, m);
+  decorate(a, d, m, view);
   d.firstElementChild.style.color = face.style.backgroundColor || "var(--aqua)";
   a.append(face, d);
-  $("posts").append(a);
+  return a;
 }
 function bottom() {
   $("feed").scrollTop = $("feed").scrollHeight;
@@ -517,6 +536,7 @@ function add(m) {
   if (m.type === "chat" && !serverAdmin.canPost(m.channel, m.from)) return;
   seen.add(keyOf(m));
   posts.push(m);
+  messageSound(m);
   // The server keeps 500 posts and forgets edits to older ones.
   if (posts.length > 500) {
     const old = keyOf(posts.shift());
@@ -534,7 +554,11 @@ function add(m) {
     scroll =
       f.scrollHeight - f.scrollTop - f.clientHeight < 100 || m.from === me;
   if ($("inboxResults") && $("modal").open) listInbox();
+  const last = $("posts").lastElementChild;
   draw(m);
+  // Only a new message rises. Drawing the list again does not repeat it.
+  if ($("posts").lastElementChild !== last)
+    $("posts").lastElementChild.classList.add("fresh");
   if (scroll) bottom();
 }
 $("compose").onsubmit = (e) => {
@@ -543,14 +567,13 @@ $("compose").onsubmit = (e) => {
   if (!text || !me) return;
   if (!serverAdmin.canPost(channel))
     return notice("Your role can't post in this channel.");
-  const m = {
-    type: "chat",
-    channel,
-    id: crypto.randomUUID(),
-    text,
-    reply: replyKey,
-  };
+  sendPost(channel, text, replyKey);
   clearReply();
+  $("message").value = "";
+  $("message").focus();
+};
+function sendPost(channel, text, reply) {
+  const m = { type: "chat", channel, id: crypto.randomUUID(), text, reply };
   const direct = [];
   for (const [id, p] of peers)
     if (p.dc?.readyState === "open" && serverAdmin.canView(channel, id)) {
@@ -560,9 +583,7 @@ $("compose").onsubmit = (e) => {
       } catch {}
     }
   api.send({ ...m, direct });
-  $("message").value = "";
-  $("message").focus();
-};
+}
 $("message").onkeydown = (e) => {
   if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
     e.preventDefault();
@@ -616,6 +637,7 @@ api.listen((m) => {
     const refresh =
       users.length === 0 ||
       m.users.some((u) => u.avatar !== member(u.id)?.avatar);
+    voiceRoomSounds(users, m.users);
     users = m.users;
     if (refresh) render(true);
     checkRoster();

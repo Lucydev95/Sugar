@@ -63,6 +63,14 @@ Tests: `presence-test.js` and `presence-ui-test.js`. The desktop test also needs
 
 Hosts need this version for new reactions and for renaming and deleting. Members on older versions see new pictures, but no invitations. Tests: `emoji-test.js` and `emoji-ui-test.js`. `social-all-ui-test.js` covers how all of these features work together.
 
+## A new look · next release
+
+- **Panels:** drag the line beside a panel to resize it, or the dots at its top to move it to the other side. Buttons above the chat hide and show panels, and streams can sit above or beside the chat.
+- **Windows of their own:** open the chat or any stream in a separate window, for example on a second screen. Closing it brings it back.
+- **Themes and OLED black:** make, save and share themes under **Settings → Appearance**. See [Appearance](#appearance-in-061).
+- **Notification sounds:** pick a sound for messages, mentions, direct messages and voice under **Settings → Notifications**, or add your own file of up to 5 seconds.
+- **Accessibility:** reduced motion, high contrast, larger text, less transparency, clear focus outlines and state marks that do not rely on color.
+
 ## Go Live and streaming · next release
 
 - **Go Live** appears in the sidebar. When Sugar recognizes an open game it names it, and one click starts the stream with your saved quality. With no game found, or on Wayland, it opens the source picker. The game's own sound is included where Sugar can match it, never other apps. Turn that off under **Settings → Screen sharing**.
@@ -194,7 +202,13 @@ Sugar saves a random per-server identity in the app data directory. It sends thi
 
 ## Appearance in 0.6.1
 
-Open **Settings → Appearance** to preview four palettes, choose custom accent and panel colors, adjust panel transparency or use the compact layout. Save to keep your choices locally. Closing without saving restores the previous appearance. Speech activity highlights the active voice participants. The initials animate on hover and while speaking. System reduced motion is respected.
+Open **Settings → Appearance** to change how Sugar looks. A small preview and the app behind it follow every change. Save keeps it, closing without saving restores the previous look.
+
+- **Theme:** five built-in themes, or your own accent, panel, background, message and text colors, corner roundness and text size. Sugar warns you when text would be hard to read. Save up to 24 themes, and swap them with friends as text or a small file.
+- **OLED black:** pure black surfaces with any accent.
+- **Glass:** the transparency slider changes panels, menus and dialogs.
+- **Server wallpaper:** the owner's background can fill the whole room or only the message area. Dim, blur or hide it, or pick your own for each server. Your picture stays on this device.
+- **Accessibility:** reduced motion, high contrast, larger text, reduced transparency, focus outlines, and marks that do not rely on color.
 
 **Gaming → Enter gaming mode** expands the stream area, hides the member sidebar and reduces effects. Use the same menu to exit.
 

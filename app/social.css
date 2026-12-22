@@ -433,12 +433,6 @@ nav .roomMember {
 .quiet .switch input:before {
   transition: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .switch input,
-  .switch input:before {
-    transition: none;
-  }
-}
 :root.evil {
   --panel: #1c151b;
   --deep: #0f0b0f;

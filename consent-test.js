@@ -85,6 +85,10 @@ function gamingFor(platform) {
                         ? require("./app/encoder")
                         : x === "./media-route"
                           ? require("./app/media-route")
+                          : x === "./popout-main"
+                            ? {
+                                install: () => ({ captures: () => false }),
+                              }
                           : x === "./storage"
                             ? require("./app/storage")
                             : require(x),

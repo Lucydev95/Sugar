@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld("bridge", {
   onAway: (fn) => ipc.on("away", (_, v) => fn(v)),
   onSong: (fn) => ipc.on("song", (_, v) => fn(v)),
   onPCM: (fn) => ipc.on("pcm", (_, v) => fn(v)),
+  popout: (name, action) => ipc.send("popout", name, action),
+  onPopout: (fn) => ipc.on("popout", (_, name, state) => fn(name, state)),
   windows: process.platform === "win32",
   ...Object.fromEntries(
     [

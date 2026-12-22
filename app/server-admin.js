@@ -1502,6 +1502,7 @@ const serverAdmin = (() => {
         drafts.set(to, drafts.get(from));
         drafts.delete(from);
       }
+      popouts.renamed(from, to);
     }
     if (channel === from) {
       if (gone) {
