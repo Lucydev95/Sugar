@@ -412,16 +412,18 @@
 }
 
 /* Bookmarks, notifications and the chat window came to rows made for less. */
-.socialNav button:not(#friends) {
-  flex: none;
-  padding: 9px 7px;
-}
 .socialNav {
   flex-wrap: wrap;
+  gap: 2px;
+}
+.socialNav button:not(#friends) {
+  flex: none;
+  padding: 9px 6px;
 }
 .socialNav #friends {
   flex: 1 0 auto;
-  padding-inline: 7px;
+  gap: 7px;
+  padding-inline: 5px;
 }
 #room footer {
   gap: 4px;

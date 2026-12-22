@@ -193,10 +193,13 @@ function besideMessages() {
     over = room < 240;
     if (!over && room < 350) width = Math.floor(room) + "px";
   } else {
-    const area = [$("feed"), $("room").querySelector("main")]
-      .map((n) => n.getBoundingClientRect())
-      .find((r) => r.width);
-    if (area) right = Math.max(16, innerWidth - area.right + 16);
+    // Not getBoundingClientRect, because the panels may still be gliding.
+    const main = $("room").querySelector("main"),
+      end =
+        main.offsetLeft +
+        main.offsetWidth -
+        parseFloat(getComputedStyle(main).paddingRight);
+    if (end) right = Math.max(16, innerWidth - end + 16);
   }
   place(cardRoot, { right: right + "px", width });
   if (over) {
