@@ -22,12 +22,17 @@ Copy-Item $Logos "$stage\store" -Recurse
 $config = "$stage.priconfig.xml"
 & "$sdk\makepri.exe" createconfig /cf $config /dq en-US /pv 10.0.0 /o | Out-Null
 if ($LASTEXITCODE) { throw 'makepri createconfig failed' }
+# One index with every size. Separate ones are only read from a bundle.
+[xml]$settings = Get-Content -Raw $config
+$settings.resources.RemoveChild($settings.resources.packaging) | Out-Null
+$settings.Save($config)
 $index = "$stage-index"
 New-Item -ItemType Directory $index | Out-Null
 Copy-Item "$stage\store" "$index\store" -Recurse
 Copy-Item "$stage\AppxManifest.xml" $index
 & "$sdk\makepri.exe" new /pr $index /cf $config /mn "$index\AppxManifest.xml" /of "$stage\resources.pri" /o | Out-Null
 if ($LASTEXITCODE) { throw 'makepri failed' }
+if (Get-ChildItem "$stage\resources.*.pri") { throw 'The index of logo sizes was split' }
 New-Item -ItemType Directory $Out -Force | Out-Null
 $package = Join-Path $Out "SugarChat-$version-x64.msix"
 & "$sdk\makeappx.exe" pack /d $stage /p $package /o | Select-Object -Last 3
