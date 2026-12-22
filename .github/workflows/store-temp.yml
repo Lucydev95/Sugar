@@ -68,7 +68,7 @@ jobs:
           $p | Format-List Name,Version,PackageFamilyName,InstallLocation,SignatureKind
           if ($p.PackageFamilyName -ne 'BaldFatandUgly.SugarChat_cnsqfvrk75z1a') { throw 'Wrong family name' }
           "EXE=$($p.InstallLocation)\-Sugar-.exe" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
-          [Environment]::OSVersion.VersionString; query session
+          [Environment]::OSVersion.VersionString; query session; exit 0
       - if: matrix.part != 'certify'
         shell: pwsh
         run: |
