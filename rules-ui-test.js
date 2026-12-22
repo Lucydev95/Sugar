@@ -52,22 +52,55 @@ async function open(i, store) {
   await a.fill("#message", "buy cheap coins");
   await a.press("#message", "Enter");
   const post = b.locator("#posts article", { hasText: "buy cheap coins" });
-  await post.hover();
-  await post.locator('[title="Report"]').click();
+  await b.waitForFunction(
+    () => [...peers.values()][0]?.dc?.readyState === "open",
+  );
+  const flag = async () => {
+    await post.hover();
+    await post.locator('[title="Report"]').click();
+    await b.waitForSelector("#reportReason");
+  };
+  // This one is about the owner, so it cannot go to the owner.
+  await flag();
+  assert.equal(await b.locator("#reportOwner").count(), 0);
   await b.selectOption("#reportReason", "Spam, scam or malware");
   await b.fill("#reportDetails", "Posts this every day");
-  await shot(b, "report");
-  await b.getByText("Write the email", { exact: true }).click();
-  await b.waitForTimeout(300);
-  const mail = decodeURIComponent((await opened()).at(-1));
+  const email = async () => {
+    await b.getByText("Email Sugar", { exact: true }).click();
+    await b.waitForTimeout(300);
+    return decodeURIComponent((await opened()).at(-1));
+  };
+  const mail = await email();
   assert.match(mail, /^mailto:.*Reason: Spam/s);
   assert.match(mail, /About: Mira \([0-9a-f]{8}\)/);
   assert(mail.includes("Message: buy cheap coins"));
   assert(mail.includes("Posts this every day"));
   await b.click("#reportMessage");
-  await b.getByText("Write the email", { exact: true }).click();
-  await b.waitForTimeout(300);
-  assert(!(await opened()).at(-1).includes("cheap"));
+  assert(!(await email()).includes("cheap"));
+  await b.click("#close");
+  // About anyone else, it goes to the owner as a private message.
+  await b.evaluate(() =>
+    reportForm(modal("Report"), {
+      name: "Kit",
+      member: "0123456789abcdef",
+      message: "rude words",
+    }),
+  );
+  await b.fill("#reportDetails", "Please have a look");
+  await shot(b, "report");
+  await b.click("#reportOwner");
+  await b.locator("#reportOwner", { hasText: "Sent" }).waitFor();
+  await a.waitForFunction(() =>
+    Object.values(book).some((c) =>
+      c.messages?.some(
+        (m) =>
+          !m.mine &&
+          m.text.includes("About: Kit (01234567)") &&
+          m.text.includes("Message: rude words") &&
+          m.text.includes("Please have a look"),
+      ),
+    ),
+  );
   await b.click("#close");
   // Nobody reports themselves.
   const own = a.locator("#posts article", { hasText: "buy cheap coins" });

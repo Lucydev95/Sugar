@@ -50,13 +50,27 @@ function reportText({ reason, details, name, member, message }) {
   lines.push("", details.trim() || "(Please describe what happened)");
   return lines.join("\n");
 }
+// The owner can act on a report, unless it is about the owner.
+function reportOwner(member) {
+  const owner = users.find((u) => roleOf(u.id) === "Owner");
+  return owner && owner.id !== me && owner.id !== member ? owner : null;
+}
+// Goes as a private message, so owners with an older Sugar get it too.
+async function tellOwner(owner, text) {
+  const sent = await privateChat
+    .send(peers.get(owner.id), "Report\n" + text)
+    .catch(() => false);
+  if (!sent) return false;
+  contact(owner.id).messages.push({
+    mine: true,
+    text: "Report\n" + text,
+    time: Date.now(),
+  });
+  saveBook();
+  return true;
+}
 function reportForm(root, about = {}) {
-  root.append(
-    el(
-      "p",
-      "This opens an email to the makers of Sugar in your mail app. Nothing is sent until you send it there.",
-    ),
-  );
+  const owner = reportOwner(about.member);
   if (about.name) root.append(el("p", "About: " + about.name));
   const reason = el("select"),
     details = el("textarea"),
@@ -90,17 +104,44 @@ function reportForm(root, about = {}) {
     notice("Report copied. Send it to " + reportAddress);
   }
   const row = group(root, "row");
+  if (owner) {
+    const b = button(
+      row,
+      "Tell owner",
+      async () => {
+        b.disabled = true;
+        const sent = await tellOwner(owner, text());
+        b.disabled = false;
+        notice(
+          sent
+            ? "Report sent to " + owner.name + "."
+            : "Not sent. The owner may be offline. Try again later.",
+        );
+        if (sent) b.textContent = "Sent";
+      },
+      "send",
+    );
+    b.id = "reportOwner";
+    b.className = "primary";
+  }
   button(
     row,
-    "Write the email",
+    "Email Sugar",
     () => api.mailReport({ to: reportAddress, text: text() }).catch(copy),
-    "send",
-  ).classList.add("primary");
-  button(row, "Copy instead", copy, "copy");
-  root.append(
+    "external-link",
+  );
+  button(row, "Copy", copy, "copy");
+  group(root, "reportNotes").append(
     el(
       "small",
-      "Servers run on the computers of their owners, so we cannot see or delete what is in them. We can tell you what to do, and act on what we host ourselves. For problems in one server, tell its owner or a moderator too. If someone is in danger, call your local emergency number.",
+      owner
+        ? `${owner.name} owns this server and can delete messages and remove people. The report goes as a private message that includes your name.`
+        : "To act yourself, mute the person in their profile or leave the server. An owner can delete messages and ban people.",
     ),
+    el(
+      "small",
+      "The maker of Sugar cannot see, change or delete anything in a server, because it runs on its owner's computer. Email us about dangerous or illegal content, or problems with an owner, and we will help with what you can do. Your mail app opens first, so nothing is sent without you.",
+    ),
+    el("small", "If someone is in danger, call your local emergency number."),
   );
 }

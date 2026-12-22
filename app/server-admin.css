@@ -239,6 +239,10 @@ dialog.serverSettings {
   grid-template-columns: 1fr;
   margin: 12px 0;
 }
+.reportNotes small {
+  display: block;
+  margin-top: 10px;
+}
 .inviteOptions #lifetime {
   margin-bottom: 0;
 }
