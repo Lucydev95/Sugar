@@ -2,6 +2,12 @@
 // Notification rules, desktop alerts and mention suggestions.
 
 /* ---- Settings, kept on this device for each server ---- */
+const levelNames = {
+  all: "All messages",
+  sound: "@mentions, and a sound for other messages",
+  mentions: "Only @mentions",
+  none: "Nothing",
+};
 let alertPrefs,
   windowFocused = document.hasFocus();
 function alertSettings() {
@@ -10,7 +16,7 @@ function alertSettings() {
   try {
     saved = JSON.parse(localStorage["notify." + me] || "{}") || {};
   } catch {}
-  const level = (v) => ["all", "mentions", "none"].includes(v);
+  const level = (v) => Object.hasOwn(levelNames, v);
   const names = Object.create(null);
   for (const [name, c] of Object.entries(saved.channels || {}))
     names[name] = {
@@ -20,7 +26,7 @@ function alertSettings() {
     };
   return (alertPrefs = {
     owner: me,
-    level: level(saved.level) ? saved.level : "mentions",
+    level: level(saved.level) ? saved.level : "sound",
     dm: saved.dm !== false,
     preview: saved.preview !== false,
     channels: names,
@@ -138,37 +144,35 @@ function markMentions(root, m) {
 /* ---- Rules ---- */
 const quietMode = () =>
   typeof myPresence === "function" ? myPresence() : "online";
-// The channel is on screen in a window the person is using.
-const watching = (name) =>
-  windowFocused && name === channel && !document.querySelector(".partyOpen");
-const chatting = (id) =>
-  windowFocused && chatWith === id && $("modal").open && !!$("dmList");
-function shouldNotify(kind, m = {}) {
+// Decides about sounds, and with `card` about alerts on the screen. isReading and
+// isReadingPrivate also know the chat window.
+function shouldNotify(kind, info = {}, card = false) {
+  const { channel: name, party, from, message } = info;
   if (quietMode() === "dnd") return false;
   if (!me) return true;
-  if (kind === "dm") return alertSettings().dm && !chatting(m?.from);
+  if (kind === "dm") return alertSettings().dm && !isReadingPrivate(from);
   if (kind !== "message" && kind !== "mention") return true;
-  if (!m || m.from === me) return false;
-  if (m.channel && (channelMuted(m.channel) || watching(m.channel)))
-    return false;
-  const level = alertLevel(m.channel);
-  if (level !== "mentions") return level === "all";
-  if (!m.id) return kind === "mention";
-  const how = mentionKind(m);
+  if (from === me) return false;
+  // The rules are for channels.
+  if (party) return true;
+  if (name && (channelMuted(name) || isReading(name))) return false;
+  const level = alertLevel(name);
+  if (level === "none" || level === "all") return level === "all";
+  const how = message ? mentionKind(message) : kind === "mention" && "me";
   // @here is for people who are around.
-  return how === "here" ? quietMode() === "online" : !!how;
+  if (how && (how !== "here" || quietMode() === "online")) return true;
+  return level === "sound" && !card;
 }
-function announce(m) {
-  const kind = mentionKind(m) ? "mention" : "message";
-  if (shouldNotify(kind, m))
-    alertUser({
-      kind,
-      title: m.name + " in #" + m.channel,
-      body: visibleText(m),
-      channel: m.channel,
-      onClick: () => pastPosts.show(m),
-    });
-}
+const announce = (m) =>
+  alertUser({
+    kind: mentionsMe(m) ? "mention" : "message",
+    title: m.name + " in #" + m.channel,
+    body: visibleText(m),
+    channel: m.channel,
+    from: m.from,
+    message: m,
+    onClick: () => pastPosts.show(m),
+  });
 
 /* ---- Alerts ---- */
 // The first alert of a conversation shows at once. Those that follow within a few
@@ -184,12 +188,17 @@ function alertUser({
   body = "",
   channel: name,
   from,
+  message,
   onClick,
   card,
 }) {
   const s = me ? alertSettings() : { preview: true };
   const quiet = quietMode() === "dnd";
-  if (quiet ? kind !== "event" : !shouldNotify(kind, { channel: name, from }))
+  if (
+    quiet
+      ? kind !== "event"
+      : !shouldNotify(kind, { channel: name, from, message }, true)
+  )
     return false;
   if (card && (windowFocused || quiet)) return true;
   if (!s.preview && ["message", "mention", "dm"].includes(kind))
@@ -303,9 +312,7 @@ function placeCards() {
   if (alertCards.parentNode !== home) home.append(alertCards);
   if (alertCards.matches(":popover-open")) alertCards.hidePopover();
   if (!alertCards.children.length) return;
-  // Beside the member list, whose buttons should stay in reach.
-  const area = $("feed").getBoundingClientRect();
-  alertCards.style.right = Math.max(16, innerWidth - area.right + 16) + "px";
+  besideMessages();
   alertCards.showPopover();
 }
 new MutationObserver(placeCards).observe($("modal"), {
@@ -357,7 +364,7 @@ function resetFind() {
   alertCards.replaceChildren();
   placeCards();
   api.clearAlerts();
-  closeSuggestions();
+  mentions.close();
   pastPosts.reset();
 }
 // A channel got a new name, or is gone when there is none.
@@ -372,11 +379,6 @@ function findMoved(from, to) {
 }
 
 /* ---- Notification settings ---- */
-const levelNames = {
-  all: "All messages",
-  mentions: "Only @mentions",
-  none: "Nothing",
-};
 function muteText(name) {
   const until = alertSettings().channels[name].mute;
   if (until < 0) return "Muted until you turn it back on";
@@ -399,7 +401,7 @@ function notifyMark(b, name) {
   };
   const off = channelMuted(name);
   if (off) {
-    b.classList.add("quiet");
+    b.classList.add("silenced");
     const mark = el("img", null, "muteMark");
     mark.src = "icons/bell-off.svg";
     mark.alt = muteText(name);
@@ -419,123 +421,142 @@ function notifyMark(b, name) {
   }
 }
 function openNotifications(name = channel) {
-  const root = modal("Notifications"),
-    s = alertSettings();
+  const root = modal("Notifications");
   $("modal").className = "wide";
-  root.classList.add("notifyPage");
-  const done = cleanup;
-  cleanup = () => {
-    done();
-    root.classList.remove("notifyPage");
-  };
-  // Focus survives drawing the page again.
+  notificationRules(root, name);
+  button(
+    root.firstChild,
+    "Sounds",
+    () => {
+      settings();
+      $("alertsTab").click();
+    },
+    "volume-2",
+  ).id = "openSounds";
+}
+// These apply at once. Also shown in Settings, beside the sounds.
+function notificationRules(parent, name = channel) {
+  const page = group(parent, "notifyPage"),
+    root = group(page, "notifyRules"),
+    s = alertSettings();
+  function draw(focus) {
+    root.replaceChildren();
+    fields();
+    if (focus) $(focus)?.focus();
+  }
+  // Focus survives drawing the rules again.
   const again = (id) => {
     saveAlertSettings();
-    openNotifications(name);
-    $(id)?.focus();
+    draw(id);
   };
-  if (quietMode() === "dnd")
-    root.append(
-      el(
-        "p",
-        "Do Not Disturb is on. Only event reminders show, inside Sugar.",
-        "notifyHint",
-      ),
-    );
-  if (channels.includes(name)) {
-    const own = (s.channels[name] ??= { level: "", mute: 0 });
-    root.append(el("h4", "#" + name));
-    const pick = selectField(
-      root,
-      "level",
-      "Notify me about",
-      [
-        ["", "Server setting · " + levelNames[s.level]],
-        ...Object.entries(levelNames),
-      ],
-      own,
-    );
-    pick.id = "channelLevel";
-    pick.onchange = () => {
-      own.level = pick.value;
-      again("channelLevel");
-    };
-    const row = group(root, "muteRow");
-    if (channelMuted(name)) {
-      row.append(el("span", muteText(name)));
-      button(
-        row,
-        "Unmute",
-        () => {
-          own.mute = 0;
-          again("muteHour");
-        },
-        "bell",
-      ).id = "unmute";
-    } else {
-      for (const [title, id, time] of [
-        ["Mute 1 hour", "muteHour", 3600000],
-        ["8 hours", "muteDay", 8 * 3600000],
-        ["Until I turn it back on", "muteAlways", 0],
-      ])
-        button(row, title, () => {
-          own.mute = time ? Date.now() + time : -1;
-          again("unmute");
-        }).id = id;
-    }
-    root.append(
-      el(
-        "small",
-        "A muted channel still counts unread messages, without alerts.",
-      ),
-    );
-  }
-  root.append(el("h4", "This server"));
-  const base = selectField(
-    root,
-    "level",
-    "Notify me about",
-    Object.entries(levelNames),
-    s,
-  );
-  base.id = "serverLevel";
-  base.onchange = () => {
-    s.level = base.value;
-    again("serverLevel");
-  };
-  const switches = group(root, "switches");
-  for (const [key, title] of [
-    ["dm", "Private messages"],
-    ["preview", "Show message text in notifications"],
-  ])
-    toggle(switches, key, title, s).addEventListener(
-      "change",
-      saveAlertSettings,
-    );
-  const others = channels.filter(
-    (n) => n !== name && (s.channels[n]?.level || channelMuted(n)),
-  );
-  if (others.length) {
-    root.append(el("h4", "Channels with their own setting"));
-    for (const n of others) {
-      const b = button(root, "#" + n, () => openNotifications(n));
-      b.className = "notifyChannel";
-      b.append(
+  function fields() {
+    if (quietMode() === "dnd")
+      root.append(
+        el(
+          "p",
+          "Do Not Disturb is on. Only event reminders show, inside Sugar and without a sound.",
+          "notifyHint",
+        ),
+      );
+    if (channels.includes(name)) {
+      const own = (s.channels[name] ??= { level: "", mute: 0 });
+      root.append(el("h4", "#" + name));
+      const pick = selectField(
+        root,
+        "level",
+        "Notify me about",
+        [
+          ["", "Server setting · " + levelNames[s.level]],
+          ...Object.entries(levelNames),
+        ],
+        own,
+      );
+      pick.id = "channelLevel";
+      pick.onchange = () => {
+        own.level = pick.value;
+        again("channelLevel");
+      };
+      const row = group(root, "muteRow");
+      if (channelMuted(name)) {
+        row.append(el("span", muteText(name)));
+        button(
+          row,
+          "Unmute",
+          () => {
+            own.mute = 0;
+            again("muteHour");
+          },
+          "bell",
+        ).id = "unmute";
+      } else {
+        for (const [title, id, time] of [
+          ["Mute 1 hour", "muteHour", 3600000],
+          ["8 hours", "muteDay", 8 * 3600000],
+          ["Until I turn it back on", "muteAlways", 0],
+        ])
+          button(row, title, () => {
+            own.mute = time ? Date.now() + time : -1;
+            again("unmute");
+          }).id = id;
+      }
+      root.append(
         el(
           "small",
-          channelMuted(n) ? muteText(n) : levelNames[s.channels[n].level],
+          "A muted channel still counts unread messages, without alerts or sounds.",
         ),
       );
     }
+    root.append(el("h4", "This server"));
+    const base = selectField(
+      root,
+      "level",
+      "Notify me about",
+      Object.entries(levelNames),
+      s,
+    );
+    base.id = "serverLevel";
+    base.onchange = () => {
+      s.level = base.value;
+      again("serverLevel");
+    };
+    const switches = group(root, "switches");
+    for (const [key, title] of [
+      ["dm", "Private messages"],
+      ["preview", "Show message text in notifications"],
+    ])
+      toggle(switches, key, title, s).addEventListener(
+        "change",
+        saveAlertSettings,
+      );
+    const others = channels.filter(
+      (n) => n !== name && (s.channels[n]?.level || channelMuted(n)),
+    );
+    if (others.length) {
+      root.append(el("h4", "Channels with their own setting"));
+      for (const n of others) {
+        const b = button(root, "#" + n, () => {
+          name = n;
+          draw("channelLevel");
+        });
+        b.className = "notifyChannel";
+        b.append(
+          el(
+            "small",
+            channelMuted(n) ? muteText(n) : levelNames[s.channels[n].level],
+          ),
+        );
+      }
+    }
   }
-  root.append(
+  draw();
+  page.append(
     el(
       "small",
       "Right-click a channel to change it. Desktop notifications appear while Sugar is in the background or the tray. These settings stay on this device.",
     ),
   );
   button(
-    root,
+    page,
     "Send a test notification",
     async (e) => {
       const b = e.currentTarget;
@@ -557,130 +578,134 @@ function openNotifications(name = channel) {
 $("notifications").onclick = () => openNotifications();
 
 /* ---- Suggestions while typing @ ---- */
-const suggestions = el("div");
-suggestions.id = "mentionList";
-suggestions.setAttribute("role", "listbox");
-suggestions.setAttribute("aria-label", "People to mention");
-suggestions.hidden = true;
-$("compose").append(suggestions);
-$("message").setAttribute("aria-autocomplete", "list");
-$("message").setAttribute("aria-controls", "mentionList");
-let tagStart = -1,
-  tagDone = -1;
-function closeSuggestions() {
+// `channelOf` tells which channel the box writes to.
+function mentionBox(box, channelOf) {
+  const suggestions = el("div");
+  suggestions.id = "mentionList";
+  suggestions.setAttribute("role", "listbox");
+  suggestions.setAttribute("aria-label", "People to mention");
   suggestions.hidden = true;
-  suggestions.replaceChildren();
-  $("message").removeAttribute("aria-activedescendant");
-}
-function candidates(query) {
-  const list = [],
-    names = new Set();
-  const add = (name, u, note) => {
-    const low = name.toLowerCase();
-    if (
-      names.has(low) ||
-      !(
-        low.startsWith(query) ||
-        low.split(/\s+/).some((w) => w.startsWith(query))
-      )
-    )
-      return;
-    names.add(low);
-    list.push({ name, u, note, first: low.startsWith(query) });
-  };
-  for (const u of users)
-    if (u.id !== me && serverAdmin.canView(channel, u.id)) add(u.name, u, "");
-  if (manager()) {
-    add("everyone", null, "Everyone who can read this channel");
-    add("here", null, "Everyone who is active now");
-  }
-  for (let i = posts.length - 1; i >= 0; i--) {
-    const m = posts[i];
-    if (m.from !== me && !member(m.from) && m.name) add(m.name, m, "Offline");
-  }
-  return list.sort((a, b) => b.first - a.first).slice(0, 8);
-}
-function suggest() {
-  const box = $("message"),
-    at = box.selectionStart;
-  const typed =
-    box.selectionEnd === at &&
-    /(?:^|[^\p{L}\p{N}_])@([^\n@]{0,32})$/u.exec(box.value.slice(0, at));
-  if (!typed) {
+  box.parentElement.append(suggestions);
+  box.setAttribute("aria-autocomplete", "list");
+  box.setAttribute("aria-controls", "mentionList");
+  let tagStart = -1,
     tagDone = -1;
-    return closeSuggestions();
+  function closeSuggestions() {
+    suggestions.hidden = true;
+    suggestions.replaceChildren();
+    box.removeAttribute("aria-activedescendant");
   }
-  tagStart = at - typed[1].length - 1;
-  const query = typed[1].toLowerCase();
-  // Finished names need a letter more before a longer one is offered.
-  const finished =
-    query.endsWith(" ") &&
-    users.some((u) => u.name.toLowerCase() === query.trimEnd());
-  const list =
-    tagDone === tagStart || finished || /^\s/.test(query)
-      ? []
-      : candidates(query);
-  if (!list.length) return closeSuggestions();
-  suggestions.replaceChildren();
-  for (const [i, c] of list.entries()) {
-    const row = el("div", null, "suggestion");
-    row.id = "suggestion" + i;
-    row.setAttribute("role", "option");
-    row.append(
-      c.u ? portrait(c.u) : el("span", "@", "avatar"),
-      el("b", (c.u ? "" : "@") + c.name),
-    );
-    if (c.note) row.append(el("small", c.note));
-    row.name = c.name;
-    // Keep the focus in the message.
-    row.onpointerdown = (e) => e.preventDefault();
-    row.onclick = () => pickSuggestion(row);
-    row.onpointermove = () => chooseSuggestion(i);
-    suggestions.append(row);
+  function candidates(query) {
+    const list = [],
+      names = new Set();
+    const add = (name, u, note) => {
+      const low = name.toLowerCase();
+      if (
+        names.has(low) ||
+        !(
+          low.startsWith(query) ||
+          low.split(/\s+/).some((w) => w.startsWith(query))
+        )
+      )
+        return;
+      names.add(low);
+      list.push({ name, u, note, first: low.startsWith(query) });
+    };
+    for (const u of users)
+      if (u.id !== me && serverAdmin.canView(channelOf(), u.id))
+        add(u.name, u, "");
+    if (manager()) {
+      add("everyone", null, "Everyone who can read this channel");
+      add("here", null, "Everyone who is active now");
+    }
+    for (let i = posts.length - 1; i >= 0; i--) {
+      const m = posts[i];
+      if (m.from !== me && !member(m.from) && m.name) add(m.name, m, "Offline");
+    }
+    return list.sort((a, b) => b.first - a.first).slice(0, 8);
   }
-  suggestions.hidden = false;
-  chooseSuggestion(0);
+  function suggest() {
+    const at = box.selectionStart;
+    const typed =
+      box.selectionEnd === at &&
+      /(?:^|[^\p{L}\p{N}_])@([^\n@]{0,32})$/u.exec(box.value.slice(0, at));
+    if (!typed) {
+      tagDone = -1;
+      return closeSuggestions();
+    }
+    tagStart = at - typed[1].length - 1;
+    const query = typed[1].toLowerCase();
+    // Finished names need a letter more before a longer one is offered.
+    const finished =
+      query.endsWith(" ") &&
+      users.some((u) => u.name.toLowerCase() === query.trimEnd());
+    const list =
+      tagDone === tagStart || finished || /^\s/.test(query)
+        ? []
+        : candidates(query);
+    if (!list.length) return closeSuggestions();
+    suggestions.replaceChildren();
+    for (const [i, c] of list.entries()) {
+      const row = el("div", null, "suggestion");
+      row.id = "suggestion" + i;
+      row.setAttribute("role", "option");
+      row.append(
+        c.u ? portrait(c.u) : el("span", "@", "avatar"),
+        el("b", (c.u ? "" : "@") + c.name),
+      );
+      if (c.note) row.append(el("small", c.note));
+      row.name = c.name;
+      // Keep the focus in the message.
+      row.onpointerdown = (e) => e.preventDefault();
+      row.onclick = () => pickSuggestion(row);
+      row.onpointermove = () => chooseSuggestion(i);
+      suggestions.append(row);
+    }
+    suggestions.hidden = false;
+    chooseSuggestion(0);
+  }
+  function chooseSuggestion(n) {
+    for (const [i, row] of [...suggestions.children].entries())
+      row.setAttribute("aria-selected", String(i === n));
+    suggestions.children[n].scrollIntoView({ block: "nearest" });
+    box.setAttribute("aria-activedescendant", "suggestion" + n);
+  }
+  function pickSuggestion(row) {
+    const end = box.selectionStart,
+      tag = "@" + row.name + (/^\s/.test(box.value.slice(end)) ? "" : " ");
+    if (box.value.length - (end - tagStart) + tag.length > box.maxLength)
+      return notice("Message is too long");
+    box.setRangeText(tag, tagStart, end, "end");
+    tagDone = tagStart;
+    closeSuggestions();
+    box.focus();
+  }
+  box.addEventListener("input", suggest);
+  box.addEventListener("click", suggest);
+  box.addEventListener("blur", closeSuggestions);
+  box.addEventListener("keyup", (e) => {
+    if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) suggest();
+  });
+  box.addEventListener(
+    "keydown",
+    (e) => {
+      if (suggestions.hidden || e.isComposing) return;
+      const rows = [...suggestions.children],
+        now = rows.findIndex((r) => r.getAttribute("aria-selected") === "true");
+      if (e.key === "ArrowDown") chooseSuggestion((now + 1) % rows.length);
+      else if (e.key === "ArrowUp")
+        chooseSuggestion((now + rows.length - 1) % rows.length);
+      else if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab")
+        pickSuggestion(rows[now]);
+      else if (e.key === "Escape") {
+        tagDone = tagStart;
+        closeSuggestions();
+      } else return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    },
+    true,
+  );
+  return { close: closeSuggestions };
 }
-function chooseSuggestion(n) {
-  for (const [i, row] of [...suggestions.children].entries())
-    row.setAttribute("aria-selected", String(i === n));
-  suggestions.children[n].scrollIntoView({ block: "nearest" });
-  $("message").setAttribute("aria-activedescendant", "suggestion" + n);
-}
-function pickSuggestion(row) {
-  const box = $("message"),
-    end = box.selectionStart,
-    tag = "@" + row.name + (/^\s/.test(box.value.slice(end)) ? "" : " ");
-  if (box.value.length - (end - tagStart) + tag.length > box.maxLength)
-    return notice("Message is too long");
-  box.setRangeText(tag, tagStart, end, "end");
-  tagDone = tagStart;
-  closeSuggestions();
-  box.focus();
-}
-$("message").addEventListener("input", suggest);
-$("message").addEventListener("click", suggest);
-$("message").addEventListener("blur", closeSuggestions);
-$("message").addEventListener("keyup", (e) => {
-  if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) suggest();
-});
-$("message").addEventListener(
-  "keydown",
-  (e) => {
-    if (suggestions.hidden || e.isComposing) return;
-    const rows = [...suggestions.children],
-      now = rows.findIndex((r) => r.getAttribute("aria-selected") === "true");
-    if (e.key === "ArrowDown") chooseSuggestion((now + 1) % rows.length);
-    else if (e.key === "ArrowUp")
-      chooseSuggestion((now + rows.length - 1) % rows.length);
-    else if ((e.key === "Enter" && !e.shiftKey) || e.key === "Tab")
-      pickSuggestion(rows[now]);
-    else if (e.key === "Escape") {
-      tagDone = tagStart;
-      closeSuggestions();
-    } else return;
-    e.preventDefault();
-    e.stopImmediatePropagation();
-  },
-  true,
-);
+const mentions = mentionBox($("message"), () => channel);

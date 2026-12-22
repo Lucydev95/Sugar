@@ -14,7 +14,7 @@ const notifyKinds = {
     gap: 2000,
   },
   call: {
-    title: "New party or ready check",
+    title: "Party, invitation or event",
     key: "soundCall",
     rank: 3,
     gap: 2000,
@@ -346,7 +346,9 @@ async function playNotify(kind) {
 
 // Whether someone is using this window right now.
 const windowInUse = () =>
-  document.hasFocus() && document.visibilityState === "visible";
+  windowFocused &&
+  document.hasFocus() &&
+  document.visibilityState === "visible";
 // Whether a channel is being looked at. A dialog or party covers it. Assign a new function to replace this,
 // for example when the chat is also open in a window of its own.
 function isReading(key) {
@@ -372,7 +374,7 @@ const lastHeard = {},
 let latestSound = null,
   waitingSound = null;
 // Ask for a sound. info says what happened: { channel, party, from, message }.
-// A global shouldNotify(kind, info) can return false to keep it silent.
+// shouldNotify in notify.js has the rules of this server and Do Not Disturb.
 function notifySound(kind, info = {}) {
   const k = notifyKinds[kind];
   if (!k || !prefs.notifySounds || !prefs.notifyVolume) return false;
@@ -380,8 +382,7 @@ function notifySound(kind, info = {}) {
   if (deaf && prefs.quietDeaf && !["mention", "dm"].includes(kind))
     return false;
   if (sharingAllSound()) return false;
-  if (typeof shouldNotify === "function" && shouldNotify(kind, info) === false)
-    return false;
+  if (!shouldNotify(kind, info)) return false;
   const now = performance.now(),
     recent = now - (lastHeard[kind] ?? -Infinity) < k.gap;
   lastHeard[kind] = now;
@@ -408,7 +409,7 @@ function notifySound(kind, info = {}) {
 }
 function messageSound(m, party) {
   if (m.from === me) return;
-  if (party ? windowInUse() && party.shown : isReading(m.channel)) return;
+  if (party && windowInUse() && party.shown) return;
   notifySound(mentionsMe(m) ? "mention" : "message", {
     channel: party ? undefined : m.channel,
     party: party?.id,

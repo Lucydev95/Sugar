@@ -144,6 +144,7 @@ const roomLayout = (() => {
     main.style.setProperty("--tall", state.streamH + "px");
     drawControls();
     for (const name in dividers) dividers[name].describe();
+    dispatchEvent(new Event("sugar:layout"));
   }
 
   /* Dividers */
@@ -618,7 +619,7 @@ const voiceRings = (() => {
       node.classList.toggle("deafOff", state === "Deafened");
       if (state) node.setAttribute("aria-description", state);
       else node.removeAttribute("aria-description");
-      if (node.matches(".roomMember, #me")) node.title = state;
+      if (node.matches(".roomMember")) node.title = state;
       mark(node);
     }
   }

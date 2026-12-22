@@ -276,6 +276,12 @@
     display: none;
   }
 }
+/* The emoji window has them too. */
+@container (max-width: 340px) {
+  #compose #library {
+    display: none;
+  }
+}
 
 /* Channel transitions. The bar moves to the new channel, see layout.js. */
 #channels button {
@@ -386,7 +392,8 @@
   content: "";
   position: absolute;
   right: -5px;
-  bottom: -5px;
+  /* The status is at the bottom. */
+  top: -5px;
   width: 15px;
   height: 15px;
   border: 2px solid var(--deep);

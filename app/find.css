@@ -3,12 +3,12 @@
   padding: 0 4px;
   border-radius: 5px;
   background: color-mix(in srgb, var(--aqua) 13%, transparent);
-  color: color-mix(in srgb, var(--aqua) 70%, white);
+  color: color-mix(in srgb, var(--aqua) 70%, var(--text));
   font-weight: 650;
 }
 .mention.toMe {
   background: color-mix(in srgb, var(--aqua) 30%, transparent);
-  color: white;
+  color: var(--text);
 }
 #compose {
   position: relative;
@@ -24,7 +24,7 @@
   overflow: auto;
   padding: 6px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: calc(14px * var(--round));
   background: var(--panel);
   box-shadow: 0 12px 34px #0007;
 }
@@ -33,7 +33,7 @@
   align-items: center;
   gap: 10px;
   padding: 7px 10px;
-  border-radius: 9px;
+  border-radius: calc(9px * var(--round));
   cursor: pointer;
 }
 .suggestion .avatar {
@@ -57,12 +57,12 @@
 }
 
 /* Muted channels */
-#channels .quiet {
+#channels .silenced {
   opacity: 0.55;
 }
-#channels .quiet:hover,
-#channels .quiet:focus-visible,
-#channels .quiet.selected {
+#channels .silenced:hover,
+#channels .silenced:focus-visible,
+#channels .silenced.selected {
   opacity: 1;
 }
 #channels .muteMark {
@@ -92,7 +92,7 @@
   position: relative;
   margin-bottom: 9px;
   border: 1px solid color-mix(in srgb, var(--aqua) 45%, var(--line));
-  border-radius: 14px;
+  border-radius: calc(14px * var(--round));
   background: var(--panel);
   box-shadow: 0 12px 34px #0008;
   animation: alertIn 0.2s ease-out;
@@ -104,9 +104,9 @@
   width: 100%;
   margin: 0;
   padding: 13px 44px 13px 16px;
-  border-radius: 14px;
+  border-radius: calc(14px * var(--round));
   background: none;
-  color: #eff8ff;
+  color: var(--text);
   text-align: left;
 }
 .alertOpen b,
@@ -145,14 +145,10 @@
     transform: translateY(-8px);
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .alertCard {
-    animation: none;
-  }
-}
 
 /* Notification settings */
-.notifyPage {
+.notifyPage,
+.notifyRules {
   display: grid;
   gap: 12px;
 }
@@ -188,7 +184,7 @@
 .notifyHint {
   margin: 0;
   padding: 11px 14px;
-  border-radius: 10px;
+  border-radius: calc(10px * var(--round));
   background: var(--tint);
 }
 .muteRow {
@@ -200,21 +196,21 @@
 .muteRow span {
   flex: 1;
 }
-.notifyPage#content button {
+#content .notifyPage button {
   margin: 0;
 }
-.notifyPage#content .muteRow button {
+#content .muteRow button {
   flex: 1;
   width: auto;
   padding: 10px;
   font-size: 13px;
   white-space: nowrap;
 }
-.notifyPage#content #unmute {
+#content #unmute {
   flex: none;
   padding-inline: 18px;
 }
-.notifyPage#content .notifyChannel {
+#content .notifyPage .notifyChannel {
   justify-content: space-between;
 }
 
@@ -268,7 +264,7 @@ mark {
   padding: 0 2px;
   border-radius: 4px;
   background: color-mix(in srgb, var(--aqua) 38%, transparent);
-  color: white;
+  color: var(--text);
 }
 #contextPosts {
   max-height: 58vh;
@@ -313,7 +309,7 @@ mark {
   display: grid;
   gap: 7px;
   padding: 13px;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--round));
   background: var(--tint);
   overflow-wrap: anywhere;
 }

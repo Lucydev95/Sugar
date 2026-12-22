@@ -69,18 +69,22 @@ function bookmarkTool(actions, m) {
     "",
     () => {
       toggleBookmark(m);
-      mark();
+      markBookmarks();
     },
     "bookmark",
   );
   b.classList.add("bookmarkTool");
-  function mark() {
+  b.mark = () => {
     const on = bookmarked(key);
     b.classList.toggle("on", on);
     b.title = on ? "Remove bookmark" : "Bookmark";
     b.setAttribute("aria-label", b.title);
-  }
-  mark();
+  };
+  b.mark();
+}
+// The same message can be on screen in the chat window too.
+function markBookmarks() {
+  for (const b of everywhere(".bookmarkTool")) b.mark();
 }
 // Known deletions and edits also apply to the saved copies.
 function syncBookmarks() {
@@ -181,7 +185,7 @@ function drawBookmarks() {
         if (!storeBookmarks(bookmarks().filter((v) => keyOf(v) !== key)))
           return;
         drawBookmarks();
-        render(true);
+        markBookmarks();
         $("bookmarkQuery").focus();
       },
       "x",

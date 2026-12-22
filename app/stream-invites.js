@@ -173,9 +173,21 @@ function placeInvites() {
     any = cardRoot.childElementCount > 0;
   if (cardRoot.parentElement !== home) home.append(cardRoot);
   else if (open === any) return;
+  besideMessages();
   if (!any) return open && cardRoot.hidePopover();
   if (!cardRoot.matches(":popover-open")) cardRoot.showPopover();
 }
+// Cards stand in the corner of the messages, whichever panels are beside them, so
+// that the buttons in the panels stay in reach.
+function besideMessages() {
+  const area = [$("feed"), $("room").querySelector("main")]
+      .map((n) => n.getBoundingClientRect())
+      .find((r) => r.width),
+    right = Math.max(16, innerWidth - (area?.right ?? innerWidth) + 16) + "px";
+  for (const cards of [alertCards, cardRoot])
+    if (cards.style.right !== right) cards.style.right = right;
+}
+addEventListener("sugar:layout", besideMessages);
 new MutationObserver(placeInvites).observe($("modal"), {
   attributeFilter: ["open"],
 });
@@ -245,15 +257,14 @@ function showCard(peer, m, wanted) {
   placeInvites();
   startInviteTimer();
   const body = watch ? node.querySelector("small").textContent : "";
-  if (typeof alertUser === "function")
-    alertUser({
-      kind: "invite",
-      title,
-      body,
-      card: true,
-      onClick: () => main.isConnected && main.focus(),
-    });
-  else notice(title);
+  notifySound("call", { from: peer.user.id });
+  alertUser({
+    kind: "invite",
+    title,
+    body,
+    card: true,
+    onClick: () => main.isConnected && main.focus(),
+  });
 }
 function closeCard(id) {
   const card = inviteCards.get(id);

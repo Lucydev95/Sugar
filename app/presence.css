@@ -67,12 +67,12 @@
 #me {
   cursor: pointer;
   flex: 1;
-  border-radius: 12px;
+  border-radius: calc(12px * var(--round));
   padding: 5px 6px;
   margin-left: -6px;
 }
 #me:hover {
-  background: #ffffff10;
+  background: var(--wash);
 }
 #me:focus-visible {
   outline: 2px solid var(--aqua);
@@ -95,7 +95,7 @@
 .activity {
   margin-top: 3px;
   font-size: 11px;
-  color: #b9d3e6;
+  color: var(--soft);
 }
 .activityMore {
   display: flex;
@@ -126,7 +126,7 @@
   height: 12px;
   margin-right: 4px;
   vertical-align: -2px;
-  filter: invert(0.75);
+  filter: var(--icon);
 }
 .activityNote {
   flex: none;
@@ -154,12 +154,12 @@ button.activityWatch {
   gap: 12px;
   padding: 12px 14px;
   margin: 8px 0;
-  border-radius: 14px;
+  border-radius: calc(14px * var(--round));
   background: var(--tint);
 }
 .activityCard > img {
   width: 22px;
-  filter: invert(0.85);
+  filter: var(--icon);
 }
 .activityCard > div {
   flex: 1;
@@ -195,7 +195,7 @@ button.activityWatch {
   border: 1px solid transparent;
 }
 #content .presenceChoice button:hover:enabled {
-  background: #ffffff10;
+  background: var(--wash);
 }
 #content .presenceChoice button[aria-pressed="true"] {
   background: var(--tint);
@@ -215,12 +215,12 @@ button.activityWatch {
 }
 .presenceDialog select {
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: calc(9px * var(--round));
   padding: 8px;
   font: inherit;
   font-size: 12px;
-  color: #deefff;
-  background: #091624;
+  color: var(--text);
+  background: var(--field);
   outline-color: var(--aqua);
 }
 .presenceChoice select {
@@ -283,7 +283,7 @@ button.activityWatch {
 .presenceNote {
   padding: 10px 14px;
   margin: 8px 0;
-  border-radius: 14px;
+  border-radius: calc(14px * var(--round));
   background: var(--tint);
 }
 /* The status text is a sentence, not a label like OWNER. */
@@ -292,4 +292,17 @@ button.activityWatch {
   font-size: 11px;
   font-weight: 500;
   letter-spacing: normal;
+}
+/* Bright marks would fade on a light panel. */
+.lightTheme .presenceMark {
+  --mark: #12855a;
+}
+.lightTheme .presenceMark[data-state="idle"] {
+  --mark: #b26a00;
+}
+.lightTheme .presenceMark[data-state="dnd"] {
+  --mark: #cf2740;
+}
+.lightTheme .presenceMark:is([data-state="invisible"], [data-state="offline"]) {
+  --mark: #5b6f82;
 }

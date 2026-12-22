@@ -84,10 +84,10 @@ function pollEvent(m) {
   if (m.all) pollStates.clear();
   for (const [key, s] of Object.entries(m.polls || {}))
     pollStates.set(key, pollState(s));
-  for (const box of document.querySelectorAll(".poll"))
+  for (const box of everywhere(".poll"))
     if (m.all || box.dataset.poll in (m.polls || {})) box.update();
 }
-function drawPoll(text, m) {
+function drawPoll(text, m, view) {
   const poll = pollOf(m);
   if (!poll) return false;
   const key = keyOf(m),
@@ -133,9 +133,11 @@ function drawPoll(text, m) {
     info = el("small");
   foot.append(info);
   box.append(foot);
-  const voters = button(foot, "Show votes", () => showVoters(poll, state())),
+  const voters = button(foot, "Show votes", () =>
+      showVoters(poll, state(), view),
+    ),
     end = button(foot, "Close poll", () => {
-      const root = modal("Close this poll?");
+      const root = view.modal("Close this poll?");
       root.append(
         el("p", "Nobody can vote after that. The results stay visible."),
       );
@@ -144,11 +146,11 @@ function drawPoll(text, m) {
         "Close poll",
         () => {
           api.send({ type: "poll", op: "close", ...ref });
-          $("modal").close();
+          view.close();
         },
         "check",
       );
-      button(root, "Keep it open", () => $("modal").close());
+      button(root, "Keep it open", () => view.close());
     });
   box.update = () => {
     const s = state(),
@@ -202,8 +204,8 @@ function drawPoll(text, m) {
   text.replaceWith(box);
   return true;
 }
-function showVoters(poll, s) {
-  const root = modal("Votes");
+function showVoters(poll, s, view) {
+  const root = view.modal("Votes");
   root.append(smallEmojis(el("p", poll.question)));
   poll.options.forEach((title, i) => {
     const names = s.who[i] || [];

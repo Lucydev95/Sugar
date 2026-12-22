@@ -393,6 +393,7 @@ function settings() {
   appearanceFields(look, d);
   const alerts = group(c, "options"),
     alertsTab = button(tabs, "Notifications", () => tab("alerts"), "bell");
+  alertsTab.id = "alertsTab";
   function tab(share) {
     look.hidden = share !== "look";
     appearanceTab.classList.toggle("selected", !look.hidden);
@@ -552,6 +553,14 @@ function settings() {
   );
   const info = el("small", "", "info");
   info.setAttribute("role", "status");
+  if (me) notificationRules(alerts);
+  else
+    alerts.append(
+      el(
+        "small",
+        "Join a server to choose which of its messages you hear about.",
+      ),
+    );
   const notifications = notificationFields(alerts, d, info);
   const bar = group(c, "savebar");
   bar.append(info);

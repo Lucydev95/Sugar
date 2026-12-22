@@ -213,8 +213,7 @@ function socialPacket(p, m, authenticated = false) {
     m.text.length <= 4000
   ) {
     c.messages.push({ text: m.text, time: Date.now() });
-    if (!isReadingPrivate(id))
-      notifySound("dm", { from: id, message: { text: m.text } });
+    notifySound("dm", { from: id, message: { text: m.text } });
     if (chatWith === id && $("modal").open && $("dmList")) drawDM(id);
     else c.unread = (c.unread || 0) + 1;
     alertUser({
@@ -594,17 +593,24 @@ function jump(key) {
   }
   target.scrollIntoView({ block: "center" });
   target.animate(
-    [{ background: "#13daca60" }, { background: "transparent" }],
+    [
+      { background: "color-mix(in srgb, var(--accent) 38%, transparent)" },
+      { background: "transparent" },
+    ],
     1000,
   );
 }
+const replyLine = (m) =>
+  smallEmojis(
+    el("span", "Replying to " + m.name + " · " + m.text.slice(0, 55)),
+  );
 function startReply(m) {
   replyKey = keyOf(m);
   $("replying").hidden = false;
-  $("replying").replaceChildren(
-    el("span", "Replying to " + m.name + " · " + m.text.slice(0, 55)),
-  );
-  button($("replying"), "", clearReply, "x");
+  $("replying").replaceChildren(replyLine(m));
+  const x = button($("replying"), "", clearReply, "x");
+  x.title = "Cancel reply";
+  x.setAttribute("aria-label", x.title);
   $("message").focus();
 }
 function decorate(a, d, m, view = mainView) {
@@ -628,7 +634,7 @@ function decorate(a, d, m, view = mainView) {
     smallEmojis(b);
     text.before(b);
   }
-  const special = postExtras(text, m);
+  const special = postExtras(text, m, view);
   if (!special) {
     emojiText(text, m.text);
     markMentions(text, m);
@@ -684,7 +690,7 @@ function decorate(a, d, m, view = mainView) {
   if (manager())
     tool(change.pinned ? "Unpin" : "Pin", "pin", () => send("pin"));
   bookmarkTool(actions, m);
-  drawReactions(d, key, change.reactions, (v) => send("react", v));
+  drawReactions(d, key, change.reactions, (v) => send("react", v), view);
 }
 $("pins").onclick = () => {
   const root = modal("Pinned in #" + channel);

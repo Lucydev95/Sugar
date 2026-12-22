@@ -139,9 +139,7 @@ const notePlayer = (() => {
         : Math.min(audio.currentTime, now.seconds)
       : places.get(id) || 0;
   const widgets = (id) =>
-    [...document.querySelectorAll(".voicePost")].filter(
-      (w) => w.dataset.note === id,
-    );
+    everywhere(".voicePost").filter((w) => w.dataset.note === id);
   const setLabel = (b, text, i) => {
     if (b.dataset.icon === i && b.title === text) return;
     b.dataset.icon = i;
@@ -283,7 +281,12 @@ const notePlayer = (() => {
     places.delete(id);
     refresh(id);
   };
-  audio.ontimeupdate = () => now && tune();
+  // Also moves the marks while no frames are drawn, as in a minimized window.
+  audio.ontimeupdate = () => {
+    if (!now) return;
+    tune();
+    if (now.state === "playing") refresh();
+  };
   // The controls for one voice message. The preview passes its own recording.
   function widget(note, who) {
     const w = el("div", null, "voicePost");
@@ -350,7 +353,7 @@ const notePlayer = (() => {
       speed = speeds[(speeds.indexOf(speed) + 1) % speeds.length];
       localStorage.noteSpeed = speed;
       tune();
-      document.querySelectorAll(".voicePost").forEach(show);
+      everywhere(".voicePost").forEach(show);
     });
     rate.className = "voiceRate";
     rate.title = "Playback speed";

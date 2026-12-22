@@ -461,6 +461,7 @@ const sounds = [
     async () => {
       await a.evaluate(() => {
         window.asked = [];
+        window.usual = shouldNotify;
         window.shouldNotify = (kind, info) => {
           asked.push([kind, info.channel, info.from === info.message.from]);
           return kind !== "message";
@@ -476,7 +477,7 @@ const sounds = [
     ["message", "general", true],
     ["mention", "general", true],
   ]);
-  await a.evaluate(() => delete window.shouldNotify);
+  await a.evaluate(() => void (window.shouldNotify = usual));
   await a.evaluate(() => (prefs.soundMessage = "off"));
   await is("event off", () => say(b, "Off"), []);
   await a.evaluate(() => {

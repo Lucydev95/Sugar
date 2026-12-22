@@ -121,6 +121,8 @@ const popouts = (() => {
     page.end = () => {
       if (open.get(name) !== page) return;
       open.delete(name);
+      pages.delete(doc);
+      leavePage(doc);
       clearTimeout(hide);
       if (!open.size) looks.disconnect();
       closed();
@@ -171,6 +173,8 @@ const popouts = (() => {
       looks.observe($("wallpaper"), { attributes: true, subtree: true });
     }
     open.set(name, page);
+    pages.add(doc);
+    watchPage(doc);
     send(name, "state");
     return page;
   }
@@ -185,6 +189,7 @@ const popouts = (() => {
     page.pin.setAttribute("aria-pressed", String(state.top));
     named(page.pin, state.top ? "Stop keeping on top" : "Keep on top");
     page.visible = state.visible;
+    pageShown(page.doc, state.visible);
     page.shown?.();
   });
 
@@ -329,7 +334,9 @@ const popouts = (() => {
 
     const view = {
       box,
+      dialog,
       modal(text) {
+        dialog.className = "";
         heading.textContent = text;
         content.replaceChildren();
         if (!dialog.open) dialog.showModal();
@@ -352,9 +359,7 @@ const popouts = (() => {
       reply(m) {
         reply = keyOf(m);
         replying.hidden = false;
-        replying.replaceChildren(
-          el("span", "Replying to " + m.name + " · " + m.text.slice(0, 55)),
-        );
+        replying.replaceChildren(replyLine(m));
         named(button(replying, "", clear, "x"), "Cancel reply");
         box.focus();
       },
@@ -363,6 +368,9 @@ const popouts = (() => {
     };
     const rowOf = (id) =>
       [...list.children].find((a) => a.dataset.post === id);
+    watchReactions(list, feed);
+    const people = mentionBox(box, () => key);
+    dialog.addEventListener("close", endSuggest);
     function clear() {
       reply = null;
       replying.hidden = true;
@@ -418,11 +426,14 @@ const popouts = (() => {
         ...posts.filter((m) => m.channel === key).map((m) => postRow(m, view)),
       );
       empty.hidden = !!list.childElementCount;
+      settleArt();
     }
     function render() {
       const at = feed.scrollTop,
-        stay = !end;
+        stay = !end,
+        back = focusedPart(list);
       fill();
+      back?.();
       if (reply && !seen.has(reply)) clear();
       if (stay) feed.scrollTop = at;
       else feed.scrollTop = feed.scrollHeight;
@@ -481,7 +492,12 @@ const popouts = (() => {
     }
     function composer() {
       const can = !!me && serverAdmin.canPost(key);
-      if (!can) clear();
+      // Without a server nothing in the old messages works.
+      list.inert = !me;
+      if (!can) {
+        clear();
+        people.close();
+      }
       box.disabled = !can;
       for (const b of form.querySelectorAll("button")) b.disabled = !can;
       box.placeholder = can
@@ -528,6 +544,7 @@ const popouts = (() => {
           list.firstElementChild.remove();
         empty.hidden = true;
         list.append(postRow(m, view));
+        settleArt();
         if (end || m.from === me) bottom();
         else {
           missed = true;

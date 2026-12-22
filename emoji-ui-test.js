@@ -383,11 +383,11 @@ async function reactions(a, b) {
     img,
   );
   await a.evaluate(() => api.windowAction("hide"));
-  await a.waitForFunction(() => !windowShown && calmArt());
+  await a.waitForFunction(() => hiddenPages.has(document));
   await apps[0].evaluate(({ BrowserWindow }) =>
     BrowserWindow.getAllWindows()[0].show(),
   );
-  await a.waitForFunction(() => windowShown);
+  await a.waitForFunction(() => !hiddenPages.has(document));
   // An older host only takes the first six.
   assert.deepEqual(
     await b.evaluate(() => {

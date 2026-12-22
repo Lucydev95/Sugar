@@ -13,7 +13,7 @@
   min-width: 190px;
   padding: 6px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: calc(14px * var(--round));
   background: var(--panel);
   box-shadow: 0 14px 40px #0007;
   animation: rise 0.15s ease-out;
@@ -21,7 +21,7 @@
 #compose #moreMenu button {
   justify-content: start;
   padding: 10px 12px;
-  color: #e2effb;
+  color: var(--text);
 }
 #moreMenu button:hover,
 #moreMenu button:focus-visible {
@@ -40,8 +40,8 @@
   margin: 10px 22px 22px;
   padding: 8px 10px;
   border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
-  border-radius: 15px;
-  background: color-mix(in srgb, var(--panel) 86%, #6095ac);
+  border-radius: calc(15px * var(--round));
+  background: var(--raised);
   animation: rise 0.17s ease-out;
 }
 #voiceNote > button {
@@ -96,7 +96,7 @@
 }
 .noteStatus.bad,
 .postForm .problem {
-  color: #ffb9b0;
+  color: var(--warn);
 }
 
 /* A voice message */
@@ -109,7 +109,7 @@
   margin: 6px 0;
   padding: 8px 12px 8px 8px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: calc(16px * var(--round));
   background: var(--tint);
 }
 #voiceNote .voicePost {
@@ -133,7 +133,7 @@
 .voicePlay img {
   width: 16px;
   height: 16px;
-  filter: none;
+  filter: var(--on-accent-icon);
 }
 .voicePlay[data-icon="play"] img {
   margin-left: 2px;
@@ -175,7 +175,7 @@
   white-space: nowrap;
 }
 #voiceNote > .voiceTime {
-  color: #eff8ff;
+  color: var(--text);
   font-size: 14px;
   font-weight: 700;
 }
@@ -186,7 +186,7 @@
   padding: 4px 0;
   font-size: 12px;
   color: var(--aqua);
-  background: #ffffff0d;
+  background: var(--wash);
 }
 .voiceInfo {
   flex-basis: 100%;
@@ -209,7 +209,7 @@
   margin: 6px 0;
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: calc(16px * var(--round));
   background: var(--tint);
 }
 .poll > b {
@@ -227,7 +227,7 @@
   text-align: left;
   border: 1px solid var(--line);
   background: var(--deep);
-  color: #e6f2fc;
+  color: var(--text);
 }
 .poll .pollOption:hover:enabled {
   border-color: var(--accent);
@@ -257,7 +257,14 @@
 }
 [aria-pressed="true"] > .pollMark {
   border-color: var(--aqua);
-  background: url(icons/check.svg) center/13px no-repeat var(--aqua);
+  background: var(--aqua);
+}
+[aria-pressed="true"] > .pollMark::after {
+  content: "";
+  display: block;
+  height: 100%;
+  background: var(--on-accent);
+  mask: url(icons/check.svg) center/12px no-repeat;
 }
 .pollText {
   flex: 1;
@@ -292,7 +299,7 @@
   background: none;
 }
 .poll .pollFoot button:hover {
-  background: #ffffff10;
+  background: var(--wash);
 }
 
 /* Forms for polls and events */
@@ -309,10 +316,10 @@
   width: 100%;
   margin-top: 6px;
   padding: 10px 12px;
-  border: 1px solid #29455d;
-  border-radius: 10px;
+  border: 1px solid var(--edge);
+  border-radius: calc(10px * var(--round));
   outline: none;
-  background: #091624;
+  background: var(--field);
   color: inherit;
   font: inherit;
   font-weight: 500;
@@ -340,7 +347,7 @@
 }
 #content .postForm button.primary {
   background: var(--aqua);
-  color: #05273a;
+  color: var(--on-accent);
 }
 .postForm .problem:empty {
   display: none;
@@ -388,7 +395,7 @@ dialog.eventsDialog {
   gap: 16px;
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: calc(16px * var(--round));
   background: var(--tint);
 }
 .eventCard.running {
@@ -400,7 +407,7 @@ dialog.eventsDialog {
   flex-shrink: 0;
   width: 56px;
   padding: 9px 0;
-  border-radius: 13px;
+  border-radius: calc(13px * var(--round));
   background: var(--deep);
 }
 .eventDate b {
@@ -448,7 +455,7 @@ dialog.eventsDialog {
 }
 #content .eventAnswers button[aria-pressed="true"] {
   background: var(--aqua);
-  color: #05273a;
+  color: var(--on-accent);
 }
 #content .eventTools button {
   background: none;
@@ -456,8 +463,8 @@ dialog.eventsDialog {
   padding-inline: 8px;
 }
 #content .eventTools button:hover {
-  background: #ffffff10;
-  color: white;
+  background: var(--wash);
+  color: var(--text);
 }
 #content .eventTools button[data-do="join"] {
   background: var(--deep);
@@ -468,10 +475,10 @@ dialog.eventsDialog {
 }
 #content #eventNew {
   background: var(--aqua);
-  color: #05273a;
+  color: var(--on-accent);
 }
 #eventNew img {
-  filter: none;
+  filter: var(--on-accent-icon);
 }
 /* Stands with the stream invitations. */
 #eventAlert {
@@ -479,7 +486,7 @@ dialog.eventsDialog {
   gap: 4px;
   padding: 16px;
   border: 1px solid var(--accent);
-  border-radius: 16px;
+  border-radius: calc(16px * var(--round));
   background: var(--panel);
   box-shadow: 0 12px 38px #0009;
   overflow-wrap: anywhere;
@@ -500,11 +507,4 @@ dialog.eventsDialog {
   #voiceNote {
     margin: 8px;
   }
-}
-.evil .voicePlay,
-.evil #content .eventAnswers button[aria-pressed="true"],
-.evil #content #eventNew,
-.evil #content .postForm button.primary {
-  background: var(--aqua);
-  color: #2b0610;
 }

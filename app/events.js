@@ -82,9 +82,7 @@ const myAnswer = (e) => e.answers.find((a) => a.id === me)?.answer;
 const attending = (e) => ["going", "maybe"].includes(myAnswer(e));
 const upcoming = () => (planned || []).filter((e) => e.end > hostNow());
 function tellEvent(title, body, onClick = openEvents, card = false) {
-  if (typeof alertUser === "function")
-    alertUser({ kind: "event", title, body, onClick, card });
-  else notice(title + " · " + body);
+  alertUser({ kind: "event", title, body, onClick, card });
 }
 function eventList(m) {
   setHostClock(m.now);
@@ -141,6 +139,7 @@ function scheduleReminders() {
     } else if (now >= soon) {
       if (!reminded.has(key + "/soon")) {
         reminded.add(key + "/soon");
+        notifySound("call");
         tellEvent(
           e.title + " starts " + eventUntil(e.start),
           e.voice ? "Meet in " + e.voice : eventDate(e.start),
@@ -180,6 +179,7 @@ function joinEvent(e) {
 function startEvent(e) {
   closeEventAlert();
   const join = e.voice && !inEventVoice(e);
+  notifySound("call");
   tellEvent(
     e.title + " is starting",
     e.voice ? "Meet in " + e.voice : "Now",
@@ -540,8 +540,8 @@ $("events").onclick = openEvents;
 
 /* ---- Hooks ---- */
 // Draws the content of a post that is more than text. True replaces the text.
-function postExtras(text, m) {
-  return drawVoice(text, m) || drawPoll(text, m);
+function postExtras(text, m, view = mainView) {
+  return drawVoice(text, m) || drawPoll(text, m, view);
 }
 function postsEvent(m) {
   if (m.type === "social") queueMicrotask(notePlayer.check);
