@@ -193,7 +193,11 @@ async function voice(passphrase) {
   // Edits would only change the description.
   bob.send({ type: "edit", id: a, from: bob.id, value: "changed" });
   await bob.fence();
-  assert(!bob.all.some((m) => m.type === "social" && m.meta.changes[bob.id + "/" + a]));
+  assert(
+    !bob.all.some(
+      (m) => m.type === "social" && m.meta.changes[bob.id + "/" + a],
+    ),
+  );
 
   // Damaged, oversized or misplaced uploads
   for (const over of [
@@ -264,7 +268,10 @@ async function voice(passphrase) {
   const second = await record(owner, short, { channel: "gaming" }),
     note = owner.all.find((m) => m.type === "post" && m.id === second).voice.id;
   const { snapshot } = await h.ask({ type: "snapshot" });
-  const id = fs.readdirSync(root).find((f) => f.endsWith(".json")).slice(0, 36);
+  const id = fs
+    .readdirSync(root)
+    .find((f) => f.endsWith(".json"))
+    .slice(0, 36);
   const file = path.join(temp(), "room.sugarbackup"),
     dest = temp();
   await save(path.join(root, snapshot), id, file, pass);
@@ -388,7 +395,9 @@ async function polls() {
     ref = { from: bob.id, id: open.id },
     key = bob.id + "/" + open.id;
   const state = (c, match, k = key) =>
-    c.take("polls", (m) => m.polls[k] && match(m.polls[k])).then((m) => m.polls[k]);
+    c
+      .take("polls", (m) => m.polls[k] && match(m.polls[k]))
+      .then((m) => m.polls[k]);
   const vote = (c, choices, r = ref) =>
     c.send({ type: "poll", op: "vote", ...r, choices });
   bob.send(open);
@@ -403,9 +412,14 @@ async function polls() {
   assert.equal(s.mine, null);
   assert.deepEqual((await state(eve, (p) => p.voters === 1)).mine, [1]);
   vote(eve, [2]);
-  assert.deepEqual((await state(bob, (p) => p.counts[2] === 1)).counts, [0, 0, 1]);
+  assert.deepEqual(
+    (await state(bob, (p) => p.counts[2] === 1)).counts,
+    [0, 0, 1],
+  );
   for (const bad of [[0, 1], [3], [-1], ["0"], [1.5]])
-    assert(await eve.refused({ type: "poll", op: "vote", ...ref, choices: bad }));
+    assert(
+      await eve.refused({ type: "poll", op: "vote", ...ref, choices: bad }),
+    );
   assert.match(
     await rita.refused({ type: "poll", op: "vote", ...ref, choices: [0] }),
     /can't vote/,
@@ -426,7 +440,10 @@ async function polls() {
   eve.send(secret);
   await bob.take("post", (m) => m.id === secret.id);
   vote(bob, [0, 2], hidden);
-  assert.deepEqual((await state(bob, (p) => p.voters === 1, secretKey)).mine, [0, 2]);
+  assert.deepEqual(
+    (await state(bob, (p) => p.voters === 1, secretKey)).mine,
+    [0, 2],
+  );
   for (const c of [owner, eve, rita]) {
     s = await state(c, (p) => p.voters === 1, secretKey);
     assert.deepEqual(s.counts, [1, 0, 1]);
@@ -454,9 +471,17 @@ async function polls() {
   });
   await eve.take("polls", (m) => m.all && !Object.keys(m.polls).length);
   eve.send({ type: "poll", op: "get", ...ref });
-  assert.equal((await eve.take("polls", (m) => key in m.polls)).polls[key], null);
+  assert.equal(
+    (await eve.take("polls", (m) => key in m.polls)).polls[key],
+    null,
+  );
   vote(eve, [2]);
-  owner.send({ type: "renameChannel", kind: "text", key: "general", value: "lobby" });
+  owner.send({
+    type: "renameChannel",
+    kind: "text",
+    key: "general",
+    value: "lobby",
+  });
   owner.send({
     type: "perms",
     kind: "text",
@@ -470,7 +495,10 @@ async function polls() {
   // A moderator closes it early, which is logged.
   owner.send({ type: "poll", op: "close", ...ref });
   await state(eve, (p) => p.closed);
-  const log = await owner.take("admin", (m) => m.audit[0]?.action === "poll.close");
+  const log = await owner.take(
+    "admin",
+    (m) => m.audit[0]?.action === "poll.close",
+  );
   assert.equal(log.audit[0].detail, "lobby");
   assert.match(
     await eve.refused({ type: "poll", op: "vote", ...ref, choices: [1] }),
@@ -479,7 +507,10 @@ async function polls() {
   await h.stop();
 
   // Votes survive a restart. The time limit passes even while nobody hosts.
-  const file = path.join(root, fs.readdirSync(root).find((f) => f.endsWith(".extra"))),
+  const file = path.join(
+      root,
+      fs.readdirSync(root).find((f) => f.endsWith(".extra")),
+    ),
     data = JSON.parse(fs.readFileSync(file));
   data.polls[bob.id + "/" + brief.id].ends = Date.now() + 2500;
   fs.writeFileSync(file, JSON.stringify(data));
@@ -517,7 +548,12 @@ async function events() {
     rita = await join(h, "Rita");
   owner.send({ type: "role", key: rita.id, value: "Reader" });
   owner.send({ type: "channel", key: "voice", value: "War-Room" });
-  owner.send({ type: "perms", kind: "voice", key: "War-Room", send: "Moderator" });
+  owner.send({
+    type: "perms",
+    kind: "voice",
+    key: "War-Room",
+    send: "Moderator",
+  });
   await rita.take("social", (m) => m.meta.perms?.["voice/War-Room"]);
   const make = (over) => ({
     type: "schedule",
@@ -568,7 +604,9 @@ async function events() {
   const answer = (c, value) =>
     c.send({ type: "schedule", op: "answer", id: raid.id, value });
   answer(rita, "maybe");
-  await see(bob, (e) => e.answers.some((a) => a.id === rita.id && a.answer === "maybe"));
+  await see(bob, (e) =>
+    e.answers.some((a) => a.id === rita.id && a.answer === "maybe"),
+  );
   answer(rita, "<script>");
   await see(bob, (e) => e.answers.length === 1);
   answer(rita, "no");
@@ -597,11 +635,16 @@ async function events() {
   assert(!("voice" in e));
   await eve.fence();
   assert(
-    !eve.all.some((m) => m.type === "events" && JSON.stringify(m).includes("War-Room")),
+    !eve.all.some(
+      (m) => m.type === "events" && JSON.stringify(m).includes("War-Room"),
+    ),
   );
   // The creator cannot see it either, and editing the name does not clear it.
   bob.send({ type: "schedule", op: "edit", id: raid.id, title: "Big raid" });
-  assert.equal((await see(owner, (e) => e.title === "Big raid")).voice, "War-Room");
+  assert.equal(
+    (await see(owner, (e) => e.title === "Big raid")).voice,
+    "War-Room",
+  );
   owner.send({
     type: "renameChannel",
     kind: "voice",
@@ -620,12 +663,18 @@ async function events() {
   assert.match(await eve.refused(make()), /up to 10/);
   owner.send({ type: "schedule", op: "cancel", id: raid.id });
   await bob.take("events", (m) => !m.events.some((e) => e.id === raid.id));
-  const log = await owner.take("admin", (m) => m.audit[0]?.action === "event.cancel");
+  const log = await owner.take(
+    "admin",
+    (m) => m.audit[0]?.action === "event.cancel",
+  );
   assert.equal(log.audit[0].detail, "Big raid");
   await h.stop();
 
   // Time passes while nobody hosts: single events go, repeats move on.
-  const file = path.join(root, fs.readdirSync(root).find((f) => f.endsWith(".extra"))),
+  const file = path.join(
+      root,
+      fs.readdirSync(root).find((f) => f.endsWith(".extra")),
+    ),
     data = JSON.parse(fs.readFileSync(file)),
     weekly = data.events.find((e) => e.title === "Spam 0"),
     back = 16 * DAY;
@@ -643,17 +692,25 @@ async function events() {
   );
   e = m.events.find((e) => e.title === "Spam 0");
   assert.equal(e.start, weekly.start + 21 * DAY);
-  assert.deepEqual(e.answers.map((a) => a.answer), ["going"]);
+  assert.deepEqual(
+    e.answers.map((a) => a.answer),
+    ["going"],
+  );
   await h.stop();
-  console.log("Events, answers, moderation, hidden channels and repeats passed");
+  console.log(
+    "Events, answers, moderation, hidden channels and repeats passed",
+  );
 }
 
 async function previousBackup() {
   const id = randomUUID(),
     pass = randomUUID(),
-    parts = ['{"id":"' + id + '","title":"Old","cert":[1],"key":[2]}', "a\n", "{}", "{}"].map(
-      (s) => Buffer.from(s),
-    );
+    parts = [
+      '{"id":"' + id + '","title":"Old","cert":[1],"key":[2]}',
+      "a\n",
+      "{}",
+      "{}",
+    ].map((s) => Buffer.from(s));
   const salt = randomBytes(16),
     iv = randomBytes(12),
     lengths = Buffer.alloc(32);

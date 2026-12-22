@@ -19,6 +19,18 @@ A party closes when the last member leaves. If the last member loses their conne
 
 The host keeps party chat, votes, sounds and the highlight list in memory only. Clips go directly between members. They are never written to its disk.
 
+## Voice messages, polls and events · next release
+
+The host needs this version. Older apps show voice messages and polls as plain text.
+
+- **Voice messages**: click the microphone beside the message box, talk, click **Stop**, listen, then **Send**. Esc discards. They use your chosen microphone and voice settings, last up to 5 minutes, and never change your call or its mute button. If you are unmuted in a call, people there still hear you. Playback has seeking and 1×, 1.5× and 2× speed.
+- The host keeps the sound in a `.voice` file beside the chat history, encrypted if the room is, so people who were away can listen later. It holds about 200 MB per server. After that the oldest recordings are erased and show as no longer available. Deleting a post erases its sound from that file, but not from backups made earlier.
+- **Polls**: click **+** beside the message box. Two to ten answers, one or several choices, an optional time limit, and votes that can be changed or withdrawn. The author and moderators can close a poll early. Anonymous polls show nobody who voted, but the hosting computer stores the votes, so whoever controls that computer could look. Readers cannot vote. A server keeps the results of its latest 300 polls.
+- **Events**: open **Events** in the sidebar to plan one, once or repeating daily or weekly. Everyone sees it in their own time zone, and repeats keep the creator's local time when clocks change. Readers can answer too. People who answered Going or Maybe get a reminder 10 minutes before and at the start, while Sugar is open and connected, with a button to join the voice channel. For repeats, Going and Maybe carry over to the next date and Can't is cleared.
+- Creators change their own events, moderators any event. Voice channels that someone cannot join are left out of what they see.
+
+Backups include all of this. Backups made by this version need this version to restore, and older ones still work. Tests: `posts-test.js` and `posts-ui-test.js`.
+
 ## Go Live and streaming · next release
 
 - **Go Live** appears in the sidebar. When Sugar recognizes an open game it names it, and one click starts the stream with your saved quality. With no game found, or on Wayland, it opens the source picker. The game's own sound is included where Sugar can match it, never other apps. Turn that off under **Settings → Screen sharing**.

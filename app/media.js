@@ -245,8 +245,13 @@ class Peer {
           roleOf(this.user.id) !== "Reader" &&
           channels.includes(m.channel)
         )
+          // Only plain text may skip the host. It checks everything else in a post.
           add({
-            ...m,
+            type: "chat",
+            id: m.id,
+            channel: m.channel,
+            text: m.text,
+            reply: m.reply,
             from: this.user.id,
             name: this.user.name,
             time: Date.now(),

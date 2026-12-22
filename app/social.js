@@ -35,6 +35,7 @@ function resetSocial() {
   $("transfers")?.replaceChildren();
   resetFiles();
   resetClips();
+  resetPosts();
 }
 function initSocial(data) {
   book = JSON.parse(localStorage["contacts." + me] || "{}");
@@ -588,6 +589,7 @@ function decorate(a, d, m) {
     change = meta.changes[key] || {},
     text = d.querySelector("p");
   a.dataset.post = key;
+  const special = postExtras(text, m);
   function send(type, value) {
     api.send({ type, id: m.id, from: m.from, value });
   }
@@ -604,7 +606,7 @@ function decorate(a, d, m) {
     text.before(b);
   }
   const parts = m.text.split(/(:[a-zA-Z0-9_-]{1,28}:)/g);
-  if (parts.length > 1) {
+  if (parts.length > 1 && !special) {
     text.replaceChildren();
     for (const part of parts) {
       const key = part.slice(1, -1),
@@ -646,7 +648,7 @@ function decorate(a, d, m) {
           $("modal").close();
         });
     });
-    if (m.from === me && serverAdmin.canPost(m.channel))
+    if (m.from === me && !special && serverAdmin.canPost(m.channel))
       tool("Edit", "pencil", () => {
         const root = modal("Edit message"),
           field = el("textarea");
@@ -700,6 +702,7 @@ $("pins").onclick = () => {
     if (!c.pinned || p?.channel !== channel) continue;
     const entry = el("section");
     entry.append(el("small", p.name), el("p", visibleText(p)));
+    postExtras(entry.lastChild, p);
     if (posts.some((m) => keyOf(m) === keyOf(p)))
       button(entry, "Jump to message", () => {
         $("modal").close();

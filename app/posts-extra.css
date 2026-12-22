@@ -1,1 +1,508 @@
 /* Voice messages, polls and events */
+
+/* The + menu */
+#compose {
+  position: relative;
+}
+#moreMenu {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 6;
+  display: grid;
+  min-width: 190px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 14px 40px #0007;
+  animation: rise 0.15s ease-out;
+}
+#compose #moreMenu button {
+  justify-content: start;
+  padding: 10px 12px;
+  color: #e2effb;
+}
+#moreMenu button:hover,
+#moreMenu button:focus-visible {
+  background: var(--tint);
+}
+
+/* Recording */
+#compose.recording {
+  display: none;
+}
+#voiceNote {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 10px 22px 22px;
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line));
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--panel) 86%, #6095ac);
+  animation: rise 0.17s ease-out;
+}
+#voiceNote > button {
+  padding: 10px 14px;
+}
+#voiceNote > #noteDiscard {
+  padding: 10px;
+}
+#noteStop {
+  background: var(--tint);
+  color: var(--aqua);
+}
+.noteDot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff5d6c;
+  animation: noteDot 1.2s ease-in-out infinite alternate;
+}
+@keyframes noteDot {
+  to {
+    opacity: 0.35;
+  }
+}
+.noteLive,
+.voiceBars {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.noteLive {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+}
+.noteLive i,
+.voiceBars i {
+  display: block;
+  flex: 1;
+  min-width: 1px;
+  max-width: 5px;
+  min-height: 3px;
+  border-radius: 3px;
+  background: var(--aqua);
+}
+.noteLive i {
+  max-width: none;
+}
+.noteStatus {
+  flex-basis: 100%;
+  padding: 0 4px;
+}
+.noteStatus.bad,
+.postForm .problem {
+  color: #ffb9b0;
+}
+
+/* A voice message */
+.voicePost {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: min(430px, 100%);
+  margin: 6px 0;
+  padding: 8px 12px 8px 8px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--tint);
+}
+#voiceNote .voicePost {
+  flex: 1;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.voicePost button.voicePlay,
+#content .voicePost button.voicePlay {
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--aqua);
+}
+.voicePlay img {
+  width: 16px;
+  height: 16px;
+  filter: none;
+}
+.voicePlay[data-icon="play"] img {
+  margin-left: 2px;
+}
+.voicePost.loading .voicePlay {
+  animation: noteDot 0.6s ease-in-out infinite alternate;
+}
+.voiceWave {
+  position: relative;
+  flex: 1;
+  min-width: 90px;
+  height: 34px;
+  border-radius: 6px;
+  cursor: pointer;
+  outline: none;
+  touch-action: none;
+}
+.voiceWave:focus-visible {
+  box-shadow: 0 0 0 2px var(--aqua);
+}
+.voiceBars {
+  position: absolute;
+  inset: 0;
+  justify-content: space-between;
+}
+.voiceBars i {
+  background: color-mix(in srgb, var(--muted) 55%, transparent);
+}
+.voiceBars.heard {
+  clip-path: inset(0 calc(100% - var(--at, 0%)) 0 0);
+}
+.voiceBars.heard i {
+  background: var(--aqua);
+}
+.voiceTime {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+#voiceNote > .voiceTime {
+  color: #eff8ff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.voicePost button.voiceRate,
+#content .voicePost button.voiceRate {
+  width: 42px;
+  margin: 0;
+  padding: 4px 0;
+  font-size: 12px;
+  color: var(--aqua);
+  background: #ffffff0d;
+}
+.voiceInfo {
+  flex-basis: 100%;
+  padding-left: 46px;
+}
+.voiceInfo:empty {
+  display: none;
+}
+.voicePost.gone .voiceWave,
+.voicePost.gone .voicePlay {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* Polls */
+.poll {
+  display: grid;
+  gap: 7px;
+  width: min(460px, 100%);
+  margin: 6px 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--tint);
+}
+.poll > b {
+  overflow-wrap: anywhere;
+  line-height: 1.4;
+}
+.poll button.pollOption,
+#content .poll button.pollOption {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: hidden;
+  justify-content: start;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--deep);
+  color: #e6f2fc;
+}
+.poll .pollOption:hover:enabled {
+  border-color: var(--accent);
+}
+.poll .pollOption:disabled {
+  opacity: 1;
+}
+.poll .pollOption[aria-pressed="true"],
+#content .poll .pollOption[aria-pressed="true"] {
+  border-color: var(--accent);
+}
+.pollOption i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: color-mix(in srgb, var(--accent) 24%, transparent);
+  transition: width 0.35s ease;
+}
+.pollOption span {
+  position: relative;
+}
+.pollMark {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border: 2px solid var(--muted);
+  border-radius: 6px;
+}
+[aria-pressed="true"] > .pollMark {
+  border-color: var(--aqua);
+  background: url(icons/check.svg) center/13px no-repeat var(--aqua);
+}
+.pollText {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pollShare {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.pollOption.leading .pollText,
+.pollOption.leading .pollShare {
+  color: var(--aqua);
+}
+.pollFoot {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pollFoot small {
+  flex: 1;
+}
+.poll .pollFoot button,
+#content .poll .pollFoot button {
+  width: auto;
+  margin: 0;
+  padding: 5px 9px;
+  font-size: 12px;
+  color: var(--aqua);
+  background: none;
+}
+.poll .pollFoot button:hover {
+  background: #ffffff10;
+}
+
+/* Forms for polls and events */
+.postForm {
+  display: grid;
+  gap: 14px;
+}
+.postForm h4 {
+  margin: 4px 0 -6px;
+}
+.postForm input:not([type="checkbox"]),
+.postForm textarea,
+.postForm select {
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border: 1px solid #29455d;
+  border-radius: 10px;
+  outline: none;
+  background: #091624;
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+}
+.postForm textarea {
+  resize: vertical;
+}
+.postForm select:focus,
+.postForm textarea:focus {
+  border-color: var(--aqua);
+  box-shadow: 0 0 0 1px var(--aqua);
+}
+.postForm .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.postForm .switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+#content .postForm button {
+  margin: 0;
+}
+#content .postForm button.primary {
+  background: var(--aqua);
+  color: #05273a;
+}
+.postForm .problem:empty {
+  display: none;
+}
+.pollAnswers {
+  display: grid;
+  gap: 8px;
+}
+.pollAnswers > div {
+  display: flex;
+  gap: 6px;
+}
+.postForm .pollAnswers input {
+  margin: 0;
+}
+#content .pollAnswers button {
+  width: auto;
+  padding: 10px;
+  background: none;
+}
+
+/* Events */
+#eventsNext {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+#events.running #eventsNext {
+  color: var(--aqua);
+}
+dialog.eventsDialog {
+  width: 620px;
+}
+#eventCards {
+  display: grid;
+  gap: 12px;
+}
+.eventCard {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--tint);
+}
+.eventCard.running {
+  border-color: var(--accent);
+}
+.eventDate {
+  display: grid;
+  justify-items: center;
+  flex-shrink: 0;
+  width: 56px;
+  padding: 9px 0;
+  border-radius: 13px;
+  background: var(--deep);
+}
+.eventDate b {
+  font-size: 22px;
+  line-height: 1.2;
+  color: var(--aqua);
+}
+.eventBody {
+  display: grid;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.eventTitle {
+  font-size: 16px;
+}
+.eventWhen {
+  font-size: 13px;
+  color: var(--aqua);
+}
+.eventBody p {
+  margin: 2px 0;
+  line-height: 1.5;
+}
+.eventAnswers,
+.eventTools,
+.eventButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.eventAnswers {
+  margin-top: 5px;
+}
+#content .eventAnswers button,
+#content .eventTools button {
+  width: auto;
+  margin: 0;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+#content .eventAnswers button[aria-pressed="true"] {
+  background: var(--aqua);
+  color: #05273a;
+}
+#content .eventTools button {
+  background: none;
+  color: var(--muted);
+  padding-inline: 8px;
+}
+#content .eventTools button:hover {
+  background: #ffffff10;
+  color: white;
+}
+#content .eventTools button[data-do="join"] {
+  background: var(--deep);
+  color: var(--aqua);
+}
+.eventTools img {
+  width: 15px;
+}
+#content #eventNew {
+  background: var(--aqua);
+  color: #05273a;
+}
+#eventNew img {
+  filter: none;
+}
+#eventAlert {
+  position: fixed;
+  right: 238px;
+  bottom: 100px;
+  z-index: 8;
+  display: grid;
+  gap: 4px;
+  width: 290px;
+  padding: 16px;
+  border: 1px solid var(--accent);
+  border-radius: 16px;
+  background: var(--panel);
+  box-shadow: 0 18px 50px #0008;
+  overflow-wrap: anywhere;
+  animation: rise 0.2s ease-out;
+}
+#eventAlert small {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  color: var(--aqua);
+}
+#eventAlert .eventButtons {
+  margin-top: 8px;
+}
+#eventAlert button {
+  padding: 9px 14px;
+}
+@media (max-width: 1050px) {
+  #voiceNote {
+    margin: 8px;
+  }
+}
+.evil .voicePlay,
+.evil #content .eventAnswers button[aria-pressed="true"],
+.evil #content #eventNew,
+.evil #content .postForm button.primary {
+  background: var(--aqua);
+  color: #2b0610;
+}
