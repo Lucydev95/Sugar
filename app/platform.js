@@ -14,7 +14,8 @@ function newer(tag, version) {
 }
 // Prefer the format recorded by the packager, even if both package managers exist.
 function installerFormat(platform = process.platform, files = fs) {
-  if (platform === "win32") return "EXE";
+  // The Microsoft Store installs its version and its updates.
+  if (platform === "win32") return process.windowsStore ? "STORE" : "EXE";
   if (platform !== "linux") return "";
   function read(file) {
     try {
@@ -407,6 +408,7 @@ function install(
   }));
   handle("updates", async (manual) => {
     if (!format) throw Error("Unknown installer format");
+    if (format === "STORE") return "";
     // A failed check keeps the last answer, so a waiting update still works.
     const found = choose(
       await github("releases/latest"),

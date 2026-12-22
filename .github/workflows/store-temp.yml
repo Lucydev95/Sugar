@@ -1,0 +1,89 @@
+name: Temporary Store package
+on:
+  push:
+    branches: [claude/project-thread-utdcwk]
+permissions:
+  contents: write
+jobs:
+  payload:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq p7zip-full gcc-mingw-w64-x86-64
+      - run: bash ci/payload.sh
+        env: {GH_TOKEN: '${{ github.token }}'}
+      - uses: actions/upload-artifact@v4
+        with: {name: payload, path: out, compression-level: 1, retention-days: 2}
+  package:
+    needs: payload
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: payload, path: in}
+      - shell: pwsh
+        run: |
+          ./store/build.ps1 -Payload in\win -Logos in\logos -Out out
+          # A later version, to see that a Store update keeps everything.
+          $p = 'in\win\resources\app\package.json'
+          (Get-Content -Raw $p).Replace('"1.0.0"', '"1.0.1"') | Set-Content $p -NoNewline
+          ./store/build.ps1 -Payload in\win -Logos in\logos -Out out
+          Get-ChildItem out; Get-FileHash out\*.msix | Format-List
+      - uses: actions/upload-artifact@v4
+        with: {name: msix, path: out, compression-level: 0, retention-days: 2}
+      - shell: bash
+        env: {GH_TOKEN: '${{ github.token }}'}
+        run: |
+          gh release delete store-test -R "$GITHUB_REPOSITORY" --yes || true
+          gh release create store-test -R "$GITHUB_REPOSITORY" --draft --prerelease --title 'Store package (temporary)' --notes 'Not for users.' out/SugarChat-1.0.0-x64.msix
+  test:
+    needs: package
+    runs-on: windows-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix: {part: [store, ui1, ui2, certify]}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: msix, path: out}
+      - name: Install with a certificate that only this machine trusts
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $c = New-SelfSignedCertificate -Type Custom -Subject 'CN=48ED906A-65C3-4273-9F0F-160293C0239B' -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
+          Export-Certificate $c -FilePath c.cer | Out-Null
+          Import-Certificate c.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          Import-Certificate c.cer -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $tool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64\signtool.exe" | Select-Object -Last 1
+          foreach ($f in Get-ChildItem out\*.msix) { & $tool.FullName sign /fd SHA256 /sha1 $c.Thumbprint $f.FullName; if ($LASTEXITCODE) { throw 'sign' } }
+          Add-AppxPackage out\SugarChat-1.0.0-x64.msix
+          $p = Get-AppxPackage BaldFatandUgly.SugarChat
+          $p | Format-List Name,Version,PackageFamilyName,InstallLocation,SignatureKind
+          if ($p.PackageFamilyName -ne 'BaldFatandUgly.SugarChat_cnsqfvrk75z1a') { throw 'Wrong family name' }
+          "EXE=$($p.InstallLocation)\-Sugar-.exe" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          [Environment]::OSVersion.VersionString; query session
+      - if: matrix.part != 'certify'
+        shell: pwsh
+        run: |
+          npm install --ignore-scripts --no-audit --no-save playwright@1.66.1
+          Copy-Item "$(Split-Path $env:EXE)\resources\app\*.exe" .\app\ -Force
+          node ci/win-store.js ${{ matrix.part }}
+          exit $LASTEXITCODE
+      - if: matrix.part == 'certify'
+        shell: powershell
+        run: |
+          $cert = "${env:ProgramFiles(x86)}\Windows Kits\10\App Certification Kit\appcert.exe"
+          & $cert reset
+          & $cert test -appxpackagepath "$PWD\out\SugarChat-1.0.0-x64.msix" -reportoutputpath "$PWD\report.xml"
+          Write-Host "exit $LASTEXITCODE"
+          [xml]$r = Get-Content report.xml
+          Write-Host "OVERALL $($r.REPORT.OVERALL_RESULT)"
+          foreach ($q in $r.REPORT.REQUIREMENTS.REQUIREMENT) { foreach ($t in $q.TEST) {
+            Write-Host ("{0} | {1} | optional={2}" -f $t.RESULT.InnerText, $t.NAME, $t.OPTIONAL)
+            foreach ($m in $t.MESSAGES.MESSAGE) { Write-Host "    $($m.TEXT)" } } }

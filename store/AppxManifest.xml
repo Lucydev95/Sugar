@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Name, Publisher and PublisherDisplayName are from Partner Center and must match it exactly.
+     build.ps1 fills in @VERSION@. The Store needs the last of its four numbers to be 0. -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 uap10 desktop rescap">
+  <Identity
+    Name="BaldFatandUgly.SugarChat"
+    Publisher="CN=48ED906A-65C3-4273-9F0F-160293C0239B"
+    Version="@VERSION@.0"
+    ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>SugarChat</DisplayName>
+    <PublisherDisplayName>BaldFatandUgly</PublisherDisplayName>
+    <Logo>store\StoreLogo.png</Logo>
+  </Properties>
+  <Dependencies>
+    <!-- 19041 is the first Windows that passes Parameters to the sign-in entry. -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Applications>
+    <Application Id="Sugar" Executable="-Sugar-.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="SugarChat"
+        Description="Chat, talk and share your screen with friends"
+        BackgroundColor="transparent"
+        Square150x150Logo="store\Square150x150Logo.png"
+        Square44x44Logo="store\Square44x44Logo.png">
+        <uap:DefaultTile
+          ShortName="SugarChat"
+          Wide310x150Logo="store\Wide310x150Logo.png"
+          Square71x71Logo="store\Square71x71Logo.png"
+          Square310x310Logo="store\Square310x310Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="sugar" Parameters="-- &quot;%1&quot;">
+            <uap:DisplayName>SugarChat invitation</uap:DisplayName>
+          </uap3:Protocol>
+        </uap3:Extension>
+        <desktop:Extension
+          Category="windows.startupTask"
+          Executable="-Sugar-.exe"
+          EntryPoint="Windows.FullTrustApplication"
+          uap10:Parameters="--at-sign-in">
+          <desktop:StartupTask TaskId="SugarStartup" Enabled="false" DisplayName="SugarChat" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <rescap:Capability Name="runFullTrust" />
+    <DeviceCapability Name="microphone" />
+    <DeviceCapability Name="webcam" />
+  </Capabilities>
+</Package>

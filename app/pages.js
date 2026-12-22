@@ -1,0 +1,27 @@
+"use strict";
+// Opens pages outside Sugar. The window can only choose from this list.
+const site = "https://lucydev95.github.io/Sugar/";
+const pages = {
+  rules: site + "rules.html",
+  privacy: site + "privacy.html",
+  store: "ms-windows-store://downloadsandupdates",
+};
+function mail({ to, text }) {
+  if (!/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(to)) throw Error("Unknown address");
+  return (
+    "mailto:" +
+    to +
+    "?subject=" +
+    encodeURIComponent("Sugar report") +
+    "&body=" +
+    encodeURIComponent(String(text).slice(0, 1700).replace(/\n/g, "\r\n"))
+  );
+}
+function install(handle, shell) {
+  handle("openPage", (name) => {
+    if (!Object.hasOwn(pages, name)) throw Error("Unknown page");
+    return shell.openExternal(pages[name]);
+  });
+  handle("mailReport", (input) => shell.openExternal(mail(input)));
+}
+module.exports = { install, mail, pages };

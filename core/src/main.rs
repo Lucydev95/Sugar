@@ -10,6 +10,8 @@ mod search;
 mod social;
 #[cfg(all(windows, not(feature = "headless")))]
 mod song;
+#[cfg(all(windows, not(feature = "headless")))]
+mod startup;
 #[cfg(not(feature = "headless"))]
 mod talk;
 mod voice_notes;
@@ -440,6 +442,10 @@ async fn run() -> Result<()> {
     if std::env::args().nth(1).as_deref() == Some("--song") {
         song::run();
         return Ok(());
+    }
+    #[cfg(all(windows, not(feature = "headless")))]
+    if std::env::args().nth(1).as_deref() == Some("--startup") {
+        return startup::run();
     }
     let mut stdin = BufReader::new(tokio::io::stdin()).split(b'\n');
     let opts: V = serde_json::from_slice(&stdin.next_segment().await?.unwrap_or_default())?;

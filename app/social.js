@@ -359,6 +359,14 @@ function openPerson(id) {
     serverAdmin.personActions(root, id, u.name);
   } else if (c.state) button(root, endings[c.state], unfriend);
   button(root, "Private messages", () => directChat(id), "send");
+  if (id !== me)
+    button(
+      root,
+      "Report",
+      () =>
+        reportForm(modal("Report"), { name: u?.name || c.name, member: id }),
+      "flag",
+    );
 }
 function drawDM(id) {
   const list = $("dmList");
@@ -708,6 +716,14 @@ function decorate(a, d, m, view = mainView) {
   if (manager())
     tool(change.pinned ? "Unpin" : "Pin", "pin", () => send("pin"));
   bookmarkTool(actions, m);
+  if (m.from !== me)
+    tool("Report", "flag", () =>
+      reportForm(view.modal("Report"), {
+        name: m.name,
+        member: m.from,
+        message: visibleText(m),
+      }),
+    );
   drawReactions(d, key, change.reactions, (v) => send("react", v), view);
 }
 $("pins").onclick = () => {

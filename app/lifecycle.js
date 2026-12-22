@@ -4,6 +4,7 @@
 const path = require("node:path"),
   fs = require("node:fs");
 const { autostart, trayVisible, HIDDEN } = require("./autostart");
+const store = require("./store");
 const WINDOW = 120000,
   LIMIT = 3;
 const kinds = ["renderer", "gpu", "host", "main", "unresponsive"];
@@ -228,7 +229,7 @@ function create(electron, argv = process.argv) {
   function install(options) {
     ({ win, desktop, halt } = options);
     const { handle } = options;
-    const login = autostart({ app });
+    const login = store.active() ? store.startup(app) : autostart({ app });
     if (!idle) {
       offer = previous();
       marking = true;
@@ -250,10 +251,10 @@ function create(electron, argv = process.argv) {
       relay = input ?? null;
       mark();
     });
-    handle("startup", () => {
+    handle("startup", async () => {
       let state = null;
       try {
-        state = login.get();
+        state = await login.get();
       } catch (e) {
         state = { enabled: false, hidden: false, error: true };
       }
