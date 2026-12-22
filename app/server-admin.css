@@ -339,6 +339,25 @@ nav .voiceRoom.locked {
   margin-top: 8px;
 }
 
+/* Handover */
+.handoverAdd {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 6px;
+}
+.handoverAdd[hidden] {
+  display: none;
+}
+.handoverAdd select {
+  flex: 1;
+  min-width: 0;
+}
+.serverSettings .handoverAdd button {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+
 /* Right-click menu of channels */
 #channelMenu {
   position: fixed;

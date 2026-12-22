@@ -16,6 +16,7 @@ const storage = require("./storage");
 const store = require("./store");
 const relayLink = internet();
 const lifecycle = require("./lifecycle").create(require("electron"));
+let handover, leaving;
 let pending = deepLink(process.argv || []),
   loaded = false;
 let restoreRequested =
@@ -57,6 +58,7 @@ function stop(keep) {
   if (keep !== true || !lifecycle.holding()) lifecycle.left();
   else if (host) return;
   relayLink.stop();
+  handover?.stop();
   host?.close();
   const ended = host?.exited;
   host = null;
@@ -146,7 +148,7 @@ const started = app.whenReady().then(() => {
   handle("list", () => {
     let unreadable = 0;
     const servers = db.list(() => unreadable++);
-    return { servers, unreadable };
+    return { servers, unreadable, copies: handover.list() };
   });
   handle("copy", (text) => clipboard.writeText(text));
   handle("sources", async () => {
@@ -274,7 +276,32 @@ const started = app.whenReady().then(() => {
       archiving = false;
     }
   });
-  handle("internetInvite", (options) => relayLink.share(host, options));
+  handover = require("./handover-main").handover({
+    userData: app.getPath("userData"),
+    links: relayLink,
+    hold: (fn) => backups.hold(async () => fn()),
+    ended: (old) => {
+      if (host === old) host = null;
+      backups.hold(() => old.exited);
+    },
+    emit: (m) => win.isDestroyed() || win.webContents.send("event", m),
+  });
+  handle("follow", (input) =>
+    input?.id
+      ? handover.open(input.id, input.explicit === true)
+      : handover.follow(),
+  );
+  handle("giveUp", () => handover.giveUp());
+  handle("forgetCopy", (id) => handover.forget(id));
+  // Gives the server to a stand-in, then this window can leave.
+  handle("giveServer", async (to) => {
+    if (!handover.successor() && !to) throw Error("Nobody can take over");
+    await handover.give(to || handover.successor().id, true);
+  });
+  handle("closeServer", () => handover.close());
+  handle("internetInvite", (options) =>
+    relayLink.share(host, options, handover.front()),
+  );
   handle("directInvite", (options) => {
     if (!host) throw Error("Start hosting first");
     return host.direct(options);
@@ -294,18 +321,32 @@ const started = app.whenReady().then(() => {
     titles: () => db.list().map((r) => r.title),
   });
   handle("start", async (options) => {
-    stop(lifecycle.returning(options));
+    const again = lifecycle.returning(options);
+    if (options.follow !== true) handover.giveUp();
+    stop(again);
     if (!lifecycle.alive(host)) host = null;
     options = lifecycle.secrets(options);
     if (archiving) throw Error("Finish the backup operation first");
     const invitation = () => host.invite(host.addresses[0] || "127.0.0.1");
-    if (!options.invite && !host)
+    let known = null;
+    if (options.id && !host) {
+      known = await handover.claimed(options.id);
+      // A stand-in may be hosting. Two hosts would split the server.
+      const invite =
+        known || again ? null : await handover.elsewhere(options.id);
+      if (invite) options = { ...options, id: undefined, invite, found: true };
+    }
+    if (known) host = known.host;
+    if (!options.invite && (known || !host))
       await backups.hold(async () => {
-        const next = (host = await lifecycle.launch(
-          () => db.host(options),
-          lifecycle.returning(options),
-        ));
+        const next = (host =
+          known?.host ??
+          (await lifecycle.launch(
+            () => db.host({ ...options, handover: true }),
+            again,
+          )));
         lifecycle.hosting(next, () => host === next);
+        handover.hosted(next, known ? { ...known, host: next } : {});
         next.onLinks(() => {
           if (host === next && !win.isDestroyed())
             win.webContents.send("event", {
@@ -318,7 +359,18 @@ const started = app.whenReady().then(() => {
     const emit = (m) => {
       if (["denied", "banned", "kicked"].includes(m.type)) denied = true;
       if (m.type === "closed" && denied) return;
-      if (client === c && m.type === "welcome") lifecycle.welcomed(m.title);
+      if (denied && client === c && m.type !== "denied") handover.removed();
+      if (client === c && m.type === "welcome") {
+        lifecycle.welcomed(m.title);
+        handover.connected({
+          send: c.send,
+          me: m.id,
+          pin: route.split("/")[3],
+          title: m.title,
+          invite: options.invite,
+        });
+      }
+      if (client === c && handover.receive(m)) return;
       if (client === c && m.type === "media") return mediaRoutes.receive(m);
       if (client === c && !win.isDestroyed()) win.webContents.send("event", m);
     };
@@ -332,8 +384,16 @@ const started = app.whenReady().then(() => {
       options.name,
       // These come from Sugar itself, never from the host.
       (m) => ["closed", "latency", "links"].includes(m.type) || emit(m),
-      async (reason) =>
-        client === c && emit({ ...(await lifecycle.closed(room)), reason }),
+      async (reason) => {
+        if (client !== c) return;
+        if (room) {
+          // The server is on its way to another computer. Its last word follows.
+          if (handover.movedAway(room)) return;
+          return emit({ ...(await lifecycle.closed(room)), reason });
+        }
+        const follow = denied ? null : handover.lost(reason);
+        emit({ type: "closed", follow, reason });
+      },
       host?.owner,
       identity,
       options.invite ? options.password : undefined,
@@ -346,8 +406,11 @@ const started = app.whenReady().then(() => {
       ? {
           addresses: host.addresses,
           invite: invitation(),
+          acting: !!handover.acting(),
         }
-      : null;
+      : options.found
+        ? { member: true, invite: options.invite }
+        : null;
   });
   ipcMain.on("send", (_, msg) => client?.send(msg));
   win.webContents.on("did-finish-load", () => {
@@ -357,6 +420,17 @@ const started = app.whenReady().then(() => {
   win.loadFile("index.html");
 });
 started.catch(lifecycle.failed);
-app.on("before-quit", stop);
+// A stand-in takes over before this computer leaves.
+app.on("before-quit", (e) => {
+  const next = leaving ? null : handover?.successor();
+  if (!next) return stop();
+  e.preventDefault();
+  leaving = Promise.race([
+    handover.give(next.id, true),
+    new Promise((r) => setTimeout(r, 12000)),
+  ])
+    .catch((e) => console.warn("Could not hand the server over", e.message))
+    .finally(() => app.quit());
+});
 app.on("will-quit", () => backups?.close());
 app.on("window-all-closed", () => app.quit());

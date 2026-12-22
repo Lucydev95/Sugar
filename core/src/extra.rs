@@ -92,6 +92,7 @@ impl Room {
         if self.extra.notes.ready() {
             list.push("voice-notes");
         }
+        list.push("handover");
         list
     }
     pub(super) fn save_extra(&mut self, next: V) -> Result<()> {

@@ -1,3 +1,19 @@
+# Microsoft Store and report checks (next release)
+
+- `store-test.js` checks the Store version's own parts without Windows: its data folder, the sign-in entry, the pages it may open, the report text, and that the app and the website show the same rules and address. `rules-ui-test.js` drives two desktop clients through reports to the owner and by email, reports about harm to children, the rules, and the Store version's update settings.
+- The package was installed on Windows Server 2025 (build 26100): Microsoft's App Certification Kit, hosting, an internet invite, an invitation link, the sign-in entry, an update that keeps the room and chat, and removal.
+- Not tested: Windows starting the app at sign-in, and an install from the Store itself.
+
+---
+
+# Host handover checks (next release)
+
+- `handover-test.js` runs up to five computers with their own profiles against the real room server, over a stand-in for the relay network that can be cut. It covers who may ask for a copy, leaving, two crashes in a row, a split network with members on both sides, a stand-in that lost its own network, returning owners, old invites, bans, merged messages, failed takeovers and encrypted servers. `ONLY=rights,leaving,crash,split,alone,failing` picks parts. `RELAY=1` uses `sugar-link` and the public relays for `leaving` and `crash`.
+- `handover-ui-test.js` drives three desktop clients through asking, leaving, taking back, a killed host, the start screen and quitting, with calls and unsent text. Set SHOT to a folder to save pictures.
+- Not tested: separate home networks, a PC that goes to sleep, and very large servers.
+
+---
+
 # Sugar 1.0.0 release checks
 
 - Three separate reviews of the combined version found 21 bugs, all fixed before the release. `final-test.js` floods the room server with status changes and polls, sends oversized pictures, padded events and broken text. `final-ui-test.js` crashes the window six times and checks the room, relay and unsent text each time, then alerts, votes, renamed channels and edits.
