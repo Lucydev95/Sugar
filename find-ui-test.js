@@ -428,6 +428,7 @@ const calm = (p) =>
 
   // Channel settings by right-click: everything, then muted.
   await b.click("#channels button:has-text('gaming')", { button: "right" });
+  await b.click("#channelMenu >> text=Notification settings");
   await b.selectOption("#channelLevel", "all");
   await shot(b, "notifications");
   await b.click("#close");
@@ -439,6 +440,7 @@ const calm = (p) =>
   await until(async () => (await sent(b)).length === 1, "all messages");
   await focus(b);
   await b.click("#channels button:has-text('gaming')", { button: "right" });
+  await b.click("#channelMenu >> text=Notification settings");
   await b.click("#muteDay");
   assert.match(await b.innerText(".muteRow"), /Muted until/);
   await b.click("#close");

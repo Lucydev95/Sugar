@@ -24,11 +24,6 @@
   <link rel="stylesheet" href="theme.css"/>
   </head>
   <body>
-    <div id="windowControls" role="group" aria-label="Window controls">
-      <button id="minWindow" title="Minimize to tray" aria-label="Minimize to tray"></button>
-      <button id="maxWindow" title="Maximize" aria-label="Maximize"></button>
-      <button id="hideWindow" title="Close to tray · Right-click for Quit" aria-label="Close to tray"></button>
-    </div>
     <button id="update" hidden></button><section id="home">
       <div class="card">
         <div class="hero">
@@ -169,6 +164,13 @@
       <div id="content"></div>
     </dialog>
     <div id="toast" popover="manual" hidden></div>
+    <!-- Keep these after everything that can drag the window. Where two such
+         areas overlap, the later one decides who gets the click. -->
+    <div id="windowControls" role="group" aria-label="Window controls">
+      <button id="minWindow" title="Minimize to tray" aria-label="Minimize to tray"></button>
+      <button id="maxWindow" title="Maximize" aria-label="Maximize"></button>
+      <button id="hideWindow" title="Close to tray · Right-click for Quit" aria-label="Close to tray"></button>
+    </div>
     <script defer src="client.js"></script>
     <script defer src="idle.js"></script>
     <script defer src="layout.js"></script>
@@ -200,6 +202,7 @@
     <script defer src="notify-sounds.js"></script>
     <script defer src="party.js"></script>
     <script defer src="server-admin.js"></script>
+    <script defer src="channel-menu.js"></script>
     <script defer src="popout.js"></script>
     <script defer src="controller.js"></script>
     <script defer src="recovery.js"></script>

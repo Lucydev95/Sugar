@@ -408,10 +408,7 @@ function muteText(name) {
 }
 // Called for each row of the channel list.
 function notifyMark(b, name) {
-  b.oncontextmenu = (e) => {
-    e.preventDefault();
-    openNotifications(name);
-  };
+  channelMenu.attach(b, "text", name);
   const off = channelMuted(name);
   if (off) {
     b.classList.add("silenced");
@@ -568,7 +565,7 @@ function notificationRules(parent, name = channel) {
   page.append(
     el(
       "small",
-      "Right-click a channel to change it. Desktop notifications appear while Sugar is in the background or the tray. These settings stay on this device.",
+      "Right-click a channel to mute it or change its settings. Desktop notifications appear while Sugar is in the background or the tray. These settings stay on this device.",
     ),
   );
   button(

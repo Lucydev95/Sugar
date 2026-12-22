@@ -963,7 +963,7 @@ impl Room {
         let action = field(m, "type");
         ensure!(mine >= 2, "Only moderators can manage this server");
         ensure!(
-            owner || !matches!(action, "resetLinks" | "deleteChannel" | "perms" | "afk"),
+            owner || !matches!(action, "resetLinks" | "perms" | "afk"),
             "Only the owner can do that"
         );
         self.prune();
