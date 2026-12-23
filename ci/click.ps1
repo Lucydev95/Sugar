@@ -1,7 +1,7 @@
 # Temporary: finds a window with this text, prints what it says and presses a button in it.
 param([string]$Text, [string]$Button, [string]$Shot)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
-Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr h); [DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr h);'
+Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr h); [DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr h); [DllImport("user32.dll")] public static extern int GetWindowLong(IntPtr h, int n);'
 $A = [System.Windows.Automation.AutomationElement]; $all = [System.Windows.Automation.Condition]::TrueCondition
 for ($i = 0; $i -lt 60; $i++) {
   foreach ($top in $A::RootElement.FindAll('Children', $all)) {
@@ -16,7 +16,7 @@ for ($i = 0; $i -lt 60; $i++) {
       if (!$b) { continue }
       if ($Shot) { $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object System.Drawing.Bitmap $r.Width, $r.Height; [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0,0,0,0,$m.Size); $m.Save("$PWD\$Shot.png") }
       Write-Output ($names -match $Text)[0]
-      $focused = $A::FocusedElement.Current.Name; Write-Output "focused: $focused"
+      foreach ($x in $box.FindAll('Descendants', $all)) { if ($x.Current.ClassName -eq 'Button' -and ([W.U]::GetWindowLong([IntPtr]$x.Current.NativeWindowHandle, -16) -band 15) -eq 1) { Write-Output "default: $($x.Current.Name -replace '&','')" } }
       Start-Sleep -Milliseconds 1500 # The window can still be opening.
 $h = [IntPtr]$b.Current.NativeWindowHandle # What a click sends, without needing the active window.
       [void][W.U]::PostMessage([W.U]::GetParent($h), 0x111, [IntPtr][W.U]::GetDlgCtrlID($h), $h)
