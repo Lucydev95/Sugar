@@ -75,6 +75,19 @@ impl Room {
     pub(super) fn hidden(&self, uid: &str) -> bool {
         self.members.get(uid).is_some_and(Peer::hidden)
     }
+    // Tells a member who is not connected whether anybody else is here. Strangers and
+    // banned people learn nothing, and nobody learns about someone invisible.
+    pub(super) fn glance(&self, identity: &str) -> Option<V> {
+        let uid = member_id(identity);
+        let known = identity.len() == 64
+            && self.admin["known"].get(&uid).is_some()
+            && self.admin["bans"].get(&uid).is_none();
+        if !known || self.handover.gone {
+            return None;
+        }
+        let online = self.members.iter().any(|(k, p)| *k != uid && !p.hidden());
+        Some(json!({"type":"status","online":online}))
+    }
     fn visible_members(&self) -> impl Iterator<Item = &V> {
         self.members
             .values()

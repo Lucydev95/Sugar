@@ -1,5 +1,6 @@
 "use strict";
-const path = require("node:path"),
+const fs = require("node:fs"),
+  path = require("node:path"),
   { spawn } = require("node:child_process"),
   { createPrivateKey, createPublicKey } = require("node:crypto");
 const prefix = "sugar://join/";
@@ -54,6 +55,8 @@ function deepLink(argv) {
     (v) => typeof v === "string" && v.startsWith(prefix) && unpack(v),
   );
 }
+const UNAVAILABLE =
+  "Internet invite unavailable. Check your connection and ask the host for a current link.";
 function bridge(args, onExit, key) {
   const child = spawn(
     path.join(
@@ -72,12 +75,7 @@ function bridge(args, onExit, key) {
     child.once("close", () => clearTimeout(watchdog));
   };
   const ready = new Promise((resolve, reject) => {
-    const fail = () =>
-      reject(
-        Error(
-          "Internet invite unavailable. Check your connection and ask the host for a current link.",
-        ),
-      );
+    const fail = () => reject(Error(UNAVAILABLE));
     const timer = setTimeout(() => {
       fail();
       stop();
@@ -102,12 +100,60 @@ function bridge(args, onExit, key) {
   });
   return { ready, stop };
 }
-function internet() {
-  let active;
+// "file" remembers the relay of each server that was shared by internet link.
+function internet(file) {
+  let active,
+    // The address of the server that runs here: {host, link}.
+    own = null;
+  function saved() {
+    try {
+      return JSON.parse(fs.readFileSync(file, "utf8")) || {};
+    } catch {
+      return {};
+    }
+  }
+  function save(id, relay) {
+    if (!file || !id || saved()[id] === relay) return;
+    try {
+      const text = JSON.stringify({ ...saved(), [id]: relay });
+      fs.writeFileSync(file + ".part", text, { mode: 0o600 });
+      fs.renameSync(file + ".part", file);
+    } catch (e) {
+      console.warn("Could not save the internet address", e.message);
+    }
+  }
+  function close() {
+    own?.link.stop();
+    own = null;
+  }
   function stop() {
     const prev = active;
     active = null;
     prev?.stop();
+    close();
+  }
+  // The same address every time this server runs, so that members find it again.
+  function address(host) {
+    if (own?.host !== host) {
+      close();
+      own = { host, link: keep(host.port, host.link, saved()[host.id]) };
+      own.link.online.then((peer) => peer && save(host.id, peer.relay));
+    }
+    return own.link.online;
+  }
+  async function reachable(host) {
+    let timer;
+    const peer = await Promise.race([
+      address(host),
+      new Promise((ok) => (timer = setTimeout(ok, 48000, null))),
+    ]);
+    clearTimeout(timer);
+    if (own?.host !== host) throw Error("Host closed");
+    if (peer) return peer;
+    // The next try may use another relay.
+    save(host.id, null);
+    close();
+    throw Error(UNAVAILABLE);
   }
   function launch(args) {
     const job = bridge(args, () => {
@@ -116,10 +162,50 @@ function internet() {
     active = job;
     return job;
   }
+  // Keeps a fixed address online until stop(). Null in "online" means it gave up.
+  function keep(port, key, relay) {
+    let over = false,
+      job,
+      timer,
+      pause = 5000,
+      settle;
+    const online = new Promise((ok) => (settle = ok));
+    const open = () => {
+      const args = ["host", String(port), "fixed"];
+      if (Number.isInteger(relay)) args.push(String(relay));
+      job = bridge(
+        args,
+        () => {
+          if (over) return;
+          timer = setTimeout(open, pause);
+          pause = Math.min(pause * 2, 120000);
+        },
+        key,
+      );
+      job.ready.then(
+        (peer) => {
+          pause = 5000;
+          relay = peer.relay;
+          settle(peer);
+        },
+        () => {},
+      );
+    };
+    open();
+    return {
+      online,
+      stop() {
+        over = true;
+        clearTimeout(timer);
+        settle(null);
+        job.stop();
+      },
+    };
+  }
   return {
     stop,
     // A number of seconds, or {seconds, uses, label} for a tracked invite.
-    // "fixed" is an address that outlives this host, see handover-main.js.
+    // "fixed" is an address that other computers can take over, see handover-main.js.
     async share(host, options = 0, fixed = null) {
       if (!host) throw Error("Start hosting first");
       const { seconds, uses, label } =
@@ -127,11 +213,7 @@ function internet() {
       const local = host.invite("127.0.0.1");
       let peer = await fixed;
       const lasting = !!peer;
-      if (!peer) {
-        const job = active || launch(["host", new URL(local).port]);
-        peer = await job.ready;
-        if (active !== job) throw Error("Host closed");
-      }
+      if (!peer) peer = await reachable(host);
       return pack(
         peer,
         local.slice(0, local.lastIndexOf("/") + 1) +
@@ -146,47 +228,12 @@ function internet() {
             : host.sessionToken),
       );
     },
-    publicKey,
-    // Keeps a fixed address online until stop(). Null in "online" means it gave up.
-    keep(port, key, relay) {
-      let over = false,
-        job,
-        timer,
-        pause = 5000,
-        settle;
-      const online = new Promise((ok) => (settle = ok));
-      const open = () => {
-        const args = ["host", String(port), "fixed"];
-        if (Number.isInteger(relay)) args.push(String(relay));
-        job = bridge(
-          args,
-          () => {
-            if (over) return;
-            timer = setTimeout(open, pause);
-            pause = Math.min(pause * 2, 120000);
-          },
-          key,
-        );
-        job.ready.then(
-          (peer) => {
-            pause = 5000;
-            relay = peer.relay;
-            settle(peer);
-          },
-          () => {},
-        );
-      };
-      open();
-      return {
-        online,
-        stop() {
-          over = true;
-          clearTimeout(timer);
-          settle(null);
-          job.stop();
-        },
-      };
+    // Members come back to a server that was shared by internet link before.
+    resume(host) {
+      if (Number.isInteger(saved()[host.id])) address(host);
     },
+    publicKey,
+    keep,
     // One connection to a host, if it is online. Null after the wait.
     async reach({ key, relay }, wait) {
       const job = bridge(["join", key, String(relay)], () => {});

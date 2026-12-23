@@ -14,10 +14,9 @@ const { internet, deepLink } = require("./internet");
 const mediaRoutes = require("./media-route").routes((m) => client?.send(m));
 const storage = require("./storage");
 const store = require("./store");
-const relayLink = internet();
 const tr = require("./lang");
 const lifecycle = require("./lifecycle").create(require("electron"));
-let handover, leaving;
+let relayLink, handover, joined, leaving;
 let pending = deepLink(process.argv || []),
   loaded = false;
 let restoreRequested =
@@ -70,7 +69,7 @@ function stop(keep) {
   old?.close();
   if (keep !== true || !lifecycle.holding()) lifecycle.left();
   else if (host) return;
-  relayLink.stop();
+  relayLink?.stop();
   handover?.stop();
   host?.close();
   const ended = host?.exited;
@@ -101,6 +100,9 @@ app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 lifecycle.prepare();
 const started = app.whenReady().then(() => {
   const db = rooms(path.join(app.getPath("userData"), "rooms"));
+  relayLink = internet(
+    path.join(app.getPath("userData"), "internet-addresses"),
+  );
   win = new BrowserWindow({
     width: 1210,
     height: 800,
@@ -171,7 +173,12 @@ const started = app.whenReady().then(() => {
   handle("list", () => {
     let unreadable = 0;
     const servers = db.list(() => unreadable++);
-    return { servers, unreadable, copies: handover.list() };
+    return {
+      servers,
+      unreadable,
+      copies: handover.list(),
+      joined: joined.list(),
+    };
   });
   handle("copy", (text) => clipboard.writeText(text));
   handle("sources", async () => {
@@ -309,6 +316,15 @@ const started = app.whenReady().then(() => {
     },
     emit: (m) => win.isDestroyed() || win.webContents.send("event", m),
   });
+  joined = require("./joined-main").joined({
+    file: path.join(app.getPath("userData"), "servers.json"),
+    handover,
+    identity: (pin) =>
+      storage.identity(app.getPath("userData"), "sugar://-/" + pin),
+  });
+  handle("glance", (key) => joined.glance(key));
+  handle("savedInvite", (key) => joined.invite(key));
+  handle("forgetServer", (key) => joined.forget(key));
   handle("hideIp", (on) => handover.hide(on === true));
   handle("follow", (input) =>
     input?.id
@@ -371,6 +387,8 @@ const started = app.whenReady().then(() => {
           )));
         lifecycle.hosting(next, () => host === next);
         handover.hosted(next, known ? { ...known, host: next } : {});
+        // The owner's address. Someone who stands in has their own.
+        if (!known?.acting) relayLink.resume(next);
         next.onLinks(() => {
           if (host === next && !win.isDestroyed())
             win.webContents.send("event", {
@@ -386,14 +404,17 @@ const started = app.whenReady().then(() => {
       if (denied && client === c && m.type !== "denied") handover.removed();
       if (client === c && m.type === "welcome") {
         lifecycle.welcomed(m.title);
+        if (!room) joined.remember(pin, m.title, options.invite);
         handover.connected({
           send: c.send,
           me: m.id,
-          pin: route.split("/")[3],
+          pin,
           title: m.title,
           invite: options.invite,
         });
       }
+      if (client === c && !room && m.type === "handover" && !m.op)
+        joined.routes(pin, m.on ? m.routes : []);
       if (client === c && handover.receive(m)) return;
       if (client === c && m.type === "media") return mediaRoutes.receive(m);
       if (client === c && !win.isDestroyed()) win.webContents.send("event", m);
@@ -401,6 +422,7 @@ const started = app.whenReady().then(() => {
     const route = host
       ? host.invite("127.0.0.1")
       : await relayLink.route(options.invite);
+    const pin = route.split("/")[3];
     const identity = storage.identity(app.getPath("userData"), route);
     const room = host;
     const c = connect(

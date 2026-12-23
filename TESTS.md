@@ -1,3 +1,11 @@
+# Joined servers and green dots (next version)
+
+- `servers-test.js` asks a real room server who is online as a member, a stranger, a banned and an invisible person, checks the saved list, and restarts a host behind the same internet address. `RELAY=1` does it over the public relays with the real `sugar-link` (passed on Ubuntu, both ends on one computer).
+- `servers-ui-test.js` runs three hosts and a fourth client that sees their dots, joins with one click and removes a server. `handover-ui-test.js` checks the dot on an own server that a stand-in hosts.
+- Not tested: Windows, and hosts and members in separate home networks.
+
+---
+
 # Sugar 1.2.0 release checks
 
 - The installers were tested on Windows Server, Ubuntu 24.04 and a Fedora 44 container with Nobara packages: a real update from 1.1.0 inside the app that keeps rooms, chat and name, and on Windows a new version that does not start and an update interrupted halfway. The server archive was started with Docker.

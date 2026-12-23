@@ -98,6 +98,8 @@ async function shot(p, name) {
   await has(b, "#status", "Hosting for Ann");
   await has(c, "#status", "Hosted by Ben");
   await shot(b, "hosting");
+  // Ann sees on her start screen that people are on her server
+  await a.waitForSelector("#saved .onlineDot");
   for (const [p, muted] of [
     [b, false],
     [c, true],

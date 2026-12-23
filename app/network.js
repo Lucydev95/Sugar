@@ -99,6 +99,13 @@ function networkSettings(c, model) {
       tr("Your calls, camera, streams, private messages and files then go through the host's PC. The host still sees your IP address. This adds some delay and uses the host's internet, so your streams are limited to 8 Mbps. It starts the next time you join a server. It can't hide you on servers you host, or while you host for someone else, because members connect to your PC then."),
     ),
   );
+  toggle(c, "serverDots", tr("Show which servers have people online"), model);
+  c.append(
+    el(
+      "small",
+      tr("While the start screen is open, Sugar asks the servers you joined every minute. Their hosts can see your IP address then."),
+    ),
+  );
   const url = el("input"),
     user = el("input"),
     pass = el("input");
