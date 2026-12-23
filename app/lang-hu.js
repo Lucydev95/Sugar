@@ -80,6 +80,16 @@ const hungarian = {
     "Az előzmények ezen a gépen maradnak. A hosztoláshoz hagyd nyitva a -Sugar- alkalmazást.",
   "Some saved rooms could not be read. Their files were left in place.":
     "Néhány mentett szobát nem sikerült beolvasni. A fájljaik a helyükön maradtak.",
+  "Show which servers have people online":
+    "Mutassa, melyik szerveren van fent valaki",
+  "While the start screen is open, Sugar asks the servers you joined every minute. Their hosts can see your IP address then.":
+    "Amíg a kezdőképernyő nyitva van, a Sugar percenként megkérdezi azokat a szervereket, amelyekhez már csatlakoztál. A hosztjaik ilyenkor láthatják az IP-címedet.",
+  "Someone is online": "Van fent valaki",
+  "Your servers": "Szervereid",
+  "Remove {0} from the list?": "Eltávolítod a listáról: {0}?",
+  "Remove from the list": "Eltávolítás a listáról",
+  "Only this list changes. To come back later, you need an invite again.":
+    "Csak ez a lista változik. Ha később vissza akarsz térni, újra meghívó kell.",
   "Host again": "Hosztolás újra",
   "Enter your display name": "Add meg a megjelenő nevedet",
   "Paste an invite": "Illessz be egy meghívót",

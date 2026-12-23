@@ -174,7 +174,7 @@ function rooms(root) {
             close();
             return;
           }
-          const { owner, port, pin, sessionToken } = message;
+          const { owner, port, pin, sessionToken, link } = message;
           secret = message.secret;
           const addresses = Object.values(os.networkInterfaces())
             .flat()
@@ -198,6 +198,7 @@ function rooms(root) {
             invite,
             direct,
             sessionToken,
+            link,
             ticket,
             snapshot,
             onLinks: (fn) => listeners.push(fn),

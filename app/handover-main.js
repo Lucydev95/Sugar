@@ -82,7 +82,7 @@ function probe(host, port, pin, hello, wait = 5000) {
       if (!text.includes("\n") && text.length < 5000) return;
       try {
         const m = JSON.parse(text.split("\n")[0]);
-        done(m?.type === "peer" ? m : null);
+        done(["peer", "status"].includes(m?.type) ? m : null);
       } catch {
         done(null);
       }
@@ -618,29 +618,36 @@ function handover({
   const linked = (r) =>
     /^[a-f0-9]{64}$/.test(r.key || "") && Number.isInteger(r.relay);
   // The first address where the server answers, as an invite.
-  function search(routes, pin, wait, invite) {
+  const search = async (...where) => (await locate(...where))?.invite || null;
+  // The same with the answer to "hello".
+  function locate(routes, pin, wait, invite, hello = null) {
     const tries = [];
     const peer = invite && unpack(invite),
       at = /^sugar:\/\/([\w.-]+):(\d+)\//.exec(peer ? "" : invite || "");
-    if (peer) routes = [...routes, peer];
-    if (at)
-      tries.push(
-        probe(at[1], Number(at[2]), pin, null, Math.min(wait, 5000)).then(
-          (a) => a && invite,
-        ),
+    if (peer && !routes.some((r) => r.key === peer.key && linked(r)))
+      routes = [...routes, peer];
+    const attempt = (host, port, invite) =>
+      probe(host, port, pin, hello, Math.min(wait, 5000)).then(
+        (answer) => answer && { invite, answer },
       );
+    if (at) tries.push(attempt(at[1], Number(at[2]), invite));
     for (const r of routes) {
       for (const { host, port } of direct(r))
         tries.push(
-          probe(host, port, pin, null, Math.min(wait, 5000)).then(
-            (a) => a && `sugar://${host}:${port}/${pin}/${NOBODY}`,
-          ),
+          attempt(host, port, `sugar://${host}:${port}/${pin}/${NOBODY}`),
         );
       if (linked(r))
         tries.push(
-          links.reach(r, wait).then((found) => {
-            found?.stop();
-            return found && pack(r, `sugar://-:0/${pin}/${NOBODY}`);
+          links.reach(r, wait).then(async (found) => {
+            if (!found) return null;
+            const invite = pack(r, `sugar://-:0/${pin}/${NOBODY}`);
+            try {
+              return hello
+                ? await attempt("127.0.0.1", found.port, invite)
+                : { invite };
+            } finally {
+              found.stop();
+            }
           }),
         );
     }
@@ -747,6 +754,38 @@ function handover({
       pinOf(config),
       8000,
     );
+  }
+
+  // Servers whose files are on this computer: {id, pin, routes}. The routes lead to
+  // the others who may host it right now.
+  function kept() {
+    const own = new Set();
+    const read = (root, id) => {
+      const config = readJson(path.join(root, id + ".json"));
+      if (!valid.test(id) || !Array.isArray(config?.cert) || own.has(id))
+        return [];
+      own.add(id);
+      const pin = pinOf(config),
+        plan = planOf(root, id);
+      if (!plan?.helpers?.length) return [{ id, pin, routes: [] }];
+      const me = root === roomsRoot ? plan.owner : identityOf(pin);
+      return [{ id, pin, routes: routesFrom(plan).filter((r) => r.id !== me) }];
+    };
+    const names = (dir) => {
+      try {
+        return fs.readdirSync(dir);
+      } catch {
+        return [];
+      }
+    };
+    return [
+      ...names(roomsRoot)
+        .filter((f) => f.endsWith(".json"))
+        .flatMap((f) => read(roomsRoot, f.slice(0, -5))),
+      ...names(copies).flatMap((id) =>
+        usable(id) ? read(folder(id), id) : [],
+      ),
+    ];
   }
 
   /* ---- While this computer hosts ---- */
@@ -991,6 +1030,9 @@ function handover({
     lost,
     follow,
     open,
+    search,
+    locate,
+    kept,
     elsewhere,
     claimed,
     hosted,
@@ -1048,4 +1090,4 @@ function handover({
     forget: (id) => forget(id),
   };
 }
-module.exports = { handover, probe, linkKey, peerKey };
+module.exports = { handover, probe, NOBODY, linkKey, peerKey };

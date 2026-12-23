@@ -1,5 +1,11 @@
 # Changelog
 
+## Next version
+
+- **Your servers, with a green dot:** the start screen lists the servers you joined (`app/joined.js`, `app/joined-main.js`). A green dot shows where somebody else is online, checked every minute while the start screen is open. One click joins again without an invite. The dot also appears on your own servers while a stand-in hosts them. A switch in Settings > Network & updates turns the checks off. The list holds addresses, never invite secrets.
+- **What a server tells:** a member can ask "is anybody here?" without joining (`glance` in `core/src/presence.rs`). The answer is only yes or no. Strangers and banned people get none, and invisible members don't count. The host has to update for the dot to work.
+- **Internet address that stays:** a server shared by internet link keeps the same address after a restart, and goes back online there when it is hosted again (`address` in `app/internet.js`). Before, members needed a new link each time. Old links still end when the server closes: only people who were members before get back in. `sugar-link` did not change. Tests: `servers-test.js`, `servers-ui-test.js`.
+
 ## 1.2.0
 
 - **Hide my IP from other members:** a switch in Settings > Network & updates, off at first. Calls, camera, streams, private messages, clips and files then go through the host, and only the host sees the address. Sugar sends no connection candidates, ignores those of others (`app/media.js`, `app/network.js`), and removes the address from the answers inside the connection checks (`mask` in `app/media-route.js`). Members on 1.1.0 can't see the address either. Stand-ins keep their home network address private until they host (`app/handover-main.js`). The room server did not change. Test: `hide-ip-test.js`.

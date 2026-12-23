@@ -133,21 +133,24 @@ addEventListener("load", () => {
 $("create").onclick = () => mode(false);
 $("join").onclick = () => mode(true);
 async function saved() {
-  const { servers, unreadable, copies } = await api.list();
+  const { servers, unreadable, copies, joined } = await api.list();
   if (unreadable)
     notice(
       tr("Some saved rooms could not be read. Their files were left in place."),
     );
   $("saved").replaceChildren();
   if (servers.length) $("saved").append(el("h4", tr("Host again")));
-  for (const r of servers)
-    button(
+  for (const r of servers) {
+    const b = button(
       $("saved"),
       r.title,
       () => (r.encrypted ? unlockRoom(r) : start({ id: r.id })),
       "server",
     );
+    joinedServers.watch(b, r.id);
+  }
   handover.copies(copies);
+  joinedServers.draw(joined);
 }
 $("setup").onsubmit = (e) => {
   e.preventDefault();

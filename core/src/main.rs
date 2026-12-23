@@ -44,6 +44,9 @@ use uuid::Uuid;
 fn id() -> String {
     Uuid::new_v4().to_string()
 }
+fn member_id(identity: &str) -> String {
+    format!("{:x}", Sha256::digest(identity.as_bytes()))[..32].to_owned()
+}
 fn field<'a>(m: &'a V, k: &str) -> &'a str {
     m[k].as_str().unwrap_or("").trim()
 }
@@ -254,11 +257,15 @@ async fn serve(
         let answer = admin::lock(&room).hand_peer(&hello);
         return refuse(&mut reader, &mut write, &answer.unwrap_or_default()).await;
     }
+    if hello["status"] == true {
+        let answer = admin::lock(&room).glance(field(&hello, "identity"));
+        return refuse(&mut reader, &mut write, &answer.unwrap_or_default()).await;
+    }
     let name = field(&hello, "name");
     let is_host = local && hello["owner"] == owner;
     let identity = field(&hello, "identity");
     let uid = if identity.len() == 64 {
-        format!("{:x}", Sha256::digest(identity.as_bytes()))[..32].to_owned()
+        member_id(identity)
     } else {
         id()
     };
@@ -525,6 +532,12 @@ async fn run() -> Result<()> {
     let cert: Vec<u8> = serde_json::from_value(r["cert"].clone())?;
     let fingerprint = format!("{:X}", Sha256::digest(&cert));
     let key: Vec<u8> = serde_json::from_value(r["key"].clone())?;
+    // The private half of this server's address on the relay network. It stays the same after
+    // a restart, so that members find the server again.
+    let mut seed = Sha256::new();
+    seed.update(b"address:");
+    seed.update(&key);
+    let link = format!("{:x}", seed.finalize());
     let tls = TlsAcceptor::from(Arc::new(
         ServerConfig::builder()
             .with_no_client_auth()
@@ -607,7 +620,7 @@ async fn run() -> Result<()> {
     let owner = id();
     println!(
         "{}",
-        json!({"port":listener.local_addr()?.port(),"owner":owner,"sessionToken":session_token,"pin":fingerprint,"secret":secret})
+        json!({"port":listener.local_addr()?.port(),"owner":owner,"sessionToken":session_token,"pin":fingerprint,"secret":secret,"link":link})
     );
     tokio::spawn(admin::sampler(room.clone()));
     let shared = room.clone();

@@ -10,7 +10,7 @@ const { rooms } = require("./app/room"),
 const env = process.env,
   dir = path.resolve(env.SUGAR_DATA || "./data"),
   db = rooms(dir),
-  relay = internet();
+  relay = internet(path.join(dir, "internet-addresses"));
 const [operation = "serve", filename] = process.argv.slice(2);
 function secret(name) {
   const file = env["SUGAR_" + name + "_FILE"];

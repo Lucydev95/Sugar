@@ -81,6 +81,16 @@ const polish = {
     "Historia zostaje na tym komputerze. Aby hostować, nie zamykaj -Sugar-.",
   "Some saved rooms could not be read. Their files were left in place.":
     "Nie udało się odczytać niektórych zapisanych pokoi. Ich pliki zostały na miejscu.",
+  "Show which servers have people online":
+    "Pokazuj, na których serwerach ktoś jest online",
+  "While the start screen is open, Sugar asks the servers you joined every minute. Their hosts can see your IP address then.":
+    "Gdy ekran startowy jest otwarty, Sugar co minutę pyta serwery, do których już dołączono. Ich hosty mogą wtedy zobaczyć Twój adres IP.",
+  "Someone is online": "Ktoś jest online",
+  "Your servers": "Twoje serwery",
+  "Remove {0} from the list?": "Usunąć z listy: {0}?",
+  "Remove from the list": "Usuń z listy",
+  "Only this list changes. To come back later, you need an invite again.":
+    "Zmieni się tylko ta lista. Aby później wrócić, potrzebne będzie nowe zaproszenie.",
   "Host again": "Hostuj ponownie",
   "Enter your display name": "Wpisz swoją nazwę wyświetlaną",
   "Paste an invite": "Wklej zaproszenie",

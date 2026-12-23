@@ -416,13 +416,16 @@ const handover = (() => {
   function copies(list) {
     if (!list?.length) return;
     $("saved").append(el("h4", tr("You stand in for")));
-    for (const c of list)
-      button(
+    for (const c of list) {
+      const b = button(
         $("saved"),
         c.title + (c.owner ? " · " + c.owner : ""),
         () => reopen(c),
         "server",
-      ).dataset.copy = c.id;
+      );
+      b.dataset.copy = c.id;
+      joinedServers.watch(b, c.id);
+    }
   }
   async function reopen(copy) {
     if ($("start").disabled) return;

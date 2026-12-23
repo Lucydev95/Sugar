@@ -65,6 +65,7 @@ const defaults = {
   autoDownload: true,
   autoInstall: true,
   hideIp: false,
+  serverDots: true,
   performanceMode: false,
   hdrMode: "auto",
   hdrStrength: 50,
@@ -1003,6 +1004,7 @@ function settings() {
       devicesPicked(left, enabling);
       if (changedUpdate) updatePolicy();
       gifChoiceChanged();
+      joinedServers.refresh();
 
       holding = false;
       if (next) connectInput(next);

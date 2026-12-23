@@ -406,3 +406,45 @@ nav .voiceRoom.locked {
 #content > .adminForm button {
   flex: 1;
 }
+
+/* Servers on the start screen */
+#joined {
+  max-height: 220px;
+  margin-bottom: 14px;
+  overflow: auto;
+}
+#joined h4 {
+  margin: 14px 0 8px;
+}
+.joinedServer {
+  display: flex;
+  gap: 6px;
+  margin: 6px 0;
+}
+.joinedServer button {
+  justify-content: start;
+  overflow-wrap: anywhere;
+  background: var(--raised);
+  color: var(--soft);
+}
+.joinedServer button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.joinedServer button:last-child {
+  padding-inline: 12px;
+  background: transparent;
+}
+.joinedServer button:hover {
+  background: var(--raised-more);
+  color: var(--text);
+}
+.onlineDot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: #2ecc71;
+  box-shadow: 0 0 0 3px color-mix(in srgb, #2ecc71 25%, transparent);
+}
