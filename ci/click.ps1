@@ -22,5 +22,8 @@ for ($i = 0; $i -lt 60; $i++) {
   }
   Start-Sleep -Milliseconds 500
 }
-Write-Output "NOT FOUND: $Text / $Button"; $A::RootElement.FindAll('Children', $all) | ForEach-Object { $_.Current.Name }
+Write-Output "NOT FOUND: $Text / $Button"
+foreach ($top in $A::RootElement.FindAll('Children', $all)) { Write-Output "TOP $($top.Current.Name) $($top.Current.ClassName) $($top.Current.ProcessId)"
+  if ($top.Current.Name -match 'Uninstall') { $top.FindAll('Descendants', $all) | ForEach-Object { "$($_.Current.ClassName)=$($_.Current.Name)" } } }
+Get-Process | Where-Object { $_.Name -match 'Sugar|Un|Au_' } | ForEach-Object { "$($_.Id) $($_.Name) $($_.Path)" }
 exit 1

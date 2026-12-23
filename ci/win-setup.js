@@ -6,7 +6,7 @@ const data = path.join(process.env.APPDATA, "-Sugar-"), old = path.join(process.
 const setup = () => { assert.equal(spawnSync("out\\Sugar-1.2.0-Setup-x64.exe", ["/S"]).status, 0); assert(fs.existsSync(exe)); };
 const click = (text, button, shot = "") => {
   const r = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "ci\\click.ps1", text, button, shot], { encoding: "utf8" });
-  console.log("  [" + button + "] " + r.stdout.trim().replace(/\s+/g, " ").slice(0, 330)); assert.equal(r.status, 0); return r.stdout; };
+  console.log("  [" + button + "] " + r.stdout.trim().replace(/\s+/g, " ").slice(0, 2500)); assert.equal(r.status, 0); return r.stdout; };
 const removed = async () => { for (let i = 0; i < 80 && fs.existsSync(un); i++) await wait(250); assert(!fs.existsSync(exe), "still installed"); };
 const closeAll = () => spawnSync("powershell", ["-NoProfile", "-Command", "Get-Process | Where-Object { $_.Name -like 'Un_*' -or $_.Name -like 'Au_*' -or $_.Name -eq 'Uninstall' } | Stop-Process -Force"]);
 const start = () => spawn(un, [], { detached: true, stdio: "ignore" }).unref();

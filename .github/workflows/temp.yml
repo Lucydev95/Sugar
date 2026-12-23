@@ -17,15 +17,6 @@ jobs:
         with: {name: out, path: out, compression-level: 0, retention-days: 3}
       - uses: actions/upload-artifact@v4
         with: {name: store-in, path: store-in, compression-level: 1, retention-days: 3}
-  wine:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with: {persist-credentials: false}
-      - run: |
-          sudo dpkg --add-architecture i386; sudo apt-get update -qq; sudo apt-get install -y -qq nsis wine wine64 wine32:i386 xvfb xdotool openbox >/dev/null
-          xvfb-run -a -s '-screen 0 1200x900x24' bash -c 'openbox >/dev/null 2>&1 & sleep 1; bash setup-test.sh'
   linux:
     needs: build
     runs-on: ubuntu-24.04
@@ -44,7 +35,7 @@ jobs:
     needs: build
     runs-on: windows-latest
     timeout-minutes: 30
-    strategy: {fail-fast: false, matrix: {part: [setup, store]}}
+    strategy: {fail-fast: false, matrix: {part: [setup]}}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}

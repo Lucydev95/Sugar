@@ -1,5 +1,12 @@
 # Changelog
 
+## Next version
+
+- **Uninstalling keeps your chats:** The Windows uninstaller asks if chats, servers and settings should stay (`un.askData` in `setup.nsi`). Yes is the default, deleting needs a second answer, and silent removals and updates never delete anything. After installing Sugar again everything is back. It also waits until Sugar is closed (`swap.nsh`).
+- **Store version:** Windows deletes the AppData of Store apps without asking, so the data now lives in `%USERPROFILE%\.sugarchat`. The first start moves the data of 1.1.0 there (`app/store.js`).
+- **Linux:** "Uninstall Sugar" in the app menu (`sugar-chat.desktop`) and in Settings asks the same question and then removes the package.
+- **Delete everything:** Settings > Startup & data shows the data folder and can delete it (`app/data.js`, `app/data-main.js`, `app/erase.js`). The Startup tab has this new name. Tests: `data-test.js`, `data-ui-test.js`, `store-test.js`, `setup-test.sh`.
+
 ## 1.1.0
 
 - **Microsoft Store version:** Sugar can be packed for the Microsoft Store as SugarChat (`store/build.ps1`, `store/AppxManifest.xml`, `app/store.js`). There, the Store does the updates and Windows starts it at sign-in (`core/src/startup.rs`). It keeps its data apart from the normal version, which still updates itself. Test: `store-test.js`.

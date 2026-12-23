@@ -7,7 +7,8 @@ function dataFields(root) {
     row = group(root, "row");
   text.id = "dataText";
   where.id = "dataFolder";
-  row.before(text, where);
+  row.before(text);
+  row.after(where);
   button(
     row,
     "Open folder",
