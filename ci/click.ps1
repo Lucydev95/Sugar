@@ -1,6 +1,7 @@
 # Temporary: finds a window with this text, prints what it says and presses a button in it.
 param([string]$Text, [string]$Button, [string]$Shot)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l); [DllImport("user32.dll")] public static extern IntPtr GetParent(IntPtr h); [DllImport("user32.dll")] public static extern int GetDlgCtrlID(IntPtr h);'
 $A = [System.Windows.Automation.AutomationElement]; $all = [System.Windows.Automation.Condition]::TrueCondition
 for ($i = 0; $i -lt 60; $i++) {
   foreach ($top in $A::RootElement.FindAll('Children', $all)) {
@@ -17,7 +18,8 @@ for ($i = 0; $i -lt 60; $i++) {
       Write-Output ($names -match $Text)[0]
       $focused = $A::FocusedElement.Current.Name; Write-Output "focused: $focused"
       Start-Sleep -Milliseconds 1500 # The window can still be opening.
-      $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+$h = [IntPtr]$b.Current.NativeWindowHandle # What a click sends, without needing the active window.
+      [void][W.U]::PostMessage([W.U]::GetParent($h), 0x111, [IntPtr][W.U]::GetDlgCtrlID($h), $h)
       exit 0
     }
   }
