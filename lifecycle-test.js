@@ -588,7 +588,7 @@ async function graphics() {
 }
 const shot = async (x, name) => {
   await x.js(
-    "[...document.querySelectorAll('#content .tabs button')].find((b) => b.textContent === 'Startup').click(); true",
+    "[...document.querySelectorAll('#content .tabs button')].find((b) => b.textContent === 'Startup & data').click(); true",
   );
   await wait(500);
   const png = await x.app.evaluate(async ({ BrowserWindow }) =>

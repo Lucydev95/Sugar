@@ -109,7 +109,7 @@ The last 20 crashes are listed in `crash-log.json` in Sugar's data folder, witho
 
 ### Start with your computer
 
-Turn on **Settings → Startup → Start Sugar when I sign in**. It is off by default. **Start in the tray** keeps the window hidden. Without a tray, Sugar starts minimized. Open Sugar again to show it.
+Turn on **Settings → Startup & data → Start Sugar when I sign in**. It is off by default. **Start in the tray** keeps the window hidden. Without a tray, Sugar starts minimized. Open Sugar again to show it.
 
 ### Connection help
 
@@ -293,7 +293,7 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 
 ## Install
 
-- **Windows 10 or 11 x64** — Run `Sugar-1.1.0-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
+- **Windows 10 or 11 x64** — Run `Sugar-1.1.0-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps. The uninstaller asks if you want to keep your chats, servers and settings.
 - **Nobara or Fedora x86-64** — Save `sugar-chat-1.1.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-1.1.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
 - **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-1.1.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
 

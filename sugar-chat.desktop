@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=-Sugar-
+Exec=/usr/bin/sugar-chat -- %u
+MimeType=x-scheme-handler/sugar;
+Icon=sugar-chat
+Categories=Network;Chat;
+Terminal=false
+Actions=uninstall;
+
+[Desktop Action uninstall]
+Name=Uninstall Sugar
+Exec=/usr/bin/sugar-chat --uninstall

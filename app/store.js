@@ -14,12 +14,66 @@ function hidden(app) {
     return false;
   }
 }
+// Windows deletes what a Store app keeps in AppData when the app is removed,
+// without asking. The person's own folder is left alone, so the chats are there
+// again after a new installation. It also keeps this profile apart from the one
+// of an installed Sugar.
+function profile(app, exe = process.execPath) {
+  const folder = path.join(app.getPath("home"), ".sugarchat");
+  if (fs.existsSync(folder)) return folder;
+  // Version 1.1.0 used AppData. Windows redirects that into the package's folder.
+  const [, name, publisher] =
+    /[\\/]([a-z0-9.-]+)_[^\\/]*_([a-z0-9]+)[\\/][^\\/]*$/i.exec(exe) || [];
+  const seen = path.join(app.getPath("appData"), "SugarChat");
+  const old = [
+    name &&
+      process.env.LOCALAPPDATA &&
+      path.join(
+        process.env.LOCALAPPDATA,
+        "Packages",
+        name + "_" + publisher,
+        "LocalCache",
+        "Roaming",
+        "SugarChat",
+      ),
+    seen,
+  ].find((x) => x && fs.existsSync(x));
+  if (!old) return folder;
+  try {
+    move(old, folder);
+  } catch (e) {
+    // Another start can have moved it in the meantime.
+    if (!fs.existsSync(folder)) {
+      console.warn("Data not moved", e.code || e.message);
+      return seen;
+    }
+  }
+  return folder;
+}
+// Either the whole folder arrives or the old one stays as it is.
+function move(from, to, files = fs) {
+  try {
+    return files.renameSync(from, to);
+  } catch (e) {
+    if (files.existsSync(to) || !files.existsSync(from)) throw e;
+  }
+  // Apps can be installed on another drive, where renaming is impossible.
+  const part = to + ".part-" + process.pid;
+  try {
+    files.cpSync(from, part, { recursive: true, preserveTimestamps: true });
+    files.renameSync(part, to);
+  } catch (e) {
+    files.rmSync(part, { recursive: true, force: true });
+    throw e;
+  }
+  try {
+    files.rmSync(from, { recursive: true, force: true });
+  } catch {}
+}
 // Runs before anything else reads the profile or the arguments.
 function prepare(app, argv = process.argv) {
-  // Windows shows the package the files of an installed Sugar, but keeps new
-  // ones apart. A profile of its own stops the two from mixing.
   if (!app.commandLine.hasSwitch("user-data-dir"))
-    app.setPath("userData", path.join(app.getPath("appData"), "SugarChat"));
+    app.setPath("userData", profile(app));
   if (argv.includes(SIGNED_IN) && hidden(app)) argv.push(HIDDEN);
 }
 async function task(action) {
@@ -57,4 +111,4 @@ function startup(app, ask = task) {
     },
   };
 }
-module.exports = { active, prepare, startup, SIGNED_IN };
+module.exports = { active, prepare, profile, move, startup, SIGNED_IN };

@@ -15,7 +15,7 @@ AllowSkipFiles off
 !define MUI_UNICON "sugar.ico"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "wizard.bmp"
 !define MUI_WELCOMEPAGE_TITLE "Welcome to -Sugar-"
-!define MUI_WELCOMEPAGE_TEXT "Chat, talk and share your screen with friends.$\r$\n$\r$\nSetup installs Sugar for your Windows account. Close Sugar before continuing. Your saved rooms and settings will stay in place."
+!define MUI_WELCOMEPAGE_TEXT "Chat, talk and share your screen with friends.$\r$\n$\r$\nSetup installs Sugar for your Windows account. Close Sugar before continuing. If you used Sugar here before, your saved rooms, chats and settings are kept."
 !define MUI_COMPONENTSPAGE_TEXT_TOP "Sugar includes a Start menu entry and support for invitation links. Choose whether to keep a shortcut on your desktop."
 !define MUI_FINISHPAGE_TITLE "Sugar is ready"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\-Sugar-.exe"
@@ -24,11 +24,16 @@ AllowSkipFiles off
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
+!define MUI_PAGE_CUSTOMFUNCTION_LEAVE un.askData
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 !include "FileFunc.nsh"
 !include "swap.nsh"
+; The person's own data. See the profile in app/main.js.
+Var EraseData
+!define DATA "$APPDATA\-Sugar-"
+!define OLDDATA "$APPDATA\Rally"
 Section "Sugar desktop app" core
 SectionIn RO
 ; An exchange that stopped halfway was undone in .onInit, if possible. Its
@@ -171,6 +176,28 @@ Function un.onInit
   remove:
   StrCpy $R0 0
   Call un.onlyOne
+  ; Without a window nobody is asked, and nothing of the person is deleted.
+  StrCpy $EraseData 0
+FunctionEnd
+; Asked when the person presses Uninstall. "Yes" is always the safe answer.
+Function un.askData
+  StrCpy $EraseData 0
+  Call un.waitClosed
+  ${If} $R0 != "0"
+    Abort
+  ${EndIf}
+  ${IfNot} ${FileExists} "${DATA}\*.*"
+  ${AndIfNot} ${FileExists} "${OLDDATA}\rooms\*.*"
+    Return
+  ${EndIf}
+  MessageBox MB_YESNOCANCEL|MB_ICONQUESTION "Do you want to keep your chats, servers and settings on this computer?$\r$\n$\r$\nYes: they come back when you install Sugar again.$\r$\nNo: they are deleted together with Sugar." IDYES keep IDNO sure
+  Abort
+  sure:
+  MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Delete everything for good?$\r$\n$\r$\nThis deletes your chats, private messages, settings and every server you host on this computer, for all of its members. It cannot be undone. Files, clips and backups you saved elsewhere stay." IDYES erase
+  Abort
+  erase:
+  StrCpy $EraseData 1
+  keep:
 FunctionEnd
 Section "Uninstall"
 Delete "$SMPROGRAMS\-Sugar-.lnk"
@@ -187,4 +214,26 @@ Delete "$INSTDIR\Uninstall.exe"
 DeleteRegValue HKCU "${RUNONCE}" "SugarRepair"
 RMDir /r "${WORK}"
 RMDir "$INSTDIR"
+${If} $EraseData == 1
+  DetailPrint "Deleting your chats, servers and settings"
+  StrCpy $R1 0
+  ; Virus scanners can hold a file for a moment.
+  ${Do}
+    RMDir /r "${DATA}"
+    ; Profiles from before the app was called Sugar.
+    ${If} ${FileExists} "${OLDDATA}\rooms\*.*"
+      RMDir /r "${OLDDATA}"
+    ${EndIf}
+    ${IfNot} ${FileExists} "${DATA}\*.*"
+    ${AndIfNot} ${FileExists} "${OLDDATA}\rooms\*.*"
+      ${ExitDo}
+    ${EndIf}
+    IntOp $R1 $R1 + 1
+    ${If} $R1 >= 20
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Some of your data could not be deleted. You can delete this folder yourself:$\r$\n${DATA}" /SD IDOK
+      ${ExitDo}
+    ${EndIf}
+    Sleep 500
+  ${Loop}
+${EndIf}
 SectionEnd
