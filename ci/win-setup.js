@@ -8,7 +8,7 @@ const click = (text, button, shot = "") => {
   const r = spawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "ci\\click.ps1", text, button, shot], { encoding: "utf8" });
   console.log("  [" + button + "] " + r.stdout.trim().replace(/\s+/g, " ").slice(0, 2500)); assert.equal(r.status, 0); return r.stdout; };
 const removed = async () => { for (let i = 0; i < 80 && fs.existsSync(un); i++) await wait(250); assert(!fs.existsSync(exe), "still installed"); };
-const closeAll = () => spawnSync("powershell", ["-NoProfile", "-Command", "Get-Process | Where-Object { $_.Name -like 'Un_*' -or $_.Name -like 'Au_*' -or $_.Name -eq 'Uninstall' } | Stop-Process -Force"]);
+const closeAll = () => spawnSync("powershell", ["-NoProfile", "-Command", "Get-Process | Where-Object { $_.Name -like 'Un*' -or $_.Name -like 'Au_*' -or $_.Name -eq 'Uninstall' } | Stop-Process -Force"]);
 const start = () => spawn(un, [], { detached: true, stdio: "ignore" }).unref();
 (async () => {
   setup(); let [app, p] = await open(exe); assert.equal(await app.evaluate(({ app }) => app.getPath("userData")), data);
