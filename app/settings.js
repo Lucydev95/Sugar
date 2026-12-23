@@ -57,6 +57,7 @@ const defaults = {
   goLiveAudio: true,
   adaptive: true,
   sharePreviews: true,
+  klipy: null,
   clipSeconds: 60,
   clipKey: false,
   autoCheck: true,
@@ -944,6 +945,7 @@ function settings() {
       prefs = model;
       devicesPicked(left, enabling);
       if (changedUpdate) updatePolicy();
+      gifChoiceChanged();
 
       holding = false;
       if (next) connectInput(next);

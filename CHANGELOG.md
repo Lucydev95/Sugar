@@ -1,5 +1,9 @@
 # Changelog
 
+## Next version
+
+- **GIF search:** A new tab in the GIF picker searches KLIPY, and a click sends the GIF (`app/gif-search.js`, `app/emoji.js`). The requests, the content level and the place for the key are in `app/klipy.js`. Without a key the search is hidden and Sugar never contacts KLIPY. Sugar asks each person before anything goes to KLIPY, also for GIFs that others send, and Settings > Network & updates turns it off. A sent GIF is a normal message with its address, so hosts need no update. Text for the privacy page and the Store: `store/privacy-klipy.md`. Tests: `klipy-test.js`, `gif-search-ui-test.js`.
+
 ## 1.1.0
 
 - **Microsoft Store version:** Sugar can be packed for the Microsoft Store as SugarChat (`store/build.ps1`, `store/AppxManifest.xml`, `app/store.js`). There, the Store does the updates and Windows starts it at sign-in (`core/src/startup.rs`). It keeps its data apart from the normal version, which still updates itself. Test: `store-test.js`.

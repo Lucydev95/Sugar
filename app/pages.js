@@ -4,6 +4,7 @@ const site = "https://lucydev95.github.io/Sugar/";
 const pages = {
   rules: site + "rules.html",
   privacy: site + "privacy.html",
+  klipy: "https://klipy.com/support/privacy-policy",
   hotlines: "https://www.inhope.org/what-we-do/how-to-report",
   store: "ms-windows-store://downloadsandupdates",
 };

@@ -520,3 +520,86 @@ img.footArt {
   border-radius: calc(9px * var(--round));
   font-size: 11px;
 }
+
+/* GIFs from KLIPY */
+.klipyGif {
+  display: block;
+  max-width: 320px;
+}
+/* A fixed height, so the chat does not jump when the picture arrives. */
+.klipyGif > .gifPicture {
+  display: block;
+  height: 180px;
+}
+.klipyGif > .gifPicture > * {
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left;
+  border-radius: calc(10px * var(--round));
+}
+.klipyGif > .gifPicture.failed {
+  height: auto;
+}
+.klipyGif.asking {
+  padding: 11px 13px;
+  border: 1px solid var(--line);
+  border-radius: calc(12px * var(--round));
+  background: var(--wash);
+}
+.klipyGif.asking > * {
+  display: block;
+}
+.klipyGif.asking > .gifChoices {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.klipyGif.asking .gifChoices button {
+  margin: 0;
+}
+.gifPicture canvas,
+.gifPicture.still img {
+  display: none;
+}
+.gifPicture.still canvas {
+  display: inline;
+}
+.gifPicture img,
+.gifPicture canvas {
+  filter: none;
+}
+.gifGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding-top: 10px;
+}
+#content .gifGrid .cell {
+  height: 106px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--wash);
+}
+.gifGrid .gifPicture,
+.gifGrid .gifPicture > img,
+.gifGrid .gifPicture > canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.gifStatus:empty {
+  display: none;
+}
+.gifQuestion {
+  padding: 6px 3px;
+}
+.gifQuestion h4 {
+  position: static;
+}
+.poweredBy {
+  margin-left: auto;
+  flex: none;
+}

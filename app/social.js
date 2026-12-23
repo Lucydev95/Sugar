@@ -239,7 +239,7 @@ function socialPacket(p, m, authenticated = false) {
       kind: "dm",
       from: id,
       title: "Private message from " + c.name,
-      body: m.text,
+      body: withoutGif(m.text),
       onClick: () => directChat(id),
     });
   }
@@ -629,7 +629,10 @@ function jump(key) {
 }
 const replyLine = (m) =>
   smallEmojis(
-    el("span", "Replying to " + m.name + " · " + m.text.slice(0, 55)),
+    el(
+      "span",
+      "Replying to " + m.name + " · " + withoutGif(m.text).slice(0, 55),
+    ),
   );
 function startReply(m) {
   replyKey = keyOf(m);
@@ -654,7 +657,10 @@ function decorate(a, d, m, view = mainView) {
   if (original) {
     const b = button(
       d,
-      "↳ " + original.name + " · " + visibleText(original).slice(0, 65),
+      "↳ " +
+        original.name +
+        " · " +
+        withoutGif(visibleText(original)).slice(0, 65),
       () => view.jump(m.reply),
     );
     b.className = "quote";
@@ -677,7 +683,12 @@ function decorate(a, d, m, view = mainView) {
     tool("Reply", "reply", () => view.reply(m));
   if (roleOf(me) !== "Reader") {
     tool("React", "smile", () => pickReaction((v) => send("react", v), view));
-    if (m.from === me && !special && serverAdmin.canPost(m.channel))
+    if (
+      m.from === me &&
+      !special &&
+      !gifAddress(m.text) &&
+      serverAdmin.canPost(m.channel)
+    )
       tool("Edit", "pencil", () => {
         const root = view.modal("Edit message"),
           field = el("textarea");
