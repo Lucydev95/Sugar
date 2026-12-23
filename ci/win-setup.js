@@ -21,7 +21,7 @@ const start = () => spawn(un, [], { detached: true, stdio: "ignore" }).unref();
   start(); click("Uninstall", "Uninstall"); click("keep your chats", "Cancel", "keep"); closeAll(); await wait(1000); assert(fs.existsSync(exe) && fs.existsSync(data));
   start(); click("Uninstall", "Uninstall"); click("keep your chats", "No"); assert.match(click("Delete everything", "No", "delete"), /default: No/); closeAll(); await wait(1000);
   assert(fs.existsSync(exe) && fs.existsSync(path.join(data, "rooms"))); console.log("OK cancelling changes nothing");
-  start(); click("Uninstall", "Uninstall"); assert.match(click("keep your chats", "Yes"), /default: Yes/); await removed(); closeAll(); assert(fs.existsSync(path.join(data, "rooms")));
+  start(); click("Uninstall", "Uninstall"); assert.match(click("keep your chats", "Yes"), /default: Yes/); await removed(); await wait(1000); closeAll(); await wait(1500); assert(fs.existsSync(path.join(data, "rooms")));
   setup(); [app, p] = await open(exe); await back(p, "kept chat"); await app.close(); await gone(); console.log("OK Yes keeps the chats, and they are back");
   fs.mkdirSync(path.join(old, "rooms"), { recursive: true }); fs.writeFileSync(path.join(old, "rooms", "x"), "x");
   start(); click("Uninstall", "Uninstall"); click("keep your chats", "No"); click("Delete everything", "Yes"); await removed();
