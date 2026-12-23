@@ -1,3 +1,11 @@
+# GIF search checks (next release)
+
+- `klipy-test.js` checks the addresses Sugar asks for, how it reads answers, which pictures it may load, that errors never contain the key, and that the privacy page mentions KLIPY once a key is set.
+- `gif-search-ui-test.js` runs two desktop clients on Linux against a local server that stands in for KLIPY. It covers no key, asking first, searching, scrolling, errors, sending with a half-written message, GIFs from others before and after agreeing, reduced motion and turning it off, and checks that no cookie, name or identifier is sent.
+- Not tested: the real KLIPY service, because there is no key yet, and Windows.
+
+---
+
 # Sugar 1.1.0 release checks
 
 - The installers were tested on Windows Server, Ubuntu 24.04 and a Fedora 44 container with Nobara packages: a real update from 1.0.0 inside the app that keeps rooms, chat and name, and on Windows a new version that does not start and an update interrupted halfway. The server archive was started with Docker.
