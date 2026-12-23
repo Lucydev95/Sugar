@@ -1,6 +1,33 @@
 "use strict";
 let relay = null;
-function iceConfig() {
+// Everything for other members goes through the host, so that only the host sees
+// this computer's address. A relay that is required already does the same.
+const hidesIp = () => prefs.hideIp && !host && !relay?.only;
+// Highest stream bitrate through the host. The settings text names it too.
+const HOSTED_MBPS = 8;
+// A description without any network address in it.
+const withoutAddresses = ({ type, sdp }) => ({
+  type,
+  sdp: sdp
+    .split("\n")
+    .filter((line) => !/candidate/i.test(line))
+    .map((line) =>
+      line
+        .replace(/^c=.*/, "c=IN IP4 0.0.0.0")
+        .replace(/^a=rtcp:.*/, "a=rtcp:9 IN IP4 0.0.0.0")
+        .replace(/^(m=\S+) [1-9]\d*/, "$1 9"),
+    )
+    .join("\r\n")
+    .replace(/\r+\n/g, "\r\n"),
+});
+function iceConfig(hide = false) {
+  // Asking a STUN server for a public address makes no sense while hiding it.
+  if (hide)
+    return {
+      iceServers: [],
+      iceTransportPolicy: "all",
+      bundlePolicy: "max-bundle",
+    };
   const iceServers = [{ urls: "stun:stun.l.google.com:19302" }];
   if (relay) iceServers.push(relay.server);
   return {
@@ -55,6 +82,13 @@ function ownUpdates(c, model) {
   button(c, "Check for updates", () => checkRelease(info), "refresh-cw");
 }
 function networkSettings(c, model) {
+  toggle(c, "hideIp", "Hide my IP from other members", model);
+  c.append(
+    el(
+      "small",
+      "Your calls, camera, streams, private messages and files then go through the host's PC. The host still sees your IP address. This adds some delay and uses the host's internet, so your streams are limited to 8 Mbps. It starts the next time you join a server. It can't hide you on servers you host, or while you host for someone else, because members connect to your PC then.",
+    ),
+  );
   const url = el("input"),
     user = el("input"),
     pass = el("input");
@@ -77,7 +111,7 @@ function networkSettings(c, model) {
   c.append(
     el(
       "small",
-      "Optional. Use your own TURN service. Credentials stay in memory until you quit. Rejoin to apply. Without relay-only mode, Sugar can route media through the room if direct connections fail.",
+      "Optional. Use your own TURN service. Credentials stay in memory until you quit. Rejoin to apply. If you require the relay, it carries your traffic instead of the host. Without relay-only mode, Sugar can route media through the room if direct connections fail.",
     ),
   );
   if (klipy.key) {

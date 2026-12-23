@@ -105,6 +105,9 @@ function handover({
   // Finding a new host through a relay takes up to one search of 15 seconds.
   turnTime = 30000,
 }) {
+  // Someone who hides their address from members keeps it to themselves until they host.
+  // The others then find this computer through the relay.
+  let hidden = false;
   const roomsRoot = path.join(userData, "rooms"),
     copies = path.join(userData, "standby");
   const folder = (id) => {
@@ -321,7 +324,7 @@ function handover({
       send({
         type: "handover",
         op: "routes",
-        addresses: addresses(),
+        addresses: hidden ? [] : addresses(),
         port,
       });
       let given = false;
@@ -1006,6 +1009,18 @@ function handover({
       const work = disconnected();
       state = null;
       if (id) Promise.resolve(work).then(() => forget(id));
+    },
+    hide(on) {
+      if (hidden === on) return;
+      hidden = on;
+      const port = sync && state?.id && stateOf(state.id).port;
+      if (port)
+        line?.send({
+          type: "handover",
+          op: "routes",
+          addresses: hidden ? [] : addresses(),
+          port,
+        });
     },
     movedAway: (host) => moved.has(host),
     // The link that newcomers get. It stays the same on every computer.

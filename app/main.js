@@ -288,6 +288,7 @@ const started = app.whenReady().then(() => {
     },
     emit: (m) => win.isDestroyed() || win.webContents.send("event", m),
   });
+  handle("hideIp", (on) => handover.hide(on === true));
   handle("follow", (input) =>
     input?.id
       ? handover.open(input.id, input.explicit === true)

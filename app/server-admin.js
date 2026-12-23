@@ -378,7 +378,7 @@ const serverAdmin = (() => {
       tiles,
       el(
         "small",
-        "This counts only traffic passing through this server. Calls, streams and files usually go directly between people and are not included, except when a direct connection fails and the server passes them on.",
+        "This counts only traffic passing through this server. Calls, streams and files usually go directly between people and are not included, except when a direct connection fails or a member hides their IP. Then the server passes them on.",
       ),
       el("h4", "Traffic by member"),
       table,

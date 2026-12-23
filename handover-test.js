@@ -88,7 +88,7 @@ function computer(name) {
     links: relay,
     patience: quick,
     ...(!real && { turnTime: 2 * quick }),
-    addresses: () => [],
+    addresses: () => pc.addresses || [],
     ended: () => (pc.host = null),
     emit: (m) => closed(m),
   }));
@@ -297,6 +297,15 @@ const parts = {
     assert.equal(c.state.helpers, undefined);
     b.send({ type: "handover", op: "accept" });
     await current(a, b);
+    // Someone who hides their address keeps it to themselves until they host.
+    b.addresses = ["192.168.7.7"];
+    const seen = () =>
+      String(c.state.routes.find((r) => r.id === b.me)?.addresses);
+    b.hand.hide(true);
+    b.hand.hide(false);
+    await until("address shown", () => seen() === "192.168.7.7");
+    b.hand.hide(true);
+    await until("address hidden", () => seen() === "");
     const copy = path.join(b.dir, "standby", a.id);
     const read = (...at) => {
       try {
