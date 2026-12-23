@@ -420,9 +420,10 @@ function settings() {
   const nb = button(tabs, "Network & updates", () => tab("net"), "server");
   const boot = group(c, "options"),
     saveStartup = startupFields(boot);
+  dataFields(boot);
   const look = group(c, "options"),
     appearanceTab = button(tabs, "Appearance", () => tab("look"));
-  const bootTab = button(tabs, "Startup", () => tab("boot"), "monitor");
+  const bootTab = button(tabs, "Startup & data", () => tab("boot"), "monitor");
   appearanceFields(look, d);
   const alerts = group(c, "options"),
     alertsTab = button(tabs, "Notifications", () => tab("alerts"), "bell");

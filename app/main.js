@@ -22,6 +22,16 @@ let pending = deepLink(process.argv || []),
 let restoreRequested =
   process.platform === "win32" &&
   (process.argv || []).includes("--restore-window");
+// The "Uninstall Sugar" entry of the Linux app menu.
+const REMOVE = "--uninstall";
+let removal,
+  removalAsked = (process.argv || []).includes(REMOVE);
+function askRemoval() {
+  if (!loaded || !removalAsked) return;
+  removalAsked = false;
+  desktop.show();
+  removal?.uninstall().catch((e) => console.warn("Not removed", e.message));
+}
 function presentInvite() {
   if (!desktop || !win || win.isDestroyed()) return;
   desktop.show(restoreRequested);
@@ -38,10 +48,12 @@ if (app.requestSingleInstanceLock) {
     app.on("second-instance", (_, argv) => {
       if (argv.includes("--restore-window")) restoreRequested = true;
       pending = deepLink(argv) || pending;
+      if (argv.includes(REMOVE)) removalAsked = true;
       // Signing in must not open a window that is already in the tray.
       const quiet = ["--hidden", store.SIGNED_IN].some((x) => argv.includes(x));
       if (quiet && !pending) return;
       presentInvite();
+      askRemoval();
     });
 }
 if (restoreRequested) app.disableHardwareAcceleration();
@@ -142,6 +154,7 @@ const started = app.whenReady().then(() => {
   });
   require("./platform").install(handle, app, win);
   require("./pages").install(handle, require("electron").shell);
+  removal = require("./data-main").install(handle, require("electron"), win);
   require("./notify-main").install(handle, win, require("electron"), desktop);
   gaming = require("./gaming-main").install(handle, win, require("electron"));
   require("./presence-main").install(handle, win, require("electron"));
@@ -419,6 +432,7 @@ const started = app.whenReady().then(() => {
   win.webContents.on("did-finish-load", () => {
     loaded = true;
     if (pending || restoreRequested) presentInvite();
+    askRemoval();
   });
   win.loadFile("index.html");
 });

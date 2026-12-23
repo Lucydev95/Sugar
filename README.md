@@ -109,7 +109,7 @@ The last 20 crashes are listed in `crash-log.json` in Sugar's data folder, witho
 
 ### Start with your computer
 
-Turn on **Settings → Startup → Start Sugar when I sign in**. It is off by default. **Start in the tray** keeps the window hidden. Without a tray, Sugar starts minimized. Open Sugar again to show it.
+Turn on **Settings → Startup & data → Start Sugar when I sign in**. It is off by default. **Start in the tray** keeps the window hidden. Without a tray, Sugar starts minimized. Open Sugar again to show it.
 
 ### Connection help
 
@@ -304,9 +304,19 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 
 ## Install
 
-- **Windows 10 or 11 x64** — Run `Sugar-1.1.0-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps.
+- **Windows 10 or 11 x64** — Run `Sugar-1.1.0-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps. The uninstaller asks if you want to keep your chats, servers and settings.
 - **Nobara or Fedora x86-64** — Save `sugar-chat-1.1.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-1.1.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
 - **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-1.1.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
+
+### Uninstall
+
+Removing Sugar keeps your chats, private messages, servers and settings unless you choose otherwise. Install Sugar again and they are back.
+
+- **Windows:** the uninstaller asks if you want to keep them. Deleting takes a second confirmation. A silent removal (`/S`) keeps everything.
+- **Microsoft Store:** Windows removes Store apps without letting them ask, so SugarChat keeps its data in `%USERPROFILE%\.sugarchat`. Version 1.1.0 kept it in the package, where Windows deletes it. The first start of a newer version moves it.
+- **Linux:** right-click Sugar in the app menu and choose **Uninstall Sugar**, or use the button in Settings. Both ask. Removing the package with `dnf`, `apt` or a software center keeps everything.
+
+To leave nothing behind, choose **Settings → Startup & data → Delete everything** before you remove Sugar. It closes Sugar and deletes its data folder, including servers you host. Files, clips and backups you saved elsewhere stay.
 
 If you used Rally 0.1.0, close it before starting -Sugar-. The new build reuses an existing Rally profile containing a rooms directory and accepts old rally:// invites. Internet invites use HTTPS, direct invites use sugar://. Update both sides for the new screen sharing protocol. The old app can remain installed separately.
 
@@ -354,7 +364,7 @@ For voice, webcam and screen sharing, WebRTC tries direct paths first. If still 
 
 Use this early build with people you trust. Room members may see each other's network addresses unless they hide them, see below. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts, and a ban applies to one Sugar profile. Avoid posting invitations publicly.
 
-For rooms without history encryption the host saves plain JSON Lines history and private configuration files under the Electron user data folder, usually `%APPDATA%\-Sugar-\rooms` or `~/.config/-Sugar-/rooms`. The app loads the latest 500 posts across channels on connection. The full log remains on disk. Keep the room folder private, including backups. Uninstalling leaves your data in place.
+For rooms without history encryption the host saves plain JSON Lines history and private configuration files under the Electron user data folder, usually `%APPDATA%\-Sugar-\rooms` or `~/.config/-Sugar-/rooms`. The app loads the latest 500 posts across channels on connection. The full log remains on disk. Keep the room folder private, including backups. See [Uninstall](#uninstall) for keeping or deleting it.
 
 ## Video performance
 

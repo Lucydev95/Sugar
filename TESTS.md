@@ -14,6 +14,15 @@
 
 ---
 
+# Keeping chats when uninstalling (next release)
+
+- `data-test.js` checks the questions, their safe defaults and every way to say no, and that deleting waits until Sugar has closed. `data-ui-test.js` opens a server again from the same data folder and deletes everything through Settings. `store-test.js` moves the data of the 1.1.0 Store version, also from another drive and with a full disk.
+- `setup-test.sh` answers the uninstaller's questions by keyboard under Wine when `xdotool` and a display are there.
+- Checked with real packages of this version: the uninstaller on Windows Server (silent, Sugar still open, cancel, keep, delete), the Store package (update from 1.1.0, removal, new installation), and the app menu entry on Ubuntu 24.04 and Fedora 44.
+- Not tested: an install from the Store itself, a Store app on a second drive, and the real password prompt on a Nobara desktop.
+
+---
+
 # Sugar 1.1.0 release checks
 
 - The installers were tested on Windows Server, Ubuntu 24.04 and a Fedora 44 container with Nobara packages: a real update from 1.0.0 inside the app that keeps rooms, chat and name, and on Windows a new version that does not start and an update interrupted halfway. The server archive was started with Docker.
