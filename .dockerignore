@@ -6,5 +6,6 @@ app/*
 !app/archive.js
 !app/backups.js
 !app/internet.js
+!app/lang.js
 !app/rally-core
 !app/sugar-link

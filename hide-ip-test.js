@@ -302,7 +302,6 @@ const wired = (p, count) =>
   console.log("Stream through the host");
   // A real break: the host stops answering for a while.
   const windows = process.platform === "win32",
-    parent = apps[ORDER.indexOf("Hosty")].process().pid,
     powershell = (code) =>
       execFileSync("powershell", ["-NoProfile", "-Command", code], {
         encoding: "utf8",
@@ -310,9 +309,13 @@ const wired = (p, count) =>
   const core = Number(
     windows
       ? powershell(
-          `(Get-CimInstance Win32_Process -Filter "Name='rally-core.exe' and ParentProcessId=${parent}").ProcessId`,
+          "(Get-NetTCPConnection -LocalPort 47884 -State Listen | Select-Object -First 1).OwningProcess",
         )
-      : execFileSync("pgrep", ["-P", parent, "rally-core"]),
+      : execFileSync("pgrep", [
+          "-P",
+          apps[ORDER.indexOf("Hosty")].process().pid,
+          "rally-core",
+        ]),
   );
   assert(core > 0, "the host's server is running");
   // Windows has no signals to pause a program.
