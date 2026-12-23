@@ -16,6 +16,7 @@ for ($i = 0; $i -lt 60; $i++) {
       if ($Shot) { $r = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object System.Drawing.Bitmap $r.Width, $r.Height; [System.Drawing.Graphics]::FromImage($m).CopyFromScreen(0,0,0,0,$m.Size); $m.Save("$PWD\$Shot.png") }
       Write-Output ($names -match $Text)[0]
       $focused = $A::FocusedElement.Current.Name; Write-Output "focused: $focused"
+      Start-Sleep -Milliseconds 1500 # The window can still be opening.
       $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
       exit 0
     }
