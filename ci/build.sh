@@ -25,7 +25,7 @@ linux(){
   # The server for Linux without a desktop.
   mkdir w/srv; tar -xzf w/Sugar-1.1.0-server-linux-x64.tar.gz -C w/srv
   cp compose.yaml server.js Dockerfile HOSTING.md .dockerignore w/srv/
-  for f in archive.js backups.js room.js internet.js LICENSE Rust-notices.txt Link-notices.txt; do cp app/$f w/srv/app/; done
+  for f in archive.js backups.js room.js internet.js lang.js LICENSE Rust-notices.txt Link-notices.txt; do cp app/$f w/srv/app/; done
   chmod 755 w/srv/app/rally-core w/srv/app/sugar-link
   tar -czf out/Sugar-$V-server-linux-x64.tar.gz --owner=0 --group=0 -C w/srv .
 }
