@@ -92,6 +92,15 @@ function networkSettings(c, model) {
       ),
     ),
   );
+  if (klipy.key) {
+    toggle(c, "klipy", "GIF search and GIFs from KLIPY", model);
+    c.append(
+      el(
+        "small",
+        "KLIPY is an outside company. While this is on, it gets your GIF searches and your IP address.",
+      ),
+    );
+  }
   if (api.store) storeUpdates(c);
   else ownUpdates(c, model);
   return () => {

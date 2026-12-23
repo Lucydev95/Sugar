@@ -70,6 +70,7 @@ contextBridge.exposeInMainWorld("bridge", {
       "songWatch",
       "openSong",
       "donate",
+      "gifSearch",
       "copy",
       "recovery",
       "keepDrafts",

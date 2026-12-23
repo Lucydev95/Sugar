@@ -154,6 +154,7 @@ const started = app.whenReady().then(() => {
   gaming = require("./gaming-main").install(handle, win, require("electron"));
   require("./presence-main").install(handle, win, require("electron"));
   require("./support").install(handle, require("electron"));
+  require("./klipy").install(handle, require("electron"));
   handle("list", () => {
     let unreadable = 0;
     const servers = db.list(() => unreadable++);

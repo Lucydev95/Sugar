@@ -177,6 +177,7 @@ function settleArt() {
       !hiddenPages.has(img.ownerDocument) &&
         (!calm() || hoveredArt.includes(img)),
     );
+  settleGifs();
 }
 function pageShown(page, shown) {
   if (shown) hiddenPages.delete(page);
@@ -207,6 +208,11 @@ api.onShown((shown) => pageShown(document, shown));
 /* ---- Messages ---- */
 // Fills an element with text and pictures. Unknown names stay readable text.
 function emojiText(target, text) {
+  const gif = gifAddress(text);
+  if (gif) {
+    target.replaceChildren(gifMessage(gif));
+    return target;
+  }
   let emojis = 0,
     rest = "";
   const nodes = [];
@@ -514,7 +520,8 @@ function insertText(box, text, from = box.selectionStart) {
 
 /* ---- Picker ---- */
 // Pickers that may be open, at most one in each window.
-const openPickers = new Map();
+const openPickers = new Map(),
+  gifTab = "GIF search";
 function openEmojis({
   title,
   tab = "Emoji",
@@ -534,10 +541,6 @@ function openEmojis({
     });
   search.type = "search";
   search.id = "emojiSearch";
-  search.placeholder = reaction
-    ? tr("Search emojis")
-    : tr("Search emojis, stickers and GIFs");
-  search.setAttribute("aria-label", search.placeholder);
   head.prepend(search);
   function drawTone() {
     skin.textContent = tonedEmoji("✋");
@@ -560,7 +563,15 @@ function openEmojis({
     list = group(root, "emojiList"),
     manage = group(root, "emojiManage"),
     foot = el("div", null, "emojiFoot"),
-    names = reaction ? ["Emoji"] : ["Emoji", "GIFs & stickers", "Manage"];
+    names = reaction
+      ? ["Emoji"]
+      : [
+          "Emoji",
+          ...(gifSearchOffered() ? [gifTab] : []),
+          "GIFs & stickers",
+          "Manage",
+        ],
+    gifs = gifSearch(list, () => setFirst());
   root.append(foot);
   tabRow.setAttribute("role", "tablist");
   tabRow.hidden = names.length < 2;
@@ -588,6 +599,15 @@ function openEmojis({
     manage.hidden = !managing;
     head.hidden = list.hidden = foot.hidden = managing;
     skin.hidden = tab !== "Emoji";
+    // KLIPY asks for these words.
+    search.placeholder =
+      tab === gifTab
+        ? "Search KLIPY"
+        : reaction
+          ? "Search emojis"
+          : "Search emojis, stickers and GIFs";
+    search.setAttribute("aria-label", search.placeholder);
+    if (tab !== gifTab) gifs.leave();
     if (managing) manageEmojis(manage);
     else manage.replaceChildren();
     draw();
@@ -645,6 +665,15 @@ function openEmojis({
     if (tab === "Manage") return jumps.replaceChildren();
     const query = search.value.trim(),
       top = list.scrollTop;
+    if (tab === gifTab) {
+      jumps.replaceChildren();
+      jumps.hidden = true;
+      search.disabled = prefs.klipy !== true;
+      if (search.disabled) gifQuestion(list);
+      else gifs.show(query);
+      return setFirst();
+    }
+    search.disabled = false;
     list.replaceChildren();
     jumps.replaceChildren();
     if (query) {
@@ -697,12 +726,23 @@ function openEmojis({
     }
     jumps.hidden = !jumps.childElementCount;
     list.scrollTop = query ? 0 : top;
-    const first = list.querySelector(".cell");
-    if (first) first.tabIndex = 0;
+    const first = setFirst();
     describe(query ? first : null);
+  }
+  // The one cell that Tab reaches. The arrow keys go on from there.
+  function setFirst() {
+    const first = list.querySelector(".cell");
+    if (first && !list.querySelector('.cell[tabindex="0"]')) first.tabIndex = 0;
+    if (tab === gifTab) describe(null);
+    return first;
   }
   function describe(b) {
     foot.replaceChildren();
+    if (tab === gifTab)
+      return foot.append(
+        el("b", b?.gif.title || ""),
+        el("small", "Powered by KLIPY", "poweredBy"),
+      );
     if (!b)
       return foot.append(
         el(
@@ -723,6 +763,10 @@ function openEmojis({
     );
   }
   function choose(b, keep) {
+    if (b.gif) {
+      if (!keep) view.close();
+      return sendGif(view, b.gif);
+    }
     usedEmoji(b.emoji.value);
     if (reaction || !keep) view.close();
     pick(b.emoji.value);
@@ -782,11 +826,20 @@ function openEmojis({
       first.focus();
     } else if (e.key === "Enter") {
       e.preventDefault();
-      if (first && search.value.trim()) choose(first, e.shiftKey);
+      // Typing may be ahead of KLIPY's answer, so Enter sends no GIF.
+      if (tab !== gifTab && first && search.value.trim())
+        choose(first, e.shiftKey);
     }
   };
   openPickers.set(view, () => {
     if (!list.isConnected || !view.dialog.open) return openPickers.delete(view);
+    // GIF search was just turned off.
+    if (tab === gifTab && !gifSearchOffered()) {
+      const at = names.indexOf(gifTab);
+      names.splice(at, 1);
+      tabButtons.splice(at, 1)[0].remove();
+      return show("GIFs & stickers");
+    }
     if (tab === "Manage") manageEmojis(manage);
     else draw();
   });
@@ -808,7 +861,7 @@ const emojiPicker = (view = mainView) =>
 const artPicker = (view = mainView) =>
   openEmojis({
     title: tr("Emojis, stickers & GIFs"),
-    tab: "GIFs & stickers",
+    tab: gifSearchOffered() ? gifTab : "GIFs & stickers",
     pick: intoMessage(view),
     view,
   });

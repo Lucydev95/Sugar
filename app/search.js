@@ -127,6 +127,7 @@ function* privateMatches(f) {
 }
 // A part of the text around the first match, with every match marked.
 function snippet(text, terms) {
+  text = withoutGif(text);
   const out = el("span");
   const words = terms.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
   const pattern = words.length && new RegExp(words.join("|"), "giu");

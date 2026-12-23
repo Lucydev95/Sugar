@@ -171,7 +171,7 @@ const announce = (m) =>
   alertUser({
     kind: mentionsMe(m) ? "mention" : "message",
     title: tr("{0} in #{1}", m.name, m.channel),
-    body: visibleText(m),
+    body: withoutGif(visibleText(m)),
     channel: m.channel,
     from: m.from,
     message: m,
