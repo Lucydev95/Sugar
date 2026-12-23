@@ -6,7 +6,7 @@ const { captureColor } = require("./app/gaming-main");
 const { args } = require("./app/encoder");
 
 function logic() {
-  const env = { prefs: { performanceMode: false }, console };
+  const env = { prefs: { performanceMode: false }, console, tr: require("./app/lang") };
   vm.createContext(env);
   vm.runInContext(fs.readFileSync("app/performance.js", "utf8"), env);
   const plain = (x) => JSON.parse(JSON.stringify(x));

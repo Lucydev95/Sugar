@@ -76,7 +76,7 @@ const app = {
   for (const to of ["", "a@example.com?bcc=b@example.com", "a b@example.com"])
     assert.throws(() => pages.mail({ to, text: "" }), /Unknown address/);
 
-  const page = vm.createContext({});
+  const page = vm.createContext({ tr: require("./app/lang") });
   vm.runInContext(fs.readFileSync("app/rules.js", "utf8"), page);
   const read = (code) => vm.runInContext(code, page);
   assert.equal(

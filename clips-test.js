@@ -8,7 +8,7 @@ const { _electron } = require("playwright"),
   vm = require("node:vm");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sugar-clips-"));
 const source = fs.readFileSync("app/clips.js", "utf8"),
-  ctx = vm.createContext({ TextEncoder });
+  ctx = vm.createContext({ TextEncoder, tr: require("./app/lang") });
 // Only the part above the user interface, to prove it needs no DOM.
 vm.runInContext(source.slice(0, source.indexOf("const clipChoices")), ctx);
 const probe = (file, args) =>

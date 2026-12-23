@@ -7,6 +7,7 @@ let started = 0,
 const sent = [],
   node = () => ({ after() {}, append() {}, replaceChildren() {}, close() {} });
 const ctx = vm.createContext({
+  tr: require("./app/lang"),
   crypto: require("node:crypto"),
   TextEncoder,
   users: ["a", "b", "c"].map((id) => ({ id })),

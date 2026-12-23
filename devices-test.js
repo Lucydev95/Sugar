@@ -7,6 +7,7 @@ const settings = fs
   .replaceAll("\r\n", "\n");
 const listed = settings.match(/const audioInputs = [\s\S]*?\n  \);\n/)[0];
 const box = vm.createContext({
+  tr: require("./app/lang"),
   devices: { addEventListener() {} },
   setTimeout: () => 0,
   clearTimeout() {},

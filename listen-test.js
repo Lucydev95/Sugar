@@ -6,6 +6,7 @@ const vm = require("node:vm"),
   assert = require("node:assert/strict");
 function logic() {
   const sandbox = {
+    tr: require("./app/lang"),
     localStorage: {},
     prefs: {},
     peers: new Map(),
