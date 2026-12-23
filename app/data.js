@@ -1,7 +1,7 @@
 "use strict";
 // Settings: what stays on this computer, and how to delete it.
 function dataFields(root) {
-  root.append(el("h4", "Your data"));
+  root.append(el("h4", tr("Your data")));
   const text = el("p"),
     where = el("small"),
     row = group(root, "row");
@@ -11,14 +11,15 @@ function dataFields(root) {
   row.after(where);
   button(
     row,
-    "Open folder",
-    () => api.openData().catch(() => notice("The folder could not be opened.")),
+    tr("Open folder"),
+    () =>
+      api.openData().catch(() => notice(tr("The folder could not be opened."))),
     "external-link",
   );
-  const failed = () => notice("That did not work. Nothing was deleted.");
+  const failed = () => notice(tr("That did not work. Nothing was deleted."));
   button(
     row,
-    "Delete everything…",
+    tr("Delete everything…"),
     () => api.eraseData().catch(failed),
     "trash-2",
   ).id = "eraseData";
@@ -27,14 +28,20 @@ function dataFields(root) {
     .then((info) => {
       where.textContent = info.folder;
       text.textContent = info.store
-        ? "Your chats, servers and settings stay on this computer when you uninstall SugarChat, and come back when you install it again. Windows does not let Store apps ask about this. To leave nothing behind, choose Delete everything first, then uninstall."
+        ? tr(
+            "Your chats, servers and settings stay on this computer when you uninstall SugarChat, and come back when you install it again. Windows does not let Store apps ask about this. To leave nothing behind, choose Delete everything first, then uninstall.",
+          )
         : api.windows
-          ? "Your chats, servers and settings are in a folder on this computer. When you uninstall Sugar, it asks if you want to keep them. Kept chats come back when you install Sugar again."
-          : "Your chats, servers and settings are in a folder in your home. They stay there when you uninstall Sugar, and come back when you install it again.";
+          ? tr(
+              "Your chats, servers and settings are in a folder on this computer. When you uninstall Sugar, it asks if you want to keep them. Kept chats come back when you install Sugar again.",
+            )
+          : tr(
+              "Your chats, servers and settings are in a folder in your home. They stay there when you uninstall Sugar, and come back when you install it again.",
+            );
       if (info.removable)
         button(
           row,
-          "Uninstall Sugar…",
+          tr("Uninstall Sugar…"),
           () => api.uninstall().catch(failed),
           "log-out",
         ).id = "uninstall";

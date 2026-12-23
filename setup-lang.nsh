@@ -11,9 +11,9 @@
   "Üdvözöl a -Sugar-" \
   "Witaj w -Sugar-"
 !insertmacro Say welcomeText \
-  "Chat, talk and share your screen with friends.$\r$\n$\r$\nSetup installs Sugar for your Windows account. Close Sugar before continuing. Your saved rooms and settings will stay in place." \
-  "Csevegj, beszélgess, és oszd meg a képernyődet a barátaiddal.$\r$\n$\r$\nA telepítő a te Windows-fiókodhoz telepíti a Sugart. A folytatás előtt zárd be a Sugart. A mentett szobáid és beállításaid a helyükön maradnak." \
-  "Czatuj, rozmawiaj i udostępniaj ekran znajomym.$\r$\n$\r$\nInstalator zainstaluje Sugar dla Twojego konta Windows. Zanim przejdziesz dalej, zamknij Sugar. Zapisane pokoje i ustawienia zostaną na miejscu."
+  "Chat, talk and share your screen with friends.$\r$\n$\r$\nSetup installs Sugar for your Windows account. Close Sugar before continuing. If you used Sugar here before, your saved rooms, chats and settings are kept." \
+  "Csevegj, beszélgess, és oszd meg a képernyődet a barátaiddal.$\r$\n$\r$\nA telepítő a te Windows-fiókodhoz telepíti a Sugart. A folytatás előtt zárd be a Sugart. Ha korábban már használtad itt a Sugart, a mentett szobáid, csevegéseid és beállításaid megmaradnak." \
+  "Czatuj, rozmawiaj i udostępniaj ekran znajomym.$\r$\n$\r$\nInstalator zainstaluje Sugar dla Twojego konta Windows. Zanim przejdziesz dalej, zamknij Sugar. Jeśli Sugar był tu już używany, zapisane pokoje, czaty i ustawienia zostaną zachowane."
 !insertmacro Say componentsText \
   "Sugar includes a Start menu entry and support for invitation links. Choose whether to keep a shortcut on your desktop." \
   "A Sugar bekerül a Start menübe, és megnyitja a meghívólinkeket. Válaszd ki, hogy legyen-e parancsikonja az asztalon." \
@@ -66,3 +66,20 @@
   "Sugar is still open. Quit it from its tray icon, then choose Retry." \
   "A Sugar még nyitva van. Lépj ki belőle a tálcaikonjánál, aztán válaszd az Ismét gombot." \
   "Sugar jest nadal otwarty. Zakończ go z poziomu ikony w zasobniku, a potem wybierz Ponów próbę."
+; The questions of the uninstaller. "Yes" keeps everything, then "No" does.
+!insertmacro Say keepData \
+  "Do you want to keep your chats, servers and settings on this computer?$\r$\n$\r$\nYes: they come back when you install Sugar again.$\r$\nNo: they are deleted together with Sugar." \
+  "Megtartod a csevegéseidet, szervereidet és beállításaidat ezen a számítógépen?$\r$\n$\r$\nIgen: visszajönnek, ha újra telepíted a Sugart.$\r$\nNem: a Sugarral együtt törlődnek." \
+  "Czy chcesz zachować czaty, serwery i ustawienia na tym komputerze?$\r$\n$\r$\nTak: wrócą, gdy zainstalujesz Sugar ponownie.$\r$\nNie: zostaną usunięte razem z Sugar."
+!insertmacro Say eraseData \
+  "Delete everything for good?$\r$\n$\r$\nThis deletes your chats, private messages, settings and every server you host on this computer, for all of its members. It cannot be undone. Files, clips and backups you saved elsewhere stay." \
+  "Végleg törölsz mindent?$\r$\n$\r$\nEz törli a csevegéseidet, a privát üzeneteidet, a beállításaidat és minden szervert, amelyet ezen a számítógépen hosztolsz, az összes tagja számára. Nem lehet visszavonni. A máshová mentett fájlok, klipek és biztonsági mentések megmaradnak." \
+  "Usunąć wszystko na zawsze?$\r$\n$\r$\nSpowoduje to usunięcie Twoich czatów, prywatnych wiadomości, ustawień i każdego serwera, który hostujesz na tym komputerze, dla wszystkich jego członków. Nie można tego cofnąć. Pliki, klipy i kopie zapasowe zapisane gdzie indziej zostaną."
+!insertmacro Say erasing \
+  "Deleting your chats, servers and settings" \
+  "A csevegéseid, szervereid és beállításaid törlése" \
+  "Usuwanie czatów, serwerów i ustawień"
+!insertmacro Say notErased \
+  "Some of your data could not be deleted. You can delete this folder yourself:$\r$\n${DATA}" \
+  "Néhány adatodat nem sikerült törölni. Ezt a mappát te is törölheted:$\r$\n${DATA}" \
+  "Nie udało się usunąć części danych. Możesz samodzielnie usunąć ten folder:$\r$\n${DATA}"

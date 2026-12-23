@@ -2,12 +2,81 @@
 // Polish. The key is the English text, see lang.js. A list holds the forms for 1, 2 to 4
 // and 5 or more.
 const polish = {
+  "Only join hosts you trust. The host can see your IP address, other members can't.":
+    "Dołączaj tylko do zaufanych hostów. Host może zobaczyć Twój adres IP, inni członkowie nie.",
+  "Only join hosts you trust. Members can see your IP address. You can hide it in Settings, under Network & updates.":
+    "Dołączaj tylko do zaufanych hostów. Członkowie mogą zobaczyć Twój adres IP. Możesz go ukryć w Ustawieniach, w sekcji Sieć i aktualizacje.",
+  "Internet invitation · Join only if you trust the sender. The host can see your IP, other members can't. Your microphone and camera start off.":
+    "Zaproszenie internetowe · Dołącz tylko, jeśli ufasz nadawcy. Host może zobaczyć Twoje IP, inni członkowie nie. Mikrofon i kamera będą na początku wyłączone.",
+  "Internet invitation · Join only if you trust the sender. Members may see your IP. Your microphone and camera start off.":
+    "Zaproszenie internetowe · Dołącz tylko, jeśli ufasz nadawcy. Członkowie mogą zobaczyć Twoje IP. Mikrofon i kamera będą na początku wyłączone.",
+  "Settings saved. Leave and join again to change who can see your IP.":
+    "Zapisano ustawienia. Wyjdź i dołącz ponownie, aby zmienić, kto widzi Twoje IP.",
+  "Hide my IP from other members": "Ukryj moje IP przed innymi członkami",
+  "Your calls, camera, streams, private messages and files then go through the host's PC. The host still sees your IP address. This adds some delay and uses the host's internet, so your streams are limited to 8 Mbps. It starts the next time you join a server. It can't hide you on servers you host, or while you host for someone else, because members connect to your PC then.":
+    "Twoje rozmowy, kamera, transmisje, prywatne wiadomości i pliki przechodzą wtedy przez komputer hosta. Host nadal widzi Twój adres IP. Powoduje to niewielkie opóźnienie i zużywa internet hosta, dlatego Twoje transmisje są ograniczone do 8 Mb/s. Zacznie działać, gdy następnym razem dołączysz do serwera. Nie ukryje Cię na serwerach, które hostujesz, ani gdy hostujesz za kogoś innego, bo członkowie łączą się wtedy z Twoim komputerem.",
+  "Optional. Use your own TURN service. Credentials stay in memory until you quit. Rejoin to apply. If you require the relay, it carries your traffic instead of the host. Without relay-only mode, Sugar can route media through the room if direct connections fail.":
+    "Opcjonalne. Użyj własnej usługi TURN. Dane logowania pozostają w pamięci do zamknięcia. Dołącz ponownie, aby je zastosować. Jeśli wymusisz przekaźnik, to on przesyła Twój ruch zamiast hosta. Bez wymuszonego przekaźnika Sugar może przesyłać multimedia przez pokój, gdy połączenia bezpośrednie zawiodą.",
+  "This counts only traffic passing through this server. Calls, streams and files usually go directly between people and are not included, except when a direct connection fails or a member hides their IP. Then the server passes them on.":
+    "Liczony jest tylko ruch przechodzący przez ten serwer. Rozmowy, transmisje i pliki zwykle idą bezpośrednio między osobami i nie są wliczane, chyba że połączenie bezpośrednie zawiedzie albo członek ukrywa swoje IP. Wtedy przekazuje je serwer.",
+  "Graphics acceleration is off because the graphics driver kept failing. You can turn it on again in Settings, under Startup & data.":
+    "Akceleracja grafiki jest wyłączona, bo sterownik graficzny ciągle zawodził. Włączysz ją ponownie w Ustawieniach, w sekcji Uruchamianie i dane.",
+  "Startup & data": "Uruchamianie i dane",
+  "GIF search": "Wyszukiwanie GIF-ów",
+  "Sent a GIF": "Wysłano GIF",
+  "This GIF could not be loaded.": "Nie udało się wczytać tego GIF-a.",
+  "GIF from KLIPY": "GIF z KLIPY",
+  "Loading it shows KLIPY your IP address.":
+    "Wczytanie go pokaże KLIPY Twój adres IP.",
+  Show: "Pokaż",
+  "Always show": "Zawsze pokazuj",
+  "Search GIFs with KLIPY?": "Wyszukiwać GIF-y w KLIPY?",
+  "KLIPY is an outside company with its own rules. It did not make or approve Sugar. It gets the words you search for and your IP address. GIFs that others send you load from KLIPY too. It never gets your name or your messages.":
+    "KLIPY to zewnętrzna firma z własnymi zasadami. Nie stworzyła ani nie zatwierdziła Sugar. Otrzymuje wyszukiwane przez Ciebie słowa i Twój adres IP. GIF-y wysyłane przez innych też wczytują się z KLIPY. Nigdy nie otrzymuje Twojej nazwy ani wiadomości.",
+  "KLIPY is for people aged 13 or older, and 16 or older in the EU. You can turn this off again in Settings, under Network & updates.":
+    "KLIPY jest dla osób, które mają co najmniej 13 lat, a w UE co najmniej 16 lat. Możesz to później wyłączyć w Ustawieniach, w sekcji Sieć i aktualizacje.",
+  "Turn on": "Włącz",
+  "Keep off": "Pozostaw wyłączone",
+  "Its privacy policy": "Polityka prywatności KLIPY",
+  "Too many searches right now. Try again in a while.":
+    "Zbyt wiele wyszukiwań. Spróbuj ponownie za jakiś czas.",
+  "KLIPY could not be reached. Check your connection and try again.":
+    "Nie udało się połączyć z KLIPY. Sprawdź połączenie i spróbuj ponownie.",
+  "GIF search is not available in this version.":
+    "Wyszukiwanie GIF-ów nie jest dostępne w tej wersji.",
+  "GIF search and GIFs from KLIPY": "Wyszukiwanie GIF-ów i GIF-y z KLIPY",
+  "KLIPY is an outside company. While this is on, it gets your GIF searches and your IP address.":
+    "KLIPY to zewnętrzna firma. Gdy ta opcja jest włączona, otrzymuje Twoje wyszukiwania GIF-ów i Twój adres IP.",
+  "Your data": "Twoje dane",
+  "Open folder": "Otwórz folder",
+  "The folder could not be opened.": "Nie udało się otworzyć folderu.",
+  "That did not work. Nothing was deleted.":
+    "To się nie udało. Nic nie zostało usunięte.",
+  "Delete everything…": "Usuń wszystko…",
+  "Uninstall Sugar…": "Odinstaluj Sugar…",
+  "Your chats, servers and settings stay on this computer when you uninstall SugarChat, and come back when you install it again. Windows does not let Store apps ask about this. To leave nothing behind, choose Delete everything first, then uninstall.":
+    "Twoje czaty, serwery i ustawienia zostają na tym komputerze, gdy odinstalujesz SugarChat, i wracają, gdy zainstalujesz go ponownie. Windows nie pozwala aplikacjom ze Sklepu o to pytać. Aby nic nie zostało, najpierw wybierz Usuń wszystko, a potem odinstaluj.",
+  "Your chats, servers and settings are in a folder on this computer. When you uninstall Sugar, it asks if you want to keep them. Kept chats come back when you install Sugar again.":
+    "Twoje czaty, serwery i ustawienia są w folderze na tym komputerze. Gdy odinstalujesz Sugar, zapyta, czy chcesz je zachować. Zachowane czaty wrócą, gdy zainstalujesz Sugar ponownie.",
+  "Your chats, servers and settings are in a folder in your home. They stay there when you uninstall Sugar, and come back when you install it again.":
+    "Twoje czaty, serwery i ustawienia są w folderze w Twoim katalogu domowym. Zostają tam, gdy odinstalujesz Sugar, i wracają, gdy zainstalujesz go ponownie.",
+  "Delete all Sugar data on this computer?":
+    "Usunąć wszystkie dane Sugar z tego komputera?",
+  "This deletes your chats, private messages, settings and every server you host here, for all of its members. It cannot be undone.\n\nFiles, clips and backups you saved elsewhere stay.":
+    "Spowoduje to usunięcie Twoich czatów, prywatnych wiadomości, ustawień i każdego serwera, który tu hostujesz, dla wszystkich jego członków. Nie można tego cofnąć.\n\nPliki, klipy i kopie zapasowe zapisane gdzie indziej zostaną.",
+  "Delete everything": "Usuń wszystko",
+  "Uninstall Sugar?": "Odinstalować Sugar?",
+  "You can keep your chats, servers and settings on this computer. They come back when you install Sugar again.":
+    "Możesz zachować czaty, serwery i ustawienia na tym komputerze. Wrócą, gdy zainstalujesz Sugar ponownie.",
+  "Uninstall and keep my chats": "Odinstaluj i zachowaj moje czaty",
+  "Sugar could not be uninstalled.": "Nie udało się odinstalować Sugar.",
+  "Nothing was deleted. Try again, or use your software center.":
+    "Nic nie zostało usunięte. Spróbuj ponownie lub użyj centrum oprogramowania.",
+  OK: "OK",
   Restore: "Przywróć",
   Maximize: "Maksymalizuj",
   "Join server": "Dołącz do serwera",
   "Create & host": "Utwórz i hostuj",
-  "Only join hosts you trust. Peers can see your IP address.":
-    "Dołączaj tylko do zaufanych hostów. Inni mogą zobaczyć Twój adres IP.",
   "History stays on this computer. Keep -Sugar- open to host.":
     "Historia zostaje na tym komputerze. Aby hostować, nie zamykaj -Sugar-.",
   "Some saved rooms could not be read. Their files were left in place.":
@@ -72,8 +141,6 @@ const polish = {
     "Dołączono do tego serwera z innego urządzenia.",
   "●  Connected": "●  Połączono",
   "●  Hosting locally": "●  Hostowanie lokalne",
-  "Internet invitation · Join only if you trust the sender. Peers may see your IP. Your microphone and camera start off.":
-    "Zaproszenie internetowe · Dołącz tylko, jeśli ufasz nadawcy. Inni mogą zobaczyć Twoje IP. Mikrofon i kamera będą na początku wyłączone.",
   "Finish connecting first, then open the invite again.":
     "Poczekaj na zakończenie łączenia, a potem otwórz zaproszenie ponownie.",
   "Open another server?": "Otworzyć inny serwer?",
@@ -223,7 +290,6 @@ const polish = {
   "Screen sharing": "Udostępnianie ekranu",
   "Network & updates": "Sieć i aktualizacje",
   Appearance: "Wygląd",
-  Startup: "Uruchamianie",
   Language: "Język",
   "Same as this computer": "Taki jak na komputerze",
   Notifications: "Powiadomienia",
@@ -416,8 +482,6 @@ const polish = {
   "Check for updates": "Sprawdź aktualizacje",
   Username: "Nazwa użytkownika",
   Password: "Hasło",
-  "Optional. Use your own TURN service. Credentials stay in memory until you quit. Rejoin to apply. Without relay-only mode, Sugar can route media through the room if direct connections fail.":
-    "Opcjonalne. Użyj własnej usługi TURN. Dane logowania pozostają w pamięci do zamknięcia. Dołącz ponownie, aby je zastosować. Bez wymuszonego przekaźnika Sugar może przesyłać multimedia przez pokój, gdy połączenia bezpośrednie zawiodą.",
   "Enter a valid TURN URL, username and password.":
     "Podaj prawidłowy adres URL TURN, nazwę użytkownika i hasło.",
   "Install {0} · {1} & restart": "Zainstaluj {0} · {1} i uruchom ponownie",
@@ -1812,8 +1876,6 @@ const polish = {
   "Memory and processor": "Pamięć i procesor",
   "From them": "Od tej osoby",
   "To them": "Do tej osoby",
-  "This counts only traffic passing through this server. Calls, streams and files usually go directly between people and are not included, except when a direct connection fails and the server passes them on.":
-    "Liczony jest tylko ruch przechodzący przez ten serwer. Rozmowy, streamy i pliki zwykle idą bezpośrednio między osobami i nie są wliczane, chyba że połączenie bezpośrednie zawiedzie i przekaże je serwer.",
   "Traffic by member": "Ruch według członków",
   "History and settings": "Historia i ustawienia",
   "{0} in total": "łącznie {0}",
@@ -2193,8 +2255,6 @@ const polish = {
   "“Require relay” was on, but Sugar forgets your relay when it closes. Others can see your IP address until you set it up again in Settings, under Network & updates.":
     "Opcja „Wymagaj przekaźnika” była włączona, ale Sugar zapomina przekaźnik po zamknięciu. Inni mogą widzieć Twój adres IP, dopóki nie ustawisz go ponownie w Ustawieniach, w sekcji Sieć i aktualizacje.",
   Reopen: "Otwórz ponownie",
-  "Graphics acceleration is off because the graphics driver kept failing. You can turn it on again in Settings, under Startup.":
-    "Akceleracja grafiki jest wyłączona, bo sterownik graficzny ciągle zawodził. Włączysz ją ponownie w Ustawieniach, w sekcji Uruchamianie.",
   "Sugar opens in the background and does not join a room. If your desktop has no tray, it starts minimized.":
     "Sugar otwiera się w tle i nie dołącza do pokoju. Jeśli pulpit nie ma zasobnika, uruchamia się zminimalizowany.",
   "Sugar could not read the current startup setting.":

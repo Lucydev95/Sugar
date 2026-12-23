@@ -30,13 +30,13 @@ AllowSkipFiles off
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "Hungarian"
 !insertmacro MUI_LANGUAGE "Polish"
-!include /CHARSET=UTF8 "setup-lang.nsh"
-!include "FileFunc.nsh"
-!include "swap.nsh"
 ; The person's own data. See the profile in app/main.js.
 Var EraseData
 !define DATA "$APPDATA\-Sugar-"
 !define OLDDATA "$APPDATA\Rally"
+!include /CHARSET=UTF8 "setup-lang.nsh"
+!include "FileFunc.nsh"
+!include "swap.nsh"
 Section "$(coreName)" core
 SectionIn RO
 ; An exchange that stopped halfway was undone in .onInit, if possible. Its
@@ -193,10 +193,10 @@ Function un.askData
   ${AndIfNot} ${FileExists} "${OLDDATA}\rooms\*.*"
     Return
   ${EndIf}
-  MessageBox MB_YESNOCANCEL|MB_ICONQUESTION "Do you want to keep your chats, servers and settings on this computer?$\r$\n$\r$\nYes: they come back when you install Sugar again.$\r$\nNo: they are deleted together with Sugar." IDYES keep IDNO sure
+  MessageBox MB_YESNOCANCEL|MB_ICONQUESTION "$(keepData)" IDYES keep IDNO sure
   Abort
   sure:
-  MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Delete everything for good?$\r$\n$\r$\nThis deletes your chats, private messages, settings and every server you host on this computer, for all of its members. It cannot be undone. Files, clips and backups you saved elsewhere stay." IDYES erase
+  MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "$(eraseData)" IDYES erase
   Abort
   erase:
   StrCpy $EraseData 1
@@ -218,7 +218,7 @@ DeleteRegValue HKCU "${RUNONCE}" "SugarRepair"
 RMDir /r "${WORK}"
 RMDir "$INSTDIR"
 ${If} $EraseData == 1
-  DetailPrint "Deleting your chats, servers and settings"
+  DetailPrint "$(erasing)"
   StrCpy $R1 0
   ; Virus scanners can hold a file for a moment.
   ${Do}
@@ -233,7 +233,7 @@ ${If} $EraseData == 1
     ${EndIf}
     IntOp $R1 $R1 + 1
     ${If} $R1 >= 20
-      MessageBox MB_OK|MB_ICONEXCLAMATION "Some of your data could not be deleted. You can delete this folder yourself:$\r$\n${DATA}" /SD IDOK
+      MessageBox MB_OK|MB_ICONEXCLAMATION "$(notErased)" /SD IDOK
       ${ExitDo}
     ${EndIf}
     Sleep 500

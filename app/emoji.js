@@ -599,13 +599,13 @@ function openEmojis({
     manage.hidden = !managing;
     head.hidden = list.hidden = foot.hidden = managing;
     skin.hidden = tab !== "Emoji";
-    // KLIPY asks for these words.
+    // KLIPY asks for these words, in English.
     search.placeholder =
       tab === gifTab
         ? "Search KLIPY"
         : reaction
-          ? "Search emojis"
-          : "Search emojis, stickers and GIFs";
+          ? tr("Search emojis")
+          : tr("Search emojis, stickers and GIFs");
     search.setAttribute("aria-label", search.placeholder);
     if (tab !== gifTab) gifs.leave();
     if (managing) manageEmojis(manage);
@@ -738,6 +738,7 @@ function openEmojis({
   }
   function describe(b) {
     foot.replaceChildren();
+    // KLIPY asks for its name in these words, so they stay English.
     if (tab === gifTab)
       return foot.append(
         el("b", b?.gif.title || ""),

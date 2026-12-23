@@ -149,6 +149,14 @@ const look = (p, book) =>
       await p.waitForFunction(() => users.every((u) => u.voice));
       await p.hover("article");
       await check("chat");
+      // GIF search is only offered with a key. This one never leaves the app.
+      await p.evaluate(() => {
+        klipy.key = "test";
+      });
+      await p.fill("#message", "https://static.klipy.com/a.webp");
+      await p.press("#message", "Enter");
+      await p.waitForSelector(".klipyGif.asking");
+      await check("gif");
       for (const id of [
         "invite",
         "manage",

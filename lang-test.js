@@ -85,8 +85,10 @@ if (host) {
   assert.deepEqual(gone, [], "No longer used");
 }
 
-// New texts that nobody wrapped in tr(). These are names and samples.
+// New texts that nobody wrapped in tr(). These are names and samples, and the
+// words KLIPY asks for.
 const names = new Set([
+  "Powered by KLIPY",
   "panelReset",
   "row",
   "GIF",

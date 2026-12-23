@@ -92,11 +92,11 @@ function ownUpdates(c, model) {
   button(c, tr("Check for updates"), () => checkRelease(info), "refresh-cw");
 }
 function networkSettings(c, model) {
-  toggle(c, "hideIp", "Hide my IP from other members", model);
+  toggle(c, "hideIp", tr("Hide my IP from other members"), model);
   c.append(
     el(
       "small",
-      "Your calls, camera, streams, private messages and files then go through the host's PC. The host still sees your IP address. This adds some delay and uses the host's internet, so your streams are limited to 8 Mbps. It starts the next time you join a server. It can't hide you on servers you host, or while you host for someone else, because members connect to your PC then.",
+      tr("Your calls, camera, streams, private messages and files then go through the host's PC. The host still sees your IP address. This adds some delay and uses the host's internet, so your streams are limited to 8 Mbps. It starts the next time you join a server. It can't hide you on servers you host, or while you host for someone else, because members connect to your PC then."),
     ),
   );
   const url = el("input"),
@@ -127,11 +127,11 @@ function networkSettings(c, model) {
     ),
   );
   if (klipy.key) {
-    toggle(c, "klipy", "GIF search and GIFs from KLIPY", model);
+    toggle(c, "klipy", tr("GIF search and GIFs from KLIPY"), model);
     c.append(
       el(
         "small",
-        "KLIPY is an outside company. While this is on, it gets your GIF searches and your IP address.",
+        tr("KLIPY is an outside company. While this is on, it gets your GIF searches and your IP address."),
       ),
     );
   }

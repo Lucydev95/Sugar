@@ -1,12 +1,81 @@
 "use strict";
 // Hungarian. The key is the English text, see lang.js.
 const hungarian = {
+  "Only join hosts you trust. The host can see your IP address, other members can't.":
+    "Csak megbízható hoszthoz csatlakozz. A hoszt láthatja az IP-címedet, a többi tag nem.",
+  "Only join hosts you trust. Members can see your IP address. You can hide it in Settings, under Network & updates.":
+    "Csak megbízható hoszthoz csatlakozz. A tagok láthatják az IP-címedet. Elrejtheted a Beállításokban, a Hálózat és frissítések alatt.",
+  "Internet invitation · Join only if you trust the sender. The host can see your IP, other members can't. Your microphone and camera start off.":
+    "Internetes meghívó · Csak akkor csatlakozz, ha megbízol a küldőben. A hoszt láthatja az IP-címedet, a többi tag nem. A mikrofonod és a kamerád kikapcsolva indul.",
+  "Internet invitation · Join only if you trust the sender. Members may see your IP. Your microphone and camera start off.":
+    "Internetes meghívó · Csak akkor csatlakozz, ha megbízol a küldőben. A tagok láthatják az IP-címedet. A mikrofonod és a kamerád kikapcsolva indul.",
+  "Settings saved. Leave and join again to change who can see your IP.":
+    "A beállítások mentve. Lépj ki, és csatlakozz újra, hogy megváltozzon, ki láthatja az IP-címedet.",
+  "Hide my IP from other members": "Az IP-címem elrejtése a többi tag elől",
+  "Your calls, camera, streams, private messages and files then go through the host's PC. The host still sees your IP address. This adds some delay and uses the host's internet, so your streams are limited to 8 Mbps. It starts the next time you join a server. It can't hide you on servers you host, or while you host for someone else, because members connect to your PC then.":
+    "A hívásaid, a kamerád, a streamjeid, a privát üzeneteid és a fájljaid ilyenkor a hoszt gépén mennek át. A hoszt továbbra is látja az IP-címedet. Ez egy kis késéssel jár, és a hoszt internetét használja, ezért a streamjeid legfeljebb 8 Mbps-osak lehetnek. Akkor lép életbe, amikor legközelebb csatlakozol egy szerverhez. Nem tud elrejteni azokon a szervereken, amelyeket te hosztolsz, és addig sem, amíg más helyett hosztolsz, mert a tagok olyankor a te gépedhez kapcsolódnak.",
+  "Optional. Use your own TURN service. Credentials stay in memory until you quit. Rejoin to apply. If you require the relay, it carries your traffic instead of the host. Without relay-only mode, Sugar can route media through the room if direct connections fail.":
+    "Nem kötelező. Használd a saját TURN-szolgáltatásodat. Az adatok kilépésig a memóriában maradnak. Az alkalmazásukhoz csatlakozz újra. Ha előírod a közvetítőt, a hoszt helyett az továbbítja a forgalmadat. Ha nem írod elő, a Sugar a szobán keresztül is küldheti a médiát, amikor a közvetlen kapcsolat nem sikerül.",
+  "This counts only traffic passing through this server. Calls, streams and files usually go directly between people and are not included, except when a direct connection fails or a member hides their IP. Then the server passes them on.":
+    "Ez csak az ezen a szerveren átmenő forgalmat számolja. A hívások, streamek és fájlok általában közvetlenül mennek az emberek között, így nincsenek benne, kivéve, ha nem sikerül a közvetlen kapcsolat, vagy egy tag elrejti az IP-címét. Ilyenkor a szerver továbbítja őket.",
+  "Graphics acceleration is off because the graphics driver kept failing. You can turn it on again in Settings, under Startup & data.":
+    "A grafikus gyorsítás ki van kapcsolva, mert a grafikus illesztőprogram többször hibázott. Visszakapcsolhatod a Beállításokban, az Indítás és adatok alatt.",
+  "Startup & data": "Indítás és adatok",
+  "GIF search": "GIF-keresés",
+  "Sent a GIF": "GIF-et küldött",
+  "This GIF could not be loaded.": "Ezt a GIF-et nem sikerült betölteni.",
+  "GIF from KLIPY": "GIF a KLIPY-tól",
+  "Loading it shows KLIPY your IP address.":
+    "Ha betöltöd, a KLIPY látja az IP-címedet.",
+  Show: "Megjelenítés",
+  "Always show": "Megjelenítés mindig",
+  "Search GIFs with KLIPY?": "Keresel GIF-eket a KLIPY-val?",
+  "KLIPY is an outside company with its own rules. It did not make or approve Sugar. It gets the words you search for and your IP address. GIFs that others send you load from KLIPY too. It never gets your name or your messages.":
+    "A KLIPY egy külső cég, saját szabályokkal. A Sugart nem ő készítette, és nem is ő hagyta jóvá. Megkapja a szavakat, amelyekre keresel, és az IP-címedet. A másoktól kapott GIF-ek is a KLIPY-tól töltődnek be. A nevedet és az üzeneteidet soha nem kapja meg.",
+  "KLIPY is for people aged 13 or older, and 16 or older in the EU. You can turn this off again in Settings, under Network & updates.":
+    "A KLIPY-t csak 13 éves kortól lehet használni, az EU-ban 16 éves kortól. Később kikapcsolhatod a Beállításokban, a Hálózat és frissítések alatt.",
+  "Turn on": "Bekapcsolás",
+  "Keep off": "Maradjon kikapcsolva",
+  "Its privacy policy": "A KLIPY adatvédelmi szabályzata",
+  "Too many searches right now. Try again in a while.":
+    "Most túl sok a keresés. Próbáld újra kicsit később.",
+  "KLIPY could not be reached. Check your connection and try again.":
+    "A KLIPY nem érhető el. Ellenőrizd a kapcsolatodat, és próbáld újra.",
+  "GIF search is not available in this version.":
+    "Ebben a verzióban nincs GIF-keresés.",
+  "GIF search and GIFs from KLIPY": "GIF-keresés és GIF-ek a KLIPY-tól",
+  "KLIPY is an outside company. While this is on, it gets your GIF searches and your IP address.":
+    "A KLIPY egy külső cég. Amíg ez be van kapcsolva, megkapja a GIF-kereséseidet és az IP-címedet.",
+  "Your data": "Az adataid",
+  "Open folder": "Mappa megnyitása",
+  "The folder could not be opened.": "A mappát nem sikerült megnyitni.",
+  "That did not work. Nothing was deleted.":
+    "Ez nem sikerült. Semmi sem törlődött.",
+  "Delete everything…": "Minden törlése…",
+  "Uninstall Sugar…": "A Sugar eltávolítása…",
+  "Your chats, servers and settings stay on this computer when you uninstall SugarChat, and come back when you install it again. Windows does not let Store apps ask about this. To leave nothing behind, choose Delete everything first, then uninstall.":
+    "A csevegéseid, szervereid és beállításaid ezen a számítógépen maradnak, amikor eltávolítod a SugarChatet, és visszajönnek, ha újra telepíted. A Windows nem engedi, hogy a Store alkalmazásai rákérdezzenek erre. Ha semmit sem akarsz itt hagyni, először válaszd a Minden törlése gombot, és csak utána távolítsd el.",
+  "Your chats, servers and settings are in a folder on this computer. When you uninstall Sugar, it asks if you want to keep them. Kept chats come back when you install Sugar again.":
+    "A csevegéseid, szervereid és beállításaid egy mappában vannak ezen a számítógépen. Amikor eltávolítod a Sugart, megkérdezi, hogy meg akarod-e tartani őket. A megtartott csevegések visszajönnek, ha újra telepíted a Sugart.",
+  "Your chats, servers and settings are in a folder in your home. They stay there when you uninstall Sugar, and come back when you install it again.":
+    "A csevegéseid, szervereid és beállításaid a saját mappád egyik mappájában vannak. Ott maradnak, amikor eltávolítod a Sugart, és visszajönnek, ha újra telepíted.",
+  "Delete all Sugar data on this computer?":
+    "Törlöd a Sugar minden adatát erről a számítógépről?",
+  "This deletes your chats, private messages, settings and every server you host here, for all of its members. It cannot be undone.\n\nFiles, clips and backups you saved elsewhere stay.":
+    "Ez törli a csevegéseidet, a privát üzeneteidet, a beállításaidat és minden szervert, amelyet itt hosztolsz, az összes tagja számára. Nem lehet visszavonni.\n\nA máshová mentett fájlok, klipek és biztonsági mentések megmaradnak.",
+  "Delete everything": "Minden törlése",
+  "Uninstall Sugar?": "Eltávolítod a Sugart?",
+  "You can keep your chats, servers and settings on this computer. They come back when you install Sugar again.":
+    "A csevegéseidet, szervereidet és beállításaidat megtarthatod ezen a számítógépen. Visszajönnek, ha újra telepíted a Sugart.",
+  "Uninstall and keep my chats": "Eltávolítás, a csevegéseim maradjanak",
+  "Sugar could not be uninstalled.": "A Sugart nem sikerült eltávolítani.",
+  "Nothing was deleted. Try again, or use your software center.":
+    "Semmi sem törlődött. Próbáld újra, vagy használd a szoftverközpontot.",
+  OK: "OK",
   Restore: "Előző méret",
   Maximize: "Teljes méret",
   "Join server": "Csatlakozás",
   "Create & host": "Létrehozás és hosztolás",
-  "Only join hosts you trust. Peers can see your IP address.":
-    "Csak megbízható hoszthoz csatlakozz. A többiek láthatják az IP-címedet.",
   "History stays on this computer. Keep -Sugar- open to host.":
     "Az előzmények ezen a gépen maradnak. A hosztoláshoz hagyd nyitva a -Sugar- alkalmazást.",
   "Some saved rooms could not be read. Their files were left in place.":
@@ -71,8 +140,6 @@ const hungarian = {
     "Egy másik eszközről csatlakoztál ehhez a szerverhez.",
   "●  Connected": "●  Kapcsolódva",
   "●  Hosting locally": "●  Helyi hosztolás",
-  "Internet invitation · Join only if you trust the sender. Peers may see your IP. Your microphone and camera start off.":
-    "Internetes meghívó · Csak akkor csatlakozz, ha megbízol a küldőben. A többiek láthatják az IP-címedet. A mikrofonod és a kamerád kikapcsolva indul.",
   "Finish connecting first, then open the invite again.":
     "Előbb várd meg, amíg létrejön a kapcsolat, aztán nyisd meg újra a meghívót.",
   "Open another server?": "Megnyitsz egy másik szervert?",
@@ -222,7 +289,6 @@ const hungarian = {
   "Screen sharing": "Képernyőmegosztás",
   "Network & updates": "Hálózat és frissítések",
   Appearance: "Megjelenés",
-  Startup: "Indítás",
   Language: "Nyelv",
   "Same as this computer": "Mint a számítógépé",
   Notifications: "Értesítések",
@@ -415,8 +481,6 @@ const hungarian = {
   "Check for updates": "Frissítések keresése",
   Username: "Felhasználónév",
   Password: "Jelszó",
-  "Optional. Use your own TURN service. Credentials stay in memory until you quit. Rejoin to apply. Without relay-only mode, Sugar can route media through the room if direct connections fail.":
-    "Nem kötelező. Használd a saját TURN-szolgáltatásodat. Az adatok kilépésig a memóriában maradnak. Az alkalmazásukhoz csatlakozz újra. Ha nem írod elő a közvetítőt, a Sugar a szobán keresztül is küldheti a médiát, amikor a közvetlen kapcsolat nem sikerül.",
   "Enter a valid TURN URL, username and password.":
     "Adj meg érvényes TURN URL-t, felhasználónevet és jelszót.",
   "Install {0} · {1} & restart": "{0} · {1} telepítése és újraindítás",
@@ -1797,8 +1861,6 @@ const hungarian = {
   "Memory and processor": "Memória és processzor",
   "From them": "Tőle",
   "To them": "Neki",
-  "This counts only traffic passing through this server. Calls, streams and files usually go directly between people and are not included, except when a direct connection fails and the server passes them on.":
-    "Ez csak az ezen a szerveren átmenő forgalmat számolja. A hívások, streamek és fájlok általában közvetlenül mennek az emberek között, így nincsenek benne, kivéve, ha nem sikerül a közvetlen kapcsolat, és a szerver továbbítja őket.",
   "Traffic by member": "Forgalom tagonként",
   "History and settings": "Előzmények és beállítások",
   "{0} in total": "összesen {0}",
@@ -2168,8 +2230,6 @@ const hungarian = {
   "“Require relay” was on, but Sugar forgets your relay when it closes. Others can see your IP address until you set it up again in Settings, under Network & updates.":
     "A „Közvetítő kötelező” be volt kapcsolva, de a Sugar bezáráskor elfelejti a közvetítődet. Mások láthatják az IP-címedet, amíg újra be nem állítod a Beállításokban, a Hálózat és frissítések alatt.",
   Reopen: "Megnyitás újra",
-  "Graphics acceleration is off because the graphics driver kept failing. You can turn it on again in Settings, under Startup.":
-    "A grafikus gyorsítás ki van kapcsolva, mert a grafikus illesztőprogram többször hibázott. Visszakapcsolhatod a Beállításokban, az Indítás alatt.",
   "Sugar opens in the background and does not join a room. If your desktop has no tray, it starts minimized.":
     "A Sugar a háttérben nyílik meg, és nem lép be szobába. Ha az asztalodon nincs tálca, kis méretben indul.",
   "Sugar could not read the current startup setting.":

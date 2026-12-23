@@ -136,7 +136,7 @@ Function ${un}waitClosed
     Goto again
   ${EndIf}
   StrCpy $R0 "busy"
-  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Sugar is still open. Quit it from its tray icon, then choose Retry." /SD IDCANCEL IDCANCEL giveUp
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(stillOpen)" /SD IDCANCEL IDCANCEL giveUp
   StrCpy $R1 0
   Goto again
   giveUp:
