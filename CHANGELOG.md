@@ -4,6 +4,7 @@
 
 - **Hide my IP from other members:** a switch in Settings > Network & updates, off at first. Calls, camera, streams, private messages, clips and files then go through the host, and only the host sees the address. Sugar sends no connection candidates, ignores those of others (`app/media.js`, `app/network.js`), and removes the address from the answers inside the connection checks (`mask` in `app/media-route.js`). Members on 1.1.0 can't see the address either. Stand-ins keep their home network address private until they host (`app/handover-main.js`). The room server did not change. Test: `hide-ip-test.js`.
 - **Way through the host:** it now also works when the connection uses another network adapter than the first one, for example with a VPN or virtual machines installed (`app/media-route.js`).
+- **GIF search:** A new tab in the GIF picker searches KLIPY, and a click sends the GIF (`app/gif-search.js`, `app/emoji.js`). The requests, the content level and the place for the key are in `app/klipy.js`. Without a key the search is hidden and Sugar never contacts KLIPY. Sugar asks each person before anything goes to KLIPY, also for GIFs that others send, and Settings > Network & updates turns it off. A sent GIF is a normal message with its address, so hosts need no update. Text for the privacy page and the Store: `store/privacy-klipy.md`. Tests: `klipy-test.js`, `gif-search-ui-test.js`.
 
 ## 1.1.0
 

@@ -114,6 +114,15 @@ function networkSettings(c, model) {
       "Optional. Use your own TURN service. Credentials stay in memory until you quit. Rejoin to apply. If you require the relay, it carries your traffic instead of the host. Without relay-only mode, Sugar can route media through the room if direct connections fail.",
     ),
   );
+  if (klipy.key) {
+    toggle(c, "klipy", "GIF search and GIFs from KLIPY", model);
+    c.append(
+      el(
+        "small",
+        "KLIPY is an outside company. While this is on, it gets your GIF searches and your IP address.",
+      ),
+    );
+  }
   if (api.store) storeUpdates(c);
   else ownUpdates(c, model);
   return () => {
