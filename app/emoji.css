@@ -538,6 +538,10 @@ img.footArt {
   object-position: left;
   border-radius: calc(10px * var(--round));
 }
+.klipyGif:not(.asking) > small {
+  display: block;
+  font-size: 11px;
+}
 .klipyGif > .gifPicture.failed {
   height: auto;
 }

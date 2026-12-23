@@ -71,7 +71,11 @@ function gifMessage(url) {
     if (show === shown) return;
     shown = show;
     box.classList.toggle("asking", !show);
-    if (show) return box.replaceChildren(gifPicture(url, "GIF"));
+    if (show)
+      return box.replaceChildren(
+        gifPicture(url, "GIF"),
+        el("small", "GIF from KLIPY"),
+      );
     box.replaceChildren(
       el("b", "GIF from KLIPY"),
       el("small", "Loading it shows KLIPY your IP address."),
@@ -95,7 +99,7 @@ function gifQuestion(list) {
     el("h4", "Search GIFs with KLIPY?"),
     el(
       "p",
-      "KLIPY is an outside company with its own rules. It gets the words you search for and your IP address. GIFs that others send you load from KLIPY too. It never gets your name or your messages.",
+      "KLIPY is an outside company with its own rules. It did not make or approve Sugar. It gets the words you search for and your IP address. GIFs that others send you load from KLIPY too. It never gets your name or your messages.",
     ),
     el(
       "p",

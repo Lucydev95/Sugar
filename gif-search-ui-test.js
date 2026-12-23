@@ -247,6 +247,10 @@ const pictures = () => asked.filter((r) => r.url.host !== "api.klipy.com");
     await b.evaluate(() => JSON.parse(localStorage.sugarPrefs).klipy),
     true,
   );
+  assert(
+    await b.locator("#posts .klipyGif > small").first().isVisible(),
+    "KLIPY wants to be named",
+  );
   await shot(b, "chat");
   // A picture that is gone says so. Quotes and alerts show words, not addresses.
   await a.fill("#message", "https://static.klipy.com/gone-1-md.webp");
