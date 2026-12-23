@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 (not released)
+
+- **Hide my IP from other members:** a switch in Settings > Network & updates, off at first. Calls, camera, streams, private messages, clips and files then go through the host, and only the host sees the address. Sugar sends no connection candidates, ignores those of others (`app/media.js`, `app/network.js`), and removes the address from the answers inside the connection checks (`mask` in `app/media-route.js`). Members on 1.1.0 can't see the address either. Stand-ins keep their home network address private until they host (`app/handover-main.js`). The room server did not change. Test: `hide-ip-test.js`.
+- **Way through the host:** it now also works when the connection uses another network adapter than the first one, for example with a VPN or virtual machines installed (`app/media-route.js`).
+
 ## 1.1.0
 
 - **Microsoft Store version:** Sugar can be packed for the Microsoft Store as SugarChat (`store/build.ps1`, `store/AppxManifest.xml`, `app/store.js`). There, the Store does the updates and Windows starts it at sign-in (`core/src/startup.rs`). It keeps its data apart from the normal version, which still updates itself. Test: `store-test.js`.

@@ -109,7 +109,7 @@ async function setRate(p, fps) {
   for (const peer of peers.values())
     for (const t of peer.pc.getTransceivers())
       if (t.sender.track && t.sender.track === screenTrack())
-        await configure(t.sender).catch(() => {});
+        await configure(t.sender, peer.hosted).catch(() => {});
 }
 
 /* HDR correction */

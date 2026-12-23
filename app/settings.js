@@ -62,6 +62,7 @@ const defaults = {
   autoCheck: true,
   autoDownload: true,
   autoInstall: true,
+  hideIp: false,
   performanceMode: false,
   hdrMode: "auto",
   hdrStrength: 50,
@@ -95,6 +96,9 @@ const remember = () => {
   for (const kind in detours) saved[kind] = detours[kind].trail[0];
   localStorage.sugarPrefs = JSON.stringify(saved);
 };
+// The main process announces network addresses for handover, see handover-main.js.
+const tellHiding = () => api.hideIp(prefs.hideIp).catch(() => {});
+tellHiding();
 const devices = navigator.mediaDevices;
 const tracksOff = (s) => s?.getTracks().forEach((t) => t.stop());
 const audioInputs = (list, kind) =>
@@ -941,7 +945,9 @@ function settings() {
       const left = {};
       for (const kind of picked) left[kind] = prefs[kind];
       const enabling = model.autoHeadset && !prefs.autoHeadset;
+      const hiding = model.hideIp !== prefs.hideIp;
       prefs = model;
+      tellHiding();
       devicesPicked(left, enabling);
       if (changedUpdate) updatePolicy();
 
@@ -953,7 +959,12 @@ function settings() {
       previewSoon();
       $("streams").classList.toggle("noStats", !prefs.stats);
       $("modal").close();
-      notice("Settings saved");
+      if (hiding && !me) mode(joining);
+      notice(
+        hiding && me && !host
+          ? "Settings saved. Leave and join again to change who can see your IP."
+          : "Settings saved",
+      );
       if (mic) registerMute();
     } catch {
       tracksOff(next);

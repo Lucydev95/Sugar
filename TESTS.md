@@ -1,3 +1,11 @@
+# Hidden IP checks (next release)
+
+- `hide-ip-test.js` checks rewritten connection checks and cleaned descriptions, then runs a host, a member who hides their IP and another member. It reads everything the others receive from the hidden member, including the connection checks inside the relayed packets, and looks for this computer's addresses. It covers voice both ways, a stream, and a host that stops answering for a while. `LEGACY=<app folder>` gives the other member an older version, `MODE=relay` a TURN relay they require, and `ONLY=units` needs no desktop. It needs Linux.
+- `handover-test.js` checks that a stand-in's address disappears and comes back with the switch.
+- Not tested: Windows, separate home networks, and how much delay a real host adds.
+
+---
+
 # Sugar 1.1.0 release checks
 
 - The installers were tested on Windows Server, Ubuntu 24.04 and a Fedora 44 container with Nobara packages: a real update from 1.0.0 inside the app that keeps rooms, chat and name, and on Windows a new version that does not start and an update interrupted halfway. The server archive was started with Docker.

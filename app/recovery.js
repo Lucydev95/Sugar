@@ -115,7 +115,7 @@ const recovery = (() => {
           : "This joins the room again. Your microphone and camera start off.",
       ),
     );
-    if (withRelay)
+    if (withRelay && !prefs.hideIp)
       c.append(
         el(
           "small",

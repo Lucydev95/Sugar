@@ -224,6 +224,9 @@ async function startShare(source, draft) {
     if (session !== me || track.readyState !== "live")
       throw Error("Capture ended");
     activeProfile = { ...draft, name: source.name };
+    // The direct encoder makes one stream for all viewers.
+    if (hidesIp())
+      activeProfile.mbps = Math.min(activeProfile.mbps, HOSTED_MBPS);
     display = stream;
     track.onended = () => {
       if (display === stream) stopShare();
