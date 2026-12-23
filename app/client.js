@@ -114,7 +114,13 @@ function mode(join) {
   $("title").required = !join;
   $("start").textContent = join ? tr("Join server") : tr("Create & host");
   $("hint").textContent = join
-    ? tr("Only join hosts you trust. Peers can see your IP address.")
+    ? prefs.hideIp
+      ? tr(
+          "Only join hosts you trust. The host can see your IP address, other members can't.",
+        )
+      : tr(
+          "Only join hosts you trust. Members can see your IP address. You can hide it in Settings, under Network & updates.",
+        )
     : tr("History stays on this computer. Keep -Sugar- open to host.");
 }
 // Joining needs every script, and the first ones run before the page is complete.
@@ -174,6 +180,8 @@ async function start(opts, retry = false) {
   localStorage.rallyName = name;
   $("start").disabled = true;
   $("start").textContent = tr("Connecting…");
+  // The last server's host must not count here. Hiding the address depends on it.
+  host = null;
   try {
     const opened = await api.start({ ...opts, name, presence: presenceBook() });
     host = opened?.member ? null : opened;
@@ -753,9 +761,13 @@ api.onInvite((link) => {
     mode(true);
     $("joinPassword").value = "";
     $("url").value = link;
-    $("hint").textContent = tr(
-      "Internet invitation · Join only if you trust the sender. Peers may see your IP. Your microphone and camera start off.",
-    );
+    $("hint").textContent = prefs.hideIp
+      ? tr(
+          "Internet invitation · Join only if you trust the sender. The host can see your IP, other members can't. Your microphone and camera start off.",
+        )
+      : tr(
+          "Internet invitation · Join only if you trust the sender. Members may see your IP. Your microphone and camera start off.",
+        );
     if (!$("nickname").value.trim()) $("nickname").focus();
     else $("start").focus();
   };

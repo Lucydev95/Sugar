@@ -75,6 +75,7 @@ contextBridge.exposeInMainWorld("bridge", {
       "recovery",
       "keepDrafts",
       "keepRelay",
+      "hideIp",
       "startup",
       "setStartup",
       "graphicsOn",

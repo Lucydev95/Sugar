@@ -346,7 +346,15 @@ The public GitHub Pages launcher uses the part after # to open Sugar. That part 
 
 For voice, webcam and screen sharing, WebRTC tries direct paths first. If still connecting after 2.5 seconds, Sugar adds a local IPv4 ICE candidate that forwards encrypted packets through the host's existing room connection. Live performance shows **Via host** for this path. It uses extra host bandwidth, can add delay, and may drop packets under congestion. Both peers and the host need this update. Direct media and the optional TURN settings remain available. No guaranteed frame rate or universal firewall compatibility.
 
-Use this early build with people you trust. Room members may see each other's network addresses. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts, and a ban applies to one Sugar profile. Avoid posting invitations publicly.
+**Hide my IP from other members** in **Settings → Network & updates** sends everything through the host instead: calls, camera, streams, clips, private messages and files. It is off at first and starts the next time you join. It needs no extra server, and members on older versions can't see your address either, but connecting to them takes a few seconds longer. Know its limits:
+
+- The host still sees your address, because you connect to the host. Private messages, calls and files stay encrypted between you and the other member.
+- It adds the delay of the way through the host and uses the host's upload. Your streams, and streams sent to you without the direct encoder, are limited to 8 Mbps.
+- It can't hide you while your computer hosts, also as a stand-in, because members then connect to it. Until then a stand-in keeps its home network address private too.
+- If you require your own TURN relay, that relay carries your traffic instead. With a member who hides through the host, Sugar uses the host for both of you.
+- It can't take back an address that members saw before you turned it on.
+
+Use this early build with people you trust. Room members may see each other's network addresses unless they hide them, see below. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts, and a ban applies to one Sugar profile. Avoid posting invitations publicly.
 
 For rooms without history encryption the host saves plain JSON Lines history and private configuration files under the Electron user data folder, usually `%APPDATA%\-Sugar-\rooms` or `~/.config/-Sugar-/rooms`. The app loads the latest 500 posts across channels on connection. The full log remains on disk. Keep the room folder private, including backups. Uninstalling leaves your data in place.
 

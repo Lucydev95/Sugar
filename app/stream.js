@@ -67,7 +67,8 @@ function preferVideo(pc, local, remote) {
       }
     }
 }
-async function configure(sender, profile = activeProfile) {
+async function configure(sender, hosted) {
+  const profile = activeProfile;
   const p = sender.getParameters();
   p.degradationPreference =
     profile.priority === "motion"
@@ -76,7 +77,8 @@ async function configure(sender, profile = activeProfile) {
   for (const e of p.encodings) {
     e.maxFramerate = profile.fps;
     e.scaleResolutionDownBy = 1;
-    e.maxBitrate = profile.mbps * 1000000;
+    e.maxBitrate =
+      (hosted ? Math.min(profile.mbps, HOSTED_MBPS) : profile.mbps) * 1000000;
   }
   await sender.setParameters(p);
 }

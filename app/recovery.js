@@ -117,7 +117,7 @@ const recovery = (() => {
             ),
       ),
     );
-    if (withRelay)
+    if (withRelay && !prefs.hideIp)
       c.append(
         el(
           "small",
