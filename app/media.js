@@ -37,7 +37,9 @@ class Peer {
     this.user = user;
     this.queue = Promise.resolve();
     this.ice = [];
-    const pc = (this.pc = new RTCPeerConnection(iceConfig()));
+    // Stays for the whole connection, also if the setting changes.
+    this.hide = hidesIp();
+    const pc = (this.pc = new RTCPeerConnection(iceConfig(this.hide)));
     pc.oniceconnectionstatechange = () => {
       clearTimeout(this.retryIce);
       if (
@@ -73,7 +75,7 @@ class Peer {
       );
     }
     pc.onicecandidate = (e) => {
-      if (e.candidate) this.send({ ice: e.candidate.toJSON() });
+      if (e.candidate && !this.hide) this.send({ ice: e.candidate.toJSON() });
     };
     pc.ontrack = ({ track, transceiver }) => {
       if (track.kind === "audio") {
@@ -285,29 +287,49 @@ class Peer {
     voiceRings.tell(this);
     if (this.previewStream !== display?.id) previewSoon();
   }
+  // One side hides its address, so only the way through the host can work.
+  get hosted() {
+    return this.hide || this.relayed === true;
+  }
   scheduleRoute() {
     clearTimeout(this.routeTimer);
     const pc = this.pc;
     if (pc.getConfiguration().iceTransportPolicy === "relay") return;
-    this.routeTimer = setTimeout(async () => {
-      if (["closed", "connected", "completed"].includes(pc.iceConnectionState))
-        return;
-      try {
-        const remote = pc.remoteDescription;
-        const password = remote?.sdp.match(/^a=ice-pwd:(.+)$/m)?.[1];
-        const sdpMid = remote?.sdp.match(/^a=mid:(.+)$/m)?.[1];
-        if (!password || !sdpMid) return;
-        const route = await api.mediaRoute({ id: this.user.id, password });
-        if (!route || pc.signalingState === "closed") return;
-        this.route = route;
-        await pc.addIceCandidate({
-          candidate: `candidate:47092 1 udp 16777215 ${route.address} ${route.port} typ relay`,
-          sdpMid,
-        });
-      } catch (e) {
-        console.warn("Room media route", e.message);
-      }
-    }, 2500);
+    this.routeTimer = setTimeout(
+      async () => {
+        const secret = (d) => d?.sdp.match(/^a=ice-pwd:(.+)$/m)?.[1];
+        const remote = pc.remoteDescription,
+          password = secret(remote);
+        if (this.hosted) {
+          // Each new pair of passwords needs a new route, and there is no other way.
+          if (pc.signalingState !== "stable") return;
+          const pair = password + " " + secret(pc.localDescription);
+          if (pair === this.routePair) return;
+          this.routePair = pair;
+        } else if (
+          ["closed", "connected", "completed"].includes(pc.iceConnectionState)
+        )
+          return;
+        try {
+          const sdpMid = remote?.sdp.match(/^a=mid:(.+)$/m)?.[1];
+          if (!password || !sdpMid) return;
+          const route = await api.mediaRoute({
+            id: this.user.id,
+            password,
+            hide: this.hide ? secret(pc.localDescription) : undefined,
+          });
+          if (!route || pc.signalingState === "closed") return;
+          this.route = route;
+          await pc.addIceCandidate({
+            candidate: `candidate:47092 1 udp 16777215 ${route.address} ${route.port} typ relay`,
+            sdpMid,
+          });
+        } catch (e) {
+          console.warn("Room media route", e.message);
+        }
+      },
+      this.hosted ? 0 : 2500,
+    );
   }
   signal(data, local = false) {
     this.queue = this.queue
@@ -315,12 +337,26 @@ class Peer {
         const pc = this.pc;
         if (pc.signalingState === "closed") return;
         if (data.ice) {
+          // Trying their address would show them this one.
+          if (this.hide) return;
           if (!pc.remoteDescription) this.ice.push(data.ice);
           else await pc.addIceCandidate(data.ice);
           return;
         }
         if (!local) {
-          await pc.setRemoteDescription(data.description);
+          this.relayed = data.relayed === true;
+          // They can't be reached through this side's own relay, only through
+          // the host. This address stays hidden there too.
+          const switched =
+            this.relayed &&
+            pc.getConfiguration().iceTransportPolicy === "relay";
+          if (switched) {
+            this.hide = true;
+            pc.setConfiguration(iceConfig(true));
+          }
+          await pc.setRemoteDescription(
+            this.hide ? withoutAddresses(data.description) : data.description,
+          );
           this.scheduleRoute();
           // A leftover from an earlier connection must not stop this one.
           for (const ice of this.ice.splice(0))
@@ -328,6 +364,11 @@ class Peer {
               .addIceCandidate(ice)
               .catch((e) => console.warn("Peer address", e.message));
           if (data.description.type === "answer") {
+            // The offer was made for the relay, so make another one.
+            if (switched) {
+              pc.restartIce();
+              this.signal({ init: true }, true);
+            }
             this.update();
             return;
           }
@@ -336,7 +377,17 @@ class Peer {
         const codecs = await acceleration;
         preferVideo(pc, codecs, data.codecs);
         await describeLocal(pc);
-        this.send({ codecs, description: pc.localDescription.toJSON() });
+        const description = pc.localDescription.toJSON();
+        this.send(
+          this.hide
+            ? {
+                codecs,
+                relayed: true,
+                description: withoutAddresses(description),
+              }
+            : { codecs, description },
+        );
+        if (this.hosted) this.scheduleRoute();
         this.update();
       })
       .catch((e) => console.warn("Peer negotiation", e.message));
@@ -368,7 +419,8 @@ class Peer {
             if (!video) await limitAudio(sender, this.isGame(t));
             if (sender.track === next) return;
             await sender.replaceTrack(next);
-            if (video && next && !this.isCamera(t)) await configure(sender);
+            if (video && next && !this.isCamera(t))
+              await configure(sender, this.hosted);
           })
           .catch((e) => {
             console.warn("Media sender", e.message);

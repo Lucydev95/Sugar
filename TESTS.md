@@ -1,3 +1,19 @@
+# Hidden IP checks (next release)
+
+- `hide-ip-test.js` checks rewritten connection checks and cleaned descriptions, then runs a host, a member who hides their IP and another member. It reads everything the others receive from the hidden member, including the connection checks inside the relayed packets, and looks for this computer's addresses. It covers voice both ways, a stream, and a host that stops answering for a while. `LEGACY=<app folder>` gives the other member an older version, `MODE=relay` a TURN relay they require, and `ONLY=units` needs no desktop. It needs Linux.
+- `handover-test.js` checks that a stand-in's address disappears and comes back with the switch.
+- Not tested: Windows, separate home networks, and how much delay a real host adds.
+
+---
+
+# GIF search checks (next release)
+
+- `klipy-test.js` checks the addresses Sugar asks for, how it reads answers, which pictures it may load, that errors never contain the key, and that the privacy page mentions KLIPY once a key is set.
+- `gif-search-ui-test.js` runs two desktop clients on Linux against a local server that stands in for KLIPY. It covers no key, asking first, searching, scrolling, errors, sending with a half-written message, GIFs from others before and after agreeing, reduced motion and turning it off, and checks that no cookie, name or identifier is sent.
+- Not tested: the real KLIPY service, because there is no key yet, and Windows.
+
+---
+
 # Keeping chats when uninstalling (next release)
 
 - `data-test.js` checks the questions, their safe defaults and every way to say no, and that deleting waits until Sugar has closed. `data-ui-test.js` opens a server again from the same data folder and deletes everything through Settings. `store-test.js` moves the data of the 1.1.0 Store version, also from another drive and with a full disk.

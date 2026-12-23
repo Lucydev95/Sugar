@@ -159,6 +159,7 @@ const started = app.whenReady().then(() => {
   gaming = require("./gaming-main").install(handle, win, require("electron"));
   require("./presence-main").install(handle, win, require("electron"));
   require("./support").install(handle, require("electron"));
+  require("./klipy").install(handle, require("electron"));
   handle("list", () => {
     let unreadable = 0;
     const servers = db.list(() => unreadable++);
@@ -300,6 +301,7 @@ const started = app.whenReady().then(() => {
     },
     emit: (m) => win.isDestroyed() || win.webContents.send("event", m),
   });
+  handle("hideIp", (on) => handover.hide(on === true));
   handle("follow", (input) =>
     input?.id
       ? handover.open(input.id, input.explicit === true)

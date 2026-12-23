@@ -117,6 +117,17 @@ Turn on **Settings → Startup & data → Start Sugar when I sign in**. It is of
 - **Check my connection** finds out what works and what to do about the rest. Find it in **Settings → Network & updates** or in **Stats**. It contacts github.com, two STUN servers (Google and Cloudflare), the Iroh relays and your TURN relay if you set one, and only when you press the button.
 - **Diagnostic report** shows technical details you can read, save or copy. Names, addresses, invites and messages are left out, and Sugar never sends it anywhere.
 
+## GIF search
+
+The **GIF search** tab in the picker finds GIFs on [KLIPY](https://klipy.com). Click one to send it, or Shift+click to send several. It appears only in builds with a KLIPY key.
+
+- KLIPY is an outside company. It gets the words you search for and your IP address, so Sugar asks before the first search. Until you agree, GIFs that others send show a **Show** button instead of loading.
+- Turn it on or off under **Settings → Network & updates**.
+- Sugar asks for KLIPY's strictest content level, sends no name or identifier, and refuses its cookies.
+- A GIF is sent as its address on KLIPY, because KLIPY does not allow copies. Older versions show a link, and a GIF that KLIPY removes disappears from the chat.
+
+**To turn it on in a build:** put a key from [partner.klipy.com](https://partner.klipy.com) into `app/klipy.js`, and add the text in `store/privacy-klipy.md` to the privacy page. The key can be read by everyone who has the app or this source, so use one that is only for Sugar. Tests: `klipy-test.js` and `gif-search-ui-test.js`.
+
 ## Rules, reports and privacy
 
 **Settings → Rules and privacy** shows the [rules](docs/rules.html) and opens the [privacy policy](docs/privacy.html). Choose the flag on a message, or **Report** in someone's profile, to tell the owner of the server in a private message. You choose whether the message is included. The makers of Sugar have no access to servers, so an email to them is only the second choice.
@@ -232,7 +243,7 @@ Update the host and all guests. Older clients do not understand channel separati
 - **Friends and messages** — Click a member to send a friend request or start a private chat. Accept requests and revisit conversations under **Friends**. Both peers must be online in the same room to send. Private messages use the WebRTC data channel. They are saved locally on each device and stay out of the server chat log. There is no offline delivery. Compare security codes independently.
 - **Profile** — Open **My profile** in the member sidebar to choose a photo, banner and short status for this server. Select another member to see their banner and identity prefix. Exit gaming mode to show the sidebar.
 - **Messages** — Hover over a post to reply, react or edit your own message. Click a reaction again to remove yours. Owners and moderators can pin and unpin. Use the pin beside **Friends** to see saved posts in the current text channel. Pins remain available beyond the 500 loaded posts. Edits are overlays, so the host's original log still contains the original text.
-- **GIFs and stickers** — The GIF button searches eight bundled animations and the server's uploaded library by name or type. It sends no searches to an external provider. Choose a short name and type before picking an upload. Use small GIFs up to 64,000 bytes for the shared picker. Still images are resized. Library items are represented as `:name:` in messages. Shared server metadata, including artwork, has a 6 MB storage budget.
+- **GIFs and stickers** — The GIF button searches eight bundled animations and the server's uploaded library by name or type. This search stays on your computer. For GIFs from the internet, see [GIF search](#gif-search). Choose a short name and type before picking an upload. Use small GIFs up to 64,000 bytes for the shared picker. Still images are resized. Library items are represented as `:name:` in messages. Shared server metadata, including artwork, has a 6 MB storage budget.
 - **Files** — Drop files into the room or use the paperclip. Choose a connected recipient. They must accept and select a save location. The transfer streams in 32 KiB chunks with no app-imposed total file size limit. Both parties must remain connected and interrupted transfers need restarting. The receiving app previews supported images and videos up to 64 MiB after saving. Only open files from people you trust.
 - **Server settings** — Click the sliders next to the server name to add text or voice channels. The owner can also set an icon and background. Click a voice room to route microphone and soundboard audio. Text channels are public within the room. Camera and screen broadcasts remain available across the server.
 
@@ -343,7 +354,15 @@ The public GitHub Pages launcher uses the part after # to open Sugar. That part 
 
 For voice, webcam and screen sharing, WebRTC tries direct paths first. If still connecting after 2.5 seconds, Sugar adds a local IPv4 ICE candidate that forwards encrypted packets through the host's existing room connection. Live performance shows **Via host** for this path. It uses extra host bandwidth, can add delay, and may drop packets under congestion. Both peers and the host need this update. Direct media and the optional TURN settings remain available. No guaranteed frame rate or universal firewall compatibility.
 
-Use this early build with people you trust. Room members may see each other's network addresses. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts, and a ban applies to one Sugar profile. Avoid posting invitations publicly.
+**Hide my IP from other members** in **Settings → Network & updates** sends everything through the host instead: calls, camera, streams, clips, private messages and files. It is off at first and starts the next time you join. It needs no extra server, and members on older versions can't see your address either, but connecting to them takes a few seconds longer. Know its limits:
+
+- The host still sees your address, because you connect to the host. Private messages, calls and files stay encrypted between you and the other member.
+- It adds the delay of the way through the host and uses the host's upload. Your streams, and streams sent to you without the direct encoder, are limited to 8 Mbps.
+- It can't hide you while your computer hosts, also as a stand-in, because members then connect to it. Until then a stand-in keeps its home network address private too.
+- If you require your own TURN relay, that relay carries your traffic instead. With a member who hides through the host, Sugar uses the host for both of you.
+- It can't take back an address that members saw before you turned it on.
+
+Use this early build with people you trust. Room members may see each other's network addresses unless they hide them, see below. Anyone with the invite can join and read recent messages. Display names are self-selected. The host can read or change stored messages. There are no independent accounts, and a ban applies to one Sugar profile. Avoid posting invitations publicly.
 
 For rooms without history encryption the host saves plain JSON Lines history and private configuration files under the Electron user data folder, usually `%APPDATA%\-Sugar-\rooms` or `~/.config/-Sugar-/rooms`. The app loads the latest 500 posts across channels on connection. The full log remains on disk. Keep the room folder private, including backups. See [Uninstall](#uninstall) for keeping or deleting it.
 
