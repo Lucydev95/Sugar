@@ -95,11 +95,9 @@ function gamingFor(platform) {
                             ? require("./app/encoder")
                             : x === "./media-route"
                               ? require("./app/media-route")
-                              : ["./storage", "./store", "./pages", "./support"].includes(x)
-                                ? require("./app/" + x)
-                                : ["./probe", "./report"].includes(x)
-                                  ? { install() {} }
-                                  : require(x),
+                              : ["./probe", "./report", "./klipy"].includes(x)
+                                ? { install() {} }
+                                : require(x.startsWith("./") ? "./app/" + x : x),
     });
     for (const id of ["window:42", "screen:1"])
       for (const system of [false, true]) {

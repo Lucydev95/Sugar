@@ -1,8 +1,8 @@
-# -Sugar- 1.1.0
+# -Sugar- 1.2.0
 
 A self-hosted desktop chat app for small groups. The server is written in Rust using Tokio and rustls. The desktop interface runs in Electron 45.8.2 with JavaScript and Chromium WebRTC. No subscription, account, central room directory or paid feature gates.
 
-[Download Sugar 1.1.0](https://github.com/Lucydev95/Sugar/releases/tag/v1.1.0) · [What changed](CHANGELOG.md) · [Test results](TESTS.md)
+[Download Sugar 1.2.0](https://github.com/Lucydev95/Sugar/releases/tag/v1.2.0) · [What changed](CHANGELOG.md) · [Test results](TESTS.md)
 
 Sugar is free. If you like it, you can [support it on Ko-fi](https://ko-fi.com/sugarchat). Donations are optional and unlock nothing.
 
@@ -306,9 +306,9 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 
 ## Install
 
-- **Windows 10 or 11 x64** — Run `Sugar-1.1.0-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps. The uninstaller asks if you want to keep your chats, servers and settings.
-- **Nobara or Fedora x86-64** — Save `sugar-chat-1.1.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-1.1.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
-- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-1.1.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
+- **Windows 10 or 11 x64** — Run `Sugar-1.2.0-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps. The uninstaller asks if you want to keep your chats, servers and settings.
+- **Nobara or Fedora x86-64** — Save `sugar-chat-1.2.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-1.2.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
+- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-1.2.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
 
 ### Uninstall
 

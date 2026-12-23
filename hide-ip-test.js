@@ -301,25 +301,39 @@ const wired = (p, count) =>
   );
   console.log("Stream through the host");
   // A real break: the host stops answering for a while.
+  const windows = process.platform === "win32",
+    parent = apps[ORDER.indexOf("Hosty")].process().pid,
+    powershell = (code) =>
+      execFileSync("powershell", ["-NoProfile", "-Command", code], {
+        encoding: "utf8",
+      });
   const core = Number(
-    execFileSync("pgrep", [
-      "-P",
-      apps[ORDER.indexOf("Hosty")].process().pid,
-      "rally-core",
-    ]),
+    windows
+      ? powershell(
+          `(Get-CimInstance Win32_Process -Filter "Name='rally-core.exe' and ParentProcessId=${parent}").ProcessId`,
+        )
+      : execFileSync("pgrep", ["-P", parent, "rally-core"]),
   );
+  assert(core > 0, "the host's server is running");
+  // Windows has no signals to pause a program.
+  const pause = (on) =>
+    windows
+      ? powershell(
+          `$t = Add-Type -PassThru -Name N -MemberDefinition '[DllImport("ntdll.dll")] public static extern int NtSuspendProcess(IntPtr h); [DllImport("ntdll.dll")] public static extern int NtResumeProcess(IntPtr h);'; $t::${on ? "NtSuspendProcess" : "NtResumeProcess"}((Get-Process -Id ${core}).Handle)`,
+        )
+      : process.kill(core, on ? "SIGSTOP" : "SIGCONT");
   const states = () =>
     c.evaluate(
       () =>
         [...peers.values()].find((x) => x.user.name === "Hidden").pc
           .iceConnectionState,
     );
-  process.kill(core, "SIGSTOP");
+  pause(true);
   for (let n = 0; n < 100 && (await states()) !== "disconnected"; n++)
     await b.waitForTimeout(200);
   assert.equal(await states(), "disconnected");
   await b.waitForTimeout(4000);
-  process.kill(core, "SIGCONT");
+  pause(false);
   const back = Date.now();
   const got = () =>
     c.evaluate(async () => {
