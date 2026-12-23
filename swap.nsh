@@ -110,6 +110,37 @@ Function ${un}onlyOne
   Quit
   free:
 FunctionEnd
+; Windows cannot replace a program that is running. $R0 is "0" when it is free.
+!ifdef PATIENCE
+!undef PATIENCE
+!endif
+; Setup often starts while Sugar is still closing. Removal does not.
+!if "${un}" == ""
+!define PATIENCE 30
+!else
+!define PATIENCE 3
+!endif
+Function ${un}waitClosed
+  StrCpy $R1 0
+  again:
+  ClearErrors
+  FileOpen $R2 "$INSTDIR\-Sugar-.exe" a
+  ${IfNot} ${Errors}
+    FileClose $R2
+    StrCpy $R0 "0"
+    Return
+  ${EndIf}
+  IntOp $R1 $R1 + 1
+  ${If} $R1 < ${PATIENCE}
+    Sleep 500
+    Goto again
+  ${EndIf}
+  StrCpy $R0 "busy"
+  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Sugar is still open. Quit it from its tray icon, then choose Retry." /SD IDCANCEL IDCANCEL giveUp
+  StrCpy $R1 0
+  Goto again
+  giveUp:
+FunctionEnd
 !macroend
 !insertmacro SwapFunctions ""
 !insertmacro SwapFunctions "un."
@@ -152,28 +183,6 @@ Function testNew
   Pop $R0
   System::Call 'kernel32::SetEnvironmentVariable(t "TEMP", t R1)'
   System::Call 'kernel32::SetEnvironmentVariable(t "TMP", t R2)'
-FunctionEnd
-; Windows cannot replace a program that is running. $R0 is "0" when it is free.
-Function waitClosed
-  StrCpy $R1 0
-  again:
-  ClearErrors
-  FileOpen $R2 "$INSTDIR\-Sugar-.exe" a
-  ${IfNot} ${Errors}
-    FileClose $R2
-    StrCpy $R0 "0"
-    Return
-  ${EndIf}
-  IntOp $R1 $R1 + 1
-  ${If} $R1 < 30
-    Sleep 500
-    Goto again
-  ${EndIf}
-  StrCpy $R0 "busy"
-  MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "$(stillOpen)" /SD IDCANCEL IDCANCEL giveUp
-  StrCpy $R1 0
-  Goto again
-  giveUp:
 FunctionEnd
 ; Keeps the old version and leaves the reason in $R9 for the app.
 Function keepOld

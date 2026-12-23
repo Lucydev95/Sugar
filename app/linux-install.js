@@ -82,14 +82,14 @@ function managerArgs(manager, file, downgrade = false) {
   return ["install", "-y", ...(downgrade ? ["--allow-downgrades"] : []), file];
 }
 function runManager(manager, file, downgrade) {
+  return runRoot([manager, ...managerArgs(manager, file, downgrade)]);
+}
+// The system asks for the password.
+function runRoot(command) {
   return new Promise((resolve) => {
     const child = require("node:child_process").spawn(
       "/usr/bin/pkexec",
-      [
-        "--disable-internal-agent",
-        manager,
-        ...managerArgs(manager, file, downgrade),
-      ],
+      ["--disable-internal-agent", ...command],
       { stdio: "ignore", cwd: "/" },
     );
     child.once("error", () => resolve(-1));
@@ -102,4 +102,5 @@ module.exports = {
   managerArgs,
   reopenAfterExit,
   runManager,
+  runRoot,
 };

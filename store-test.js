@@ -23,7 +23,59 @@ const app = {
   assert.equal(installerFormat("win32"), "STORE");
 
   store.prepare(app, []);
-  assert.equal(chosen.userData, path.join(root, "appData", "SugarChat"));
+  assert.equal(chosen.userData, path.join(root, "home", ".sugarchat"));
+  assert(!fs.existsSync(chosen.userData));
+  {
+    // Data of 1.1.0 moves out of the package's folder, which Windows deletes.
+    const put = (dir, text) => {
+      fs.mkdirSync(path.join(dir, "rooms"), { recursive: true });
+      fs.writeFileSync(path.join(dir, "rooms", "a.jsonl"), text);
+    };
+    const kept = path.join(root, "home", ".sugarchat"),
+      chat = () => fs.readFileSync(path.join(kept, "rooms/a.jsonl"), "utf8");
+    fs.mkdirSync(path.join(root, "home"), { recursive: true });
+    process.env.LOCALAPPDATA = path.join(root, "local");
+    const own = path.join(
+      root,
+      "local/Packages/Some.SugarChat_abc123/LocalCache/Roaming/SugarChat",
+    );
+    const exe =
+      "C:\\Program Files\\WindowsApps\\Some.SugarChat_1.2.0.0_x64__abc123\\-Sugar-.exe";
+    put(own, "first");
+    assert.equal(store.profile(app, exe), kept);
+    assert.equal(chat(), "first");
+    assert(!fs.existsSync(own));
+    // A later leftover never replaces what is already there.
+    put(own, "other");
+    assert.equal(store.profile(app, exe), kept);
+    assert.equal(chat(), "first");
+    fs.rmSync(kept, { recursive: true });
+    fs.rmSync(own, { recursive: true });
+    const seen = path.join(root, "appData", "SugarChat");
+    put(seen, "second");
+    assert.equal(store.profile(app, "C:\\else\\-Sugar-.exe"), kept);
+    assert.equal(chat(), "second");
+    fs.rmSync(kept, { recursive: true });
+    // The app can be on another drive, where only copying works.
+    const across = (broken) => ({
+      ...fs,
+      renameSync(a, b) {
+        if (a === seen) throw Object.assign(Error("drive"), { code: "EXDEV" });
+        fs.renameSync(a, b);
+      },
+      cpSync(...x) {
+        fs.cpSync(...x);
+        if (broken) throw Error("Disk full");
+      },
+    });
+    put(seen, "third");
+    assert.throws(() => store.move(seen, kept, across(true)), /Disk full/);
+    assert.deepEqual(fs.readdirSync(path.join(root, "home")), []);
+    assert(fs.existsSync(path.join(seen, "rooms/a.jsonl")));
+    store.move(seen, kept, across(false));
+    assert.equal(chat(), "third");
+    assert(!fs.existsSync(seen));
+  }
   chosen.flag = "user-data-dir";
   chosen.userData = root;
   store.prepare(app, []);

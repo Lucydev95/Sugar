@@ -34,16 +34,7 @@ Depends: libgtk-3-0, libnss3, libasound2, libgbm1, libxss1, libnotify4, libxtst6
 Recommends: fonts-noto-color-emoji, pulseaudio-utils
 Description: -Sugar- self-hosted voice, chat and screen sharing
 DESC
-cat >"$stage"/deb/usr/share/applications/sugar-chat.desktop <<'DESK'
-[Desktop Entry]
-Type=Application
-Name=-Sugar-
-Exec=/usr/bin/sugar-chat -- %u
-MimeType=x-scheme-handler/sugar;
-Icon=sugar-chat
-Categories=Network;Chat;
-Terminal=false
-DESK
+cp sugar-chat.desktop "$stage"/deb/usr/share/applications/
 cp app/sugar.png "$stage"/deb/usr/share/icons/hicolor/128x128/apps/sugar-chat.png
 ln -sf /opt/sugar-chat/electron "$stage"/deb/usr/bin/sugar-chat
 echo deb > "$stage/deb/opt/sugar-chat/resources/app/package-format"

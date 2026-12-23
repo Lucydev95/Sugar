@@ -106,11 +106,35 @@ say "a program that is still open keeps its version"
 setup 1.0.0; all 1.0.0
 say "going back to an older version"
 
+data="$WINEPREFIX/drive_c/users/$user/AppData/Roaming/-Sugar-"
+mkdir -p "$data/rooms"; echo chat > "$data/rooms/a.jsonl"
 "$wine" "$dir/Uninstall.exe" /S
 for i in $(seq 60); do [ -e "$dir/Uninstall.exe" ] || break; sleep .5; done
 sleep 1
 [ "$(cd "$dir"; find . -type f | sort | tr '\n' ' ')" = "./extra/deep/new.txt ./notes.txt ./resources/mine.txt " ] || fail "removal"
-say "removal leaves only files it does not know"
+[ "$(cat "$data/rooms/a.jsonl")" = chat ] || fail "silent removal deleted the chats"
+say "removal leaves only files it does not know, and the chats"
+
+# Answers the questions of the uninstaller by keyboard: y, n or Escape.
+if command -v xdotool >/dev/null && [ -n "${DISPLAY:-}" ]; then
+  gone() { for i in $(seq 40); do [ -e "$dir/Uninstall.exe" ] || return 0; sleep .5; done; return 1; }
+  remove() {
+    "$wine" "$dir/Uninstall.exe" & sleep 4
+    xdotool key Return; sleep 2
+    for k in "$@"; do xdotool key "$k"; sleep 1.5; done
+  }
+  close() { "$wineserver" -k || true; sleep 2; }
+  wineserver=${WINESERVER:-$(command -v wineserver || ls /usr/lib/wine/wineserver* | head -1)}
+  setup 1.0.0; remove y; gone || fail "keep: not removed"; close
+  [ -e "$data/rooms/a.jsonl" ] || fail "keep: chats deleted"
+  setup 1.0.0; remove Escape; close
+  [ -e "$dir/-Sugar-.exe" ] && [ -e "$data/rooms/a.jsonl" ] || fail "cancel"
+  setup 1.0.0; remove n Return; close
+  [ -e "$dir/-Sugar-.exe" ] && [ -e "$data/rooms/a.jsonl" ] || fail "second question: Enter must delete nothing"
+  setup 1.0.0; remove n y; gone || fail "delete: not removed"; sleep 2; close
+  [ ! -e "$data" ] || fail "delete: chats left"
+  say "removal asks, keeps by default and deletes only after two answers"
+fi
 
 dir="$WINEPREFIX/drive_c/My Apps/Sugar"
 # Setup wants this option without quotes, which Wine would add.

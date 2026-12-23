@@ -150,7 +150,7 @@ const recovery = (() => {
     if (gpuOff)
       noticeSeen(
         tr(
-          "Graphics acceleration is off because the graphics driver kept failing. You can turn it on again in Settings, under Startup.",
+          "Graphics acceleration is off because the graphics driver kept failing. You can turn it on again in Settings, under Startup & data.",
         ),
       );
   }

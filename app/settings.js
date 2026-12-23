@@ -427,9 +427,15 @@ function settings() {
   const nb = button(tabs, tr("Network & updates"), () => tab("net"), "server");
   const boot = group(c, "options"),
     saveStartup = startupFields(boot);
+  dataFields(boot);
   const look = group(c, "options"),
     appearanceTab = button(tabs, tr("Appearance"), () => tab("look"));
-  const bootTab = button(tabs, tr("Startup"), () => tab("boot"), "monitor");
+  const bootTab = button(
+    tabs,
+    tr("Startup & data"),
+    () => tab("boot"),
+    "monitor",
+  );
   selectField(
     group(look),
     "language",
