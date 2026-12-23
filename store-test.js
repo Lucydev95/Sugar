@@ -88,9 +88,22 @@ const app = {
   // The website shows the same rules and address as the app.
   const online = fs.readFileSync("docs/rules.html", "utf8");
   for (const rule of read("sharingRules")) assert(online.includes(rule), rule);
+  for (const language of ["hu", "pl"]) {
+    const book = require("./app/lang-" + language),
+      own = fs.readFileSync(`docs/rules.${language}.html`, "utf8");
+    for (const rule of read("sharingRules"))
+      assert(own.includes(book[rule]), language + ": " + rule);
+  }
   const contact = read("reportAddress");
   assert.match(contact, /^[\w.+-]+@[\w-]+(\.[\w-]+)+$/, "Set the address");
-  for (const file of ["docs/rules.html", "docs/privacy.html"])
+  for (const file of [
+    "docs/rules.html",
+    "docs/privacy.html",
+    "docs/rules.hu.html",
+    "docs/privacy.hu.html",
+    "docs/rules.pl.html",
+    "docs/privacy.pl.html",
+  ])
     assert(fs.readFileSync(file, "utf8").includes("mailto:" + contact));
 
   const manifest = fs.readFileSync("store/AppxManifest.xml", "utf8"),

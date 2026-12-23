@@ -1054,14 +1054,13 @@ function settings() {
   tab(false);
   refresh();
 }
-api.language(prefs.language).catch(() => {});
+api.language({ language: prefs.language }).catch(() => {});
 // Every text is chosen while the page loads. Loading it again would end a room
 // or forget the relay, which is only kept in memory.
 function changeLanguage() {
-  api.language(prefs.language).catch(() => {});
-  if (me || relay || installingLinux || $("start").disabled) return false;
-  location.reload();
-  return true;
+  const reload = !(me || relay || installingLinux || $("start").disabled);
+  api.language({ language: prefs.language, reload }).catch(() => {});
+  return reload;
 }
 // Settings uses parts that load after this file.
 $("options").onclick = $("setupOptions").onclick = () =>

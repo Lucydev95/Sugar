@@ -1,5 +1,9 @@
 # Changelog
 
+## Next version
+
+- **Hungarian and Polish:** the app, the Windows setup and the website's invite, rules and privacy pages now speak both. Sugar follows the computer's language, and **Settings > Appearance > Language** changes it. Texts stay in English in the code: `tr("Save clip")` looks them up in `app/lang-hu.js` and `app/lang-pl.js` (how it works: `app/lang.js`). Setup texts are in `setup-lang.nsh`. Channel names, messages and everything sent to other computers stay as they are, so people with different languages can share a server. Tests: `lang-test.js`, `lang-ui-test.js`.
+
 ## 1.1.0
 
 - **Microsoft Store version:** Sugar can be packed for the Microsoft Store as SugarChat (`store/build.ps1`, `store/AppxManifest.xml`, `app/store.js`). There, the Store does the updates and Windows starts it at sign-in (`core/src/startup.rs`). It keeps its data apart from the normal version, which still updates itself. Test: `store-test.js`.

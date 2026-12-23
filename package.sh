@@ -51,7 +51,7 @@ chmod -R a+rX "$stage/deb"
 chmod 4755 "$stage"/deb/opt/sugar-chat/chrome-sandbox
 dpkg-deb -Zzstd -z3 --root-owner-group --build "$stage/deb" ../output/Sugar-1.1.0-amd64.deb &
 pid=$!
-cp setup.nsi swap.nsh list-files.py wizard.bmp sugar.ico "$stage/"
+cp setup.nsi swap.nsh setup-lang.nsh list-files.py wizard.bmp sugar.ico "$stage/"
 cd "$stage"
 python3 list-files.py
 makensis -V2 setup.nsi

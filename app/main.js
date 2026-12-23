@@ -142,9 +142,11 @@ const started = app.whenReady().then(() => {
       if (!win.isDestroyed()) win.webContents.send("mute");
     });
   });
-  handle("language", (language) => {
+  // The page may not navigate by itself, so it asks for the reload.
+  handle("language", ({ language, reload }) => {
     setLanguage(language);
     desktop.relabel();
+    if (reload) win.webContents.reload();
   });
   require("./platform").install(handle, app, win);
   require("./pages").install(handle, require("electron").shell);

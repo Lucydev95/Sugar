@@ -370,7 +370,7 @@ const serverAdmin = (() => {
       body = el("tbody"),
       top = el("thead");
     for (const title of [
-      "Member",
+      tr.said("Member"),
       tr("Connected"),
       tr("From them"),
       tr("To them"),
@@ -861,7 +861,7 @@ const serverAdmin = (() => {
           const now = m.invisible ? m.role : roleOf(m.id);
           setText(
             row.detail,
-            now +
+            tr.said(now) +
               " · " +
               (m.invisible
                 ? tr("Invisible, only shown here")

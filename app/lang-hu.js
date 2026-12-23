@@ -134,7 +134,7 @@ const hungarian = {
   "Unmute mic": "Mikrofon be",
   "Mute mic": "Mikrofon némítása",
   "Stop sharing": "Megosztás leállítása",
-  "Share screen": "Képernyőmegosztás",
+  "Share screen": "Képernyő megosztása",
   "Check microphone permission and audio devices in Settings.":
     "Ellenőrizd a mikrofonengedélyt és a hangeszközöket a Beállításokban.",
   "Click a voice room to play sounds.":

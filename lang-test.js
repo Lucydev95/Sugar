@@ -136,6 +136,10 @@ assert.equal(
 );
 // A value that looks like a mark stays as it is.
 assert.equal(tr("Join {0}", "{0} $&"), "Dołącz: {0} $&");
+// The website has the rules and the privacy policy in each language.
+const { address } = require("./app/pages");
+assert.match(address("rules"), /\/rules\.pl\.html$/);
+assert.match(address("hotlines"), /inhope\.org/);
 choose("../x");
 assert.equal(tr.language, "hu");
 choose("en");

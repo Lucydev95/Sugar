@@ -119,6 +119,8 @@ Turn on **Settings → Startup → Start Sugar when I sign in**. It is off by de
 
 ## Rules, reports and privacy
 
+Sugar speaks English, Hungarian and Polish. It follows your computer, or your choice under **Settings → Appearance → Language**.
+
 **Settings → Rules and privacy** shows the [rules](docs/rules.html) and opens the [privacy policy](docs/privacy.html). Choose the flag on a message, or **Report** in someone's profile, to tell the owner of the server in a private message. You choose whether the message is included. The makers of Sugar have no access to servers, so an email to them is only the second choice.
 
 ## Microsoft Store version

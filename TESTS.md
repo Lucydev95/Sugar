@@ -1,3 +1,11 @@
+# Language checks (next version)
+
+- `lang-test.js` finds every text of the app and fails when one has no Hungarian or Polish version, has different `{0}` marks, is no longer used, or was not wrapped in `tr()`. `lang-ui-test.js` picks a language in Settings, then opens the start screen, a room and its dialogs in both languages and looks for English left behind and for buttons that are cut off. Set SHOTS to a folder to save pictures.
+- `setup.nsi` was built with all three languages, without warnings.
+- Not tested: setup and the Store package running on a Hungarian or Polish Windows. No Polish speaker has read the Polish texts.
+
+---
+
 # Sugar 1.1.0 release checks
 
 - The installers were tested on Windows Server, Ubuntu 24.04 and a Fedora 44 container with Nobara packages: a real update from 1.0.0 inside the app that keeps rooms, chat and name, and on Windows a new version that does not start and an update interrupted halfway. The server archive was started with Docker.

@@ -1,5 +1,6 @@
 "use strict";
 // Opens pages outside Sugar. The window can only choose from this list.
+const tr = require("./lang");
 const site = "https://lucydev95.github.io/Sugar/";
 const pages = {
   rules: site + "rules.html",
@@ -7,6 +8,11 @@ const pages = {
   hotlines: "https://www.inhope.org/what-we-do/how-to-report",
   store: "ms-windows-store://downloadsandupdates",
 };
+// The rules and the privacy page also exist as rules.hu.html and so on.
+const address = (name) =>
+  tr.language !== "en" && pages[name].startsWith(site)
+    ? pages[name].replace(/\.html$/, "." + tr.language + ".html")
+    : pages[name];
 function mail({ to, text }) {
   if (!/^[\w.+-]+@[\w-]+(\.[\w-]+)+$/.test(to)) throw Error("Unknown address");
   return (
@@ -21,8 +27,8 @@ function mail({ to, text }) {
 function install(handle, shell) {
   handle("openPage", (name) => {
     if (!Object.hasOwn(pages, name)) throw Error("Unknown page");
-    return shell.openExternal(pages[name]);
+    return shell.openExternal(address(name));
   });
   handle("mailReport", (input) => shell.openExternal(mail(input)));
 }
-module.exports = { install, mail, pages };
+module.exports = { address, install, mail, pages };
