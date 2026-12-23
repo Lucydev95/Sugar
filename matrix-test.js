@@ -55,6 +55,9 @@ const env = {
   prefs: {},
   display: null,
   updateMedia() {},
+  endAppSound() {},
+  tracksOff() {},
+  hidesIp: () => false,
   inviteChooser: () => () => {},
   console,
 };

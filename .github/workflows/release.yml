@@ -9,13 +9,13 @@ permissions:
   actions: read
 concurrency: release
 env:
-  VERSION: 1.1.0
-  TEST_RUN: "51194033240"
+  VERSION: 1.2.0
+  TEST_RUN: "51337807107"
   SUMS: |
-    97f47fde781a3d0dc243aab7f428b1ff21d0a4a621fa8a5d37cda30355dbc9ed  Sugar-1.1.0-Setup-x64.exe
-    b0373124362237c20e30dcf4ad40bee4c222df614073a5902d26d067022b9117  Sugar-1.1.0-amd64.deb
-    388fe52501943b62dc57ec7c4f16a40e830daec7887ef8670ce7e27612e35235  sugar-chat-1.1.0-1.x86_64.rpm
-    a844fa5d59af4299f17804bb39777c2d503464798fb1078a9666db5fee6fd6cc  Sugar-1.1.0-server-linux-x64.tar.gz
+    a36e25bd5386da35bbdff0f0f732fa8d33b5c88833cb3d4a73e9e4f56c39e005  Sugar-1.2.0-Setup-x64.exe
+    36b823dbed5dc587d843b7e4950c6dd62063be95c31cd00d04877a7896849e01  Sugar-1.2.0-amd64.deb
+    3b08ca75cf6da3ffaf11323833f52c93a42ca2d4a582c0af3a7291a813f9b1f0  sugar-chat-1.2.0-1.x86_64.rpm
+    e445efe0837c6326e6129d5e866dbf5f388a3647fa90374f83f1aa222e3c9fe0  Sugar-1.2.0-server-linux-x64.tar.gz
 jobs:
   publish:
     if: github.ref == 'refs/heads/main'

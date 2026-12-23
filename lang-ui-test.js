@@ -12,9 +12,9 @@ const books = { hu: require("./app/lang-hu"), pl: require("./app/lang-pl") };
 
 async function open(language) {
   const app = await _electron.launch({
-    executablePath: process.cwd() + "/linux/electron",
+    executablePath: process.env.EXE || process.cwd() + "/linux/electron",
     args: [
-      "app",
+      ...(process.env.EXE ? [] : ["app"]),
       "--no-sandbox",
       "--lang=" + language,
       "--use-fake-device-for-media-stream",

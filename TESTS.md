@@ -1,3 +1,14 @@
+# Sugar 1.2.0 release checks
+
+- The installers were tested on Windows Server, Ubuntu 24.04 and a Fedora 44 container with Nobara packages: a real update from 1.1.0 inside the app that keeps rooms, chat and name, and on Windows a new version that does not start and an update interrupted halfway. The server archive was started with Docker.
+- The desktop tests ran against the installed app on all three systems. `hide-ip-test.js` makes a call and a stream with a hidden address, also on Windows. `lang-ui-test.js` looks for English leftovers and cut texts in Hungarian and Polish.
+- On Windows, setup and the uninstaller were clicked through in English, Hungarian and Polish. The Hungarian and Polish ones were test builds with a fixed language, because the test computer's Windows is English.
+- The Store package was built from the same files. The update from 1.1.0, removal, the app tests and Microsoft's certification kit passed.
+- `gif-search-ui-test.js` passed on Windows and Ubuntu with a stand-in for KLIPY. GIF search is not switched on in this version.
+- Not tested: a Windows that is itself in Hungarian or Polish, hidden addresses between separate home networks, real microphones, graphics cards and controllers, and a real Nobara or Wayland desktop.
+
+---
+
 # Language checks (next version)
 
 - `lang-test.js` finds every text of the app and fails when one has no Hungarian or Polish version, has different `{0}` marks, is no longer used, or was not wrapped in `tr()`. `lang-ui-test.js` picks a language in Settings, then opens the start screen, a room and its dialogs in both languages and looks for English left behind and for buttons that are cut off. Set SHOTS to a folder to save pictures.
