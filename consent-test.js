@@ -65,7 +65,9 @@ function gamingFor(platform) {
       process: { platform, env: wayland },
       __dirname: ".",
       require: (x) =>
-        x === "./popout-main"
+        x === "./lang"
+          ? Object.assign((text) => text, { main() {} })
+          : x === "./popout-main"
           ? { install: () => ({ captures: () => false }) }
           : x === "./lifecycle"
             ? { create: () => new Proxy({}, { get: () => () => {} }) }

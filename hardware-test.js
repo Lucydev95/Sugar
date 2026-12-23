@@ -2,7 +2,7 @@ const assert = require("node:assert/strict"),
   vm = require("node:vm"),
   fs = require("node:fs");
 const { args } = require("./app/encoder");
-const ctx = { api: { onPacket: () => {} }, console };
+const ctx = { api: { onPacket: () => {} }, console, tr: require("./app/lang") };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync("app/hardware.js", "utf8"), ctx);
 let list = [];

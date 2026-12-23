@@ -1,3 +1,4 @@
+globalThis.tr = require("./app/lang");
 const { _electron } = require("playwright"),
   assert = require("node:assert");
 const logic = require("./app/controller.js");

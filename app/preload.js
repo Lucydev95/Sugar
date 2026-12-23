@@ -85,6 +85,7 @@ contextBridge.exposeInMainWorld("bridge", {
       "report",
       "saveReport",
       "openPage",
+      "language",
       "mailReport",
       "dataInfo",
       "openData",

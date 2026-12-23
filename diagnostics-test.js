@@ -1,5 +1,6 @@
 "use strict";
 // Connection check, signal grades and the report scrubber, without a desktop.
+globalThis.tr = require("./app/lang");
 const assert = require("node:assert/strict"),
   dgram = require("node:dgram"),
   fs = require("node:fs"),

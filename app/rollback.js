@@ -4,6 +4,7 @@ const fs = require("node:fs"),
   path = require("node:path");
 const guard = require("./update-guard");
 const platform = require("./platform");
+const tr = require("./lang");
 const {
   reopenAfterExit,
   installedVersion,
@@ -117,6 +118,7 @@ const reasons = {
 async function offer(app, profile, system = {}) {
   const { dialog = require("electron").dialog, reopen = openAgain } = system;
   await app.whenReady();
+  tr.main(app, profile);
   // Closing the small window must not end the process halfway.
   app.on("window-all-closed", () => {});
   const { update } = guard.read(profile);
@@ -129,15 +131,27 @@ async function offer(app, profile, system = {}) {
       type: "warning",
       title: "-Sugar-",
       message: problem
-        ? `Sugar ${from} could not be put back.`
-        : `Sugar ${to.v} did not start properly.`,
+        ? tr("Sugar {0} could not be put back.", from)
+        : tr("Sugar {0} did not start properly.", to.v),
       detail: problem
-        ? `${problem} You can also download Sugar ${from} from ${link}.`
-        : `You can go back to Sugar ${from}. Your chats and settings stay on this computer.` +
+        ? tr(
+            "{0} You can also download Sugar {1} from {2}.",
+            problem,
+            from,
+            link,
+          )
+        : tr(
+            "You can go back to Sugar {0}. Your chats and settings stay on this computer.",
+            from,
+          ) +
           (process.platform === "linux"
-            ? " Your system will ask for approval."
+            ? " " + tr("Your system will ask for approval.")
             : ""),
-      buttons: [`Go back to ${from}`, `Try ${to.v} again`, "Quit"],
+      buttons: [
+        tr("Go back to {0}", from),
+        tr("Try {0} again", to.v),
+        tr("Quit"),
+      ],
       defaultId: 0,
       cancelId: 2,
       noLink: true,
@@ -157,7 +171,7 @@ async function offer(app, profile, system = {}) {
     close();
     if (result === "closing") return app.exit(0);
     if (result === "restored") return reopen(app);
-    problem = reasons[result];
+    problem = tr(reasons[result]);
   }
 }
 async function openAgain(app) {
@@ -183,7 +197,7 @@ function progress(version, { window = true } = {}) {
   win.loadURL(
     "data:text/html;charset=utf-8," +
       encodeURIComponent(
-        `<title>-Sugar-</title><body style="font:16px sans-serif;color:#dff;background:#0b192a;text-align:center;padding-top:20px">Getting Sugar ${version} ready. This can take a few minutes.`,
+        `<title>-Sugar-</title><body style="font:16px sans-serif;color:#dff;background:#0b192a;text-align:center;padding-top:20px">${tr("Getting Sugar {0} ready. This can take a few minutes.", version)}`,
       ),
   );
   return () => win.destroy();

@@ -1,10 +1,8 @@
-# Hidden IP checks (next release)
+# Language checks (next version)
 
-- `hide-ip-test.js` checks rewritten connection checks and cleaned descriptions, then runs a host, a member who hides their IP and another member. It reads everything the others receive from the hidden member, including the connection checks inside the relayed packets, and looks for this computer's addresses. It covers voice both ways, a stream, and a host that stops answering for a while. `LEGACY=<app folder>` gives the other member an older version, `MODE=relay` a TURN relay they require, and `ONLY=units` needs no desktop. It needs Linux.
-- `handover-test.js` checks that a stand-in's address disappears and comes back with the switch.
-- Not tested: Windows, separate home networks, and how much delay a real host adds.
-
----
+- `lang-test.js` finds every text of the app and fails when one has no Hungarian or Polish version, has different `{0}` marks, is no longer used, or was not wrapped in `tr()`. `lang-ui-test.js` picks a language in Settings, then opens the start screen, a room and its dialogs in both languages and looks for English left behind and for buttons that are cut off. Set SHOTS to a folder to save pictures.
+- `setup.nsi` was built with all three languages, without warnings.
+- Not tested: setup and the Store package running on a Hungarian or Polish Windows. No Polish speaker has read the Polish texts.
 
 # GIF search checks (next release)
 
@@ -12,7 +10,11 @@
 - `gif-search-ui-test.js` runs two desktop clients on Linux against a local server that stands in for KLIPY. It covers no key, asking first, searching, scrolling, errors, sending with a half-written message, GIFs from others before and after agreeing, reduced motion and turning it off, and checks that no cookie, name or identifier is sent.
 - Not tested: the real KLIPY service, because there is no key yet, and Windows.
 
----
+# Hidden IP checks (next release)
+
+- `hide-ip-test.js` checks rewritten connection checks and cleaned descriptions, then runs a host, a member who hides their IP and another member. It reads everything the others receive from the hidden member, including the connection checks inside the relayed packets, and looks for this computer's addresses. It covers voice both ways, a stream, and a host that stops answering for a while. `LEGACY=<app folder>` gives the other member an older version, `MODE=relay` a TURN relay they require, and `ONLY=units` needs no desktop. It needs Linux.
+- `handover-test.js` checks that a stand-in's address disappears and comes back with the switch.
+- Not tested: Windows, separate home networks, and how much delay a real host adds.
 
 # Keeping chats when uninstalling (next release)
 

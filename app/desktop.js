@@ -1,5 +1,6 @@
 "use strict";
 const path = require("node:path");
+const tr = require("./lang");
 function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
   let tray,
     icon,
@@ -70,11 +71,17 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
   }
   win.on("restore", () => (parked = false));
   const quit = () => app.quit();
-  const menu = Menu.buildFromTemplate([
-    { label: "Show Sugar", click: show },
-    { type: "separator" },
-    { label: "Quit Sugar", click: quit },
-  ]);
+  let menu;
+  // Also runs again after the language changed.
+  function relabel() {
+    menu = Menu.buildFromTemplate([
+      { label: tr("Show Sugar"), click: show },
+      { type: "separator" },
+      { label: tr("Quit Sugar"), click: quit },
+    ]);
+    if (tray && !tray.isDestroyed()) tray.setContextMenu(menu);
+  }
+  relabel();
   try {
     if (app.commandLine?.hasSwitch("self-test")) throw Error("Self-test");
     icon = nativeImage.createFromPath(path.join(__dirname, "sugar.png"));
@@ -163,6 +170,6 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
     });
     return true;
   }
-  return { show, park, tuck, balloon };
+  return { show, park, tuck, balloon, relabel };
 }
 module.exports = { install };

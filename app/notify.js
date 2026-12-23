@@ -3,10 +3,10 @@
 
 /* ---- Settings, kept on this device for each server ---- */
 const levelNames = {
-  all: "All messages",
-  sound: "@mentions, and a sound for other messages",
-  mentions: "Only @mentions",
-  none: "Nothing",
+  all: tr("All messages"),
+  sound: tr("@mentions, and a sound for other messages"),
+  mentions: tr("Only @mentions"),
+  none: tr("Nothing"),
 };
 let alertPrefs,
   windowFocused = document.hasFocus();
@@ -44,7 +44,7 @@ function saveAlertSettings() {
       channels: names,
     });
   } catch {
-    notice("Local storage full. Notification settings were not saved.");
+    notice(tr("Local storage full. Notification settings were not saved."));
   }
   tabs();
 }
@@ -170,7 +170,7 @@ function shouldNotify(kind, info = {}, card = false) {
 const announce = (m) =>
   alertUser({
     kind: mentionsMe(m) ? "mention" : "message",
-    title: m.name + " in #" + m.channel,
+    title: tr("{0} in #{1}", m.name, m.channel),
     body: withoutGif(visibleText(m)),
     channel: m.channel,
     from: m.from,
@@ -206,7 +206,7 @@ function alertUser({
     return false;
   if (card && (windowFocused || quiet)) return true;
   if (!s.preview && ["message", "mention", "dm"].includes(kind))
-    body = kind === "mention" ? "You were mentioned" : "";
+    body = kind === "mention" ? tr("You were mentioned") : "";
   const unread = !!message && pendingPosts.has(keyOf(message));
   const item = {
     kind,
@@ -262,18 +262,18 @@ function holdBurst(group, latest, count, delay = 6000) {
     const { kind, place, title, body } = b.latest;
     const what =
       kind === "many"
-        ? "new notifications"
+        ? tr("new notifications")
         : kind === "mention"
-          ? "new mentions"
+          ? tr("new mentions")
           : kind === "event" || kind === "invite"
-            ? "more notifications"
-            : "new messages";
+            ? tr("more notifications")
+            : tr("new messages");
     showAlert(
       b.count === 1 && kind !== "many"
         ? b.latest
         : {
             ...b.latest,
-            title: b.count + " " + what + (place ? " in " + place : ""),
+            title: b.count + " " + what + (place ? tr(" in {0}", place) : ""),
             body: body ? title + ": " + body : title,
             onClick: kind === "many" ? () => openInbox() : b.latest.onClick,
           },
@@ -354,8 +354,8 @@ function alertCard({ kind, title, body, onClick }) {
   open.append(el("b", title));
   if (body) open.append(smallEmojis(el("span", body)));
   const x = button(card, "", drop, "x");
-  x.title = "Dismiss";
-  x.setAttribute("aria-label", "Dismiss");
+  x.title = tr("Dismiss");
+  x.setAttribute("aria-label", tr("Dismiss"));
   // Wait for the person to come back before it disappears.
   card.arm = () => {
     clearTimeout(card.timer);
@@ -394,16 +394,16 @@ function findMoved(from, to) {
 /* ---- Notification settings ---- */
 function muteText(name) {
   const until = alertSettings().channels[name].mute;
-  if (until < 0) return "Muted until you turn it back on";
+  if (until < 0) return tr("Muted until you turn it back on");
   const date = new Date(until),
     day = date.toDateString() !== new Date().toDateString();
-  return (
-    "Muted until " +
-    date.toLocaleString([], {
+  return tr(
+    "Muted until {0}",
+    date.toLocaleString(tr.locale, {
       ...(day && { weekday: "short" }),
       hour: "2-digit",
       minute: "2-digit",
-    })
+    }),
   );
 }
 // Called for each row of the channel list.
@@ -424,19 +424,19 @@ function notifyMark(b, name) {
     bell.querySelector("img").src =
       "icons/bell" + (here ? "-off" : "") + ".svg";
     bell.title = here
-      ? "Notifications · #" + channel + " is muted"
-      : "Notifications";
+      ? tr("Notifications · #{0} is muted", channel)
+      : tr("Notifications");
     bell.setAttribute("aria-label", bell.title);
     watchMutes();
   }
 }
 function openNotifications(name = channel) {
-  const root = modal("Notifications");
+  const root = modal(tr("Notifications"));
   $("modal").className = "wide";
   notificationRules(root, name);
   button(
     root.firstChild,
-    "Sounds",
+    tr("Sounds"),
     () => {
       settings();
       $("alertsTab").click();
@@ -464,7 +464,9 @@ function notificationRules(parent, name = channel) {
       root.append(
         el(
           "p",
-          "Do Not Disturb is on. Only event reminders show, inside Sugar and without a sound.",
+          tr(
+            "Do Not Disturb is on. Only event reminders show, inside Sugar and without a sound.",
+          ),
           "notifyHint",
         ),
       );
@@ -474,9 +476,9 @@ function notificationRules(parent, name = channel) {
       const pick = selectField(
         root,
         "level",
-        "Notify me about",
+        tr("Notify me about"),
         [
-          ["", "Server setting · " + levelNames[s.level]],
+          ["", tr("Server setting · {0}", levelNames[s.level])],
           ...Object.entries(levelNames),
         ],
         own,
@@ -492,7 +494,7 @@ function notificationRules(parent, name = channel) {
         row.append(el("span", muteText(name)));
         button(
           row,
-          "Unmute",
+          tr("Unmute"),
           () => {
             own.mute = 0;
             again("muteHour");
@@ -501,9 +503,9 @@ function notificationRules(parent, name = channel) {
         ).id = "unmute";
       } else {
         for (const [title, id, time] of [
-          ["Mute 1 hour", "muteHour", 3600000],
-          ["8 hours", "muteDay", 8 * 3600000],
-          ["Until I turn it back on", "muteAlways", 0],
+          [tr("Mute 1 hour"), "muteHour", 3600000],
+          [tr("8 hours"), "muteDay", 8 * 3600000],
+          [tr("Until I turn it back on"), "muteAlways", 0],
         ])
           button(row, title, () => {
             own.mute = time ? Date.now() + time : -1;
@@ -515,15 +517,17 @@ function notificationRules(parent, name = channel) {
       root.append(
         el(
           "small",
-          "A muted channel still counts unread messages, without alerts or sounds.",
+          tr(
+            "A muted channel still counts unread messages, without alerts or sounds.",
+          ),
         ),
       );
     }
-    root.append(el("h4", "This server"));
+    root.append(el("h4", tr("This server")));
     const base = selectField(
       root,
       "level",
-      "Notify me about",
+      tr("Notify me about"),
       Object.entries(levelNames),
       s,
     );
@@ -534,8 +538,8 @@ function notificationRules(parent, name = channel) {
     };
     const switches = group(root, "switches");
     for (const [key, title] of [
-      ["dm", "Private messages"],
-      ["preview", "Show message text in notifications"],
+      ["dm", tr("Private messages")],
+      ["preview", tr("Show message text in notifications")],
     ])
       toggle(switches, key, title, s).addEventListener(
         "change",
@@ -545,7 +549,7 @@ function notificationRules(parent, name = channel) {
       (n) => n !== name && (s.channels[n]?.level || channelMuted(n)),
     );
     if (others.length) {
-      root.append(el("h4", "Channels with their own setting"));
+      root.append(el("h4", tr("Channels with their own setting")));
       for (const n of others) {
         const b = button(root, "#" + n, () => {
           name = n;
@@ -565,25 +569,29 @@ function notificationRules(parent, name = channel) {
   page.append(
     el(
       "small",
-      "Right-click a channel to mute it or change its settings. Desktop notifications appear while Sugar is in the background or the tray. These settings stay on this device.",
+      tr(
+        "Right-click a channel to mute it or change its settings. Desktop notifications appear while Sugar is in the background or the tray. These settings stay on this device.",
+      ),
     ),
   );
   button(
     page,
-    "Send a test notification",
+    tr("Send a test notification"),
     async (e) => {
       const b = e.currentTarget;
       const shown = await api
         .alert({
           id: 0,
           group: "test",
-          title: "Sugar notifications work",
-          body: "This is how new messages will appear.",
+          title: tr("Sugar notifications work"),
+          body: tr("This is how new messages will appear."),
         })
         .catch(() => false);
       b.textContent = shown
-        ? "Sent. Nothing visible? Check your system's notification settings."
-        : "This computer does not support desktop notifications";
+        ? tr(
+            "Sent. Nothing visible? Check your system's notification settings.",
+          )
+        : tr("This computer does not support desktop notifications");
     },
     "bell",
   ).id = "testAlert";
@@ -596,7 +604,7 @@ function mentionBox(box, channelOf) {
   const suggestions = el("div");
   suggestions.id = "mentionList";
   suggestions.setAttribute("role", "listbox");
-  suggestions.setAttribute("aria-label", "People to mention");
+  suggestions.setAttribute("aria-label", tr("People to mention"));
   suggestions.hidden = true;
   box.parentElement.append(suggestions);
   box.setAttribute("aria-autocomplete", "list");
@@ -628,12 +636,13 @@ function mentionBox(box, channelOf) {
       if (u.id !== me && serverAdmin.canView(channelOf(), u.id))
         add(u.name, u, "");
     if (manager()) {
-      add("everyone", null, "Everyone who can read this channel");
-      add("here", null, "Everyone who is active now");
+      add("everyone", null, tr("Everyone who can read this channel"));
+      add("here", null, tr("Everyone who is active now"));
     }
     for (let i = posts.length - 1; i >= 0; i--) {
       const m = posts[i];
-      if (m.from !== me && !member(m.from) && m.name) add(m.name, m, "Offline");
+      if (m.from !== me && !member(m.from) && m.name)
+        add(m.name, m, tr("Offline"));
     }
     return list.sort((a, b) => b.first - a.first).slice(0, 8);
   }
@@ -687,7 +696,7 @@ function mentionBox(box, channelOf) {
     const end = box.selectionStart,
       tag = "@" + row.name + (/^\s/.test(box.value.slice(end)) ? "" : " ");
     if (box.value.length - (end - tagStart) + tag.length > box.maxLength)
-      return notice("Message is too long");
+      return notice(tr("Message is too long"));
     box.setRangeText(tag, tagStart, end, "end");
     tagDone = tagStart;
     closeSuggestions();

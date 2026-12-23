@@ -1,5 +1,6 @@
 "use strict";
 const defaults = {
+  language: "auto",
   accent: "#54e8d5",
   baseColor: "#0b2038",
   density: "spacious",
@@ -133,7 +134,7 @@ async function openInput(p, music = musicRoom()) {
 }
 async function setOutput(node, id) {
   if (!node.setSinkId) {
-    if (id) throw Error("Output switching unavailable");
+    if (id) throw Error(tr("Output switching unavailable"));
     return;
   }
   if (node.sinkId !== id) await node.setSinkId(id);
@@ -178,14 +179,14 @@ function applyVoice() {
   voiceRings.changed();
   label(
     "deafen",
-    deaf ? "Undeafen" : "Deafen",
+    deaf ? tr("Undeafen") : tr("Deafen"),
     deaf ? "headphone-off" : "headphones",
   );
   $("deafen").classList.toggle("active", deaf);
   $("talk").hidden = !mic || prefs.mode === "Open";
   $("talk").textContent = holding
-    ? "Talking"
-    : "Hold " + prefs.key.slice(3) + " to talk here";
+    ? tr("Talking")
+    : tr("Hold {0} to talk here", prefs.key.slice(3));
   $("talk").classList.toggle("active", holding && !muted && !deaf);
 }
 function releaseTalk() {
@@ -281,34 +282,34 @@ function quality(root, model) {
   const driver = selectField(
     enc,
     "encoder",
-    "Video encoder",
+    tr("Video encoder"),
     [
-      ["auto", "Auto · best available"],
+      ["auto", tr("Auto · best available")],
       ["nvenc", "NVIDIA NVENC"],
       ["amf", "AMD AMF"],
       ["qsv", "Intel Quick Sync"],
-      ["webrtc", "WebRTC · compatibility"],
+      ["webrtc", tr("WebRTC · compatibility")],
     ],
     model,
   );
   const fmt = selectField(
     enc,
     "codec",
-    "Preferred codec",
+    tr("Preferred codec"),
     [
-      ["auto", "Auto · match viewer"],
+      ["auto", tr("Auto · match viewer")],
       ["av1", "AV1"],
       ["h264", "H.264"],
     ],
     model,
   );
-  const status = el("small", "Checking video encoders…", "info");
+  const status = el("small", tr("Checking video encoders…"), "info");
   root.append(status);
   let supported;
   const refreshCodec = () => {
     fmt.disabled = driver.value === "webrtc";
     if (fmt.disabled) {
-      status.textContent = "Chromium negotiates the codec for each viewer.";
+      status.textContent = tr("Chromium negotiates the codec for each viewer.");
       return;
     }
     if (!supported) return;
@@ -319,11 +320,15 @@ function quality(root, model) {
       (c) => fmt.value === "auto" || fmt.value === c.codec,
     );
     status.textContent = match.length
-      ? "Available · " +
-        match
-          .map((c) => vendorNames[c.driver] + " " + codecNames[c.codec])
-          .join(" / ")
-      : "No matching driver detected. Auto can also use WebCodecs. WebRTC remains available.";
+      ? tr(
+          "Available · {0}",
+          match
+            .map((c) => vendorNames[c.driver] + " " + codecNames[c.codec])
+            .join(" / "),
+        )
+      : tr(
+          "No matching driver detected. Auto can also use WebCodecs. WebRTC remains available.",
+        );
   };
   for (const s of [driver, fmt]) s.addEventListener("change", refreshCodec);
   probeVideo().then((list) => {
@@ -335,11 +340,11 @@ function quality(root, model) {
   selectField(
     pair,
     "size",
-    "Resolution",
+    tr("Resolution"),
     [
-      [720, "HD · 720p"],
-      [1080, "Full HD · 1080p"],
-      [1440, "QHD · 1440p"],
+      [720, tr("HD · 720p")],
+      [1080, tr("Full HD · 1080p")],
+      [1440, tr("QHD · 1440p")],
       [2160, "4K · 2160p"],
     ],
     model,
@@ -347,7 +352,7 @@ function quality(root, model) {
   selectField(
     pair,
     "fps",
-    "Frame rate",
+    tr("Frame rate"),
     [15, 30, 60, 120].map((f) => [f, f + " fps"]),
     model,
   );
@@ -355,18 +360,18 @@ function quality(root, model) {
   selectField(
     row,
     "mbps",
-    "Max bitrate per viewer",
+    tr("Max bitrate per viewer"),
     [4, 8, 15, 30, 50].map((n) => [n, n + " Mbps"]),
     model,
   );
   selectField(
     row,
     "priority",
-    "When bandwidth drops",
+    tr("When bandwidth drops"),
     [
-      ["game", "Gaming · keep resolution"],
-      ["motion", "Favor motion"],
-      ["detail", "Favor resolution"],
+      ["game", tr("Gaming · keep resolution")],
+      ["motion", tr("Favor motion")],
+      ["detail", tr("Favor resolution")],
     ],
     model,
   );
@@ -387,46 +392,64 @@ function supportButton(parent, info) {
   if (!site) return;
   const b = button(
     parent,
-    "Support Sugar",
+    tr("Support Sugar"),
     async () => {
       try {
         await api.donate();
-        info.textContent =
-          "Opened " +
-          site +
-          " in your browser. Donations are optional and unlock nothing.";
+        info.textContent = tr(
+          "Opened {0} in your browser. Donations are optional and unlock nothing.",
+          site,
+        );
       } catch {
-        info.textContent =
-          "Could not open your browser. The page is " + support.link;
+        info.textContent = tr(
+          "Could not open your browser. The page is {0}",
+          support.link,
+        );
       }
     },
     "heart",
   );
   b.id = "support";
-  b.title = "Optional donation. Opens " + site + " in your browser.";
+  b.title = tr("Optional donation. Opens {0} in your browser.", site);
 }
 function settings() {
-  const c = modal("Settings"),
+  const c = modal(tr("Settings")),
     d = { ...prefs };
   $("modal").className = "wide";
   const tabs = group(c, "tabs"),
     voice = group(c, "options"),
     sharing = group(c, "options");
-  const btn = button(tabs, "Voice & audio", () => tab(false), "headphones");
-  const sb = button(tabs, "Screen sharing", () => tab(true), "monitor-up");
+  const btn = button(tabs, tr("Voice & audio"), () => tab(false), "headphones");
+  const sb = button(tabs, tr("Screen sharing"), () => tab(true), "monitor-up");
   const net = group(c, "options"),
     readRelay = networkSettings(net, d);
   connectionTools(net);
-  const nb = button(tabs, "Network & updates", () => tab("net"), "server");
+  const nb = button(tabs, tr("Network & updates"), () => tab("net"), "server");
   const boot = group(c, "options"),
     saveStartup = startupFields(boot);
   dataFields(boot);
   const look = group(c, "options"),
-    appearanceTab = button(tabs, "Appearance", () => tab("look"));
-  const bootTab = button(tabs, "Startup & data", () => tab("boot"), "monitor");
+    appearanceTab = button(tabs, tr("Appearance"), () => tab("look"));
+  const bootTab = button(
+    tabs,
+    tr("Startup & data"),
+    () => tab("boot"),
+    "monitor",
+  );
+  selectField(
+    group(look),
+    "language",
+    tr("Language"),
+    [
+      ["auto", tr("Same as this computer")],
+      // Each language in its own words, so it can always be found.
+      ...Object.entries(tr.languages),
+    ],
+    d,
+  );
   appearanceFields(look, d);
   const alerts = group(c, "options"),
-    alertsTab = button(tabs, "Notifications", () => tab("alerts"), "bell");
+    alertsTab = button(tabs, tr("Notifications"), () => tab("alerts"), "bell");
   alertsTab.id = "alertsTab";
   function tab(share) {
     look.hidden = share !== "look";
@@ -449,7 +472,7 @@ function settings() {
     return note;
   };
   const section = (title) => voice.append(el("h4", title));
-  section("Devices and test");
+  section(tr("Devices and test"));
   const dev = group(voice),
     deviceNote = hint(""),
     checks = group(voice, "checks");
@@ -457,111 +480,119 @@ function settings() {
   const meter = el("meter");
   meter.min = 0;
   meter.max = 1;
-  meter.title = "Microphone level after cleanup and effects";
-  const micTest = button(checks, "Test mic", testMic, "mic");
+  meter.title = tr("Microphone level after cleanup and effects");
+  const micTest = button(checks, tr("Test mic"), testMic, "mic");
   micTest.id = "testMic";
   checks.append(meter);
-  button(checks, "Test output", testTone, "volume-2").id = "testOutput";
+  button(checks, tr("Test output"), testTone, "volume-2").id = "testOutput";
   button(checks, "", () => refresh(true), "refresh-cw").title =
-    "Refresh devices";
-  const testCut = el("small", "Mic paused · too loud");
+    tr("Refresh devices");
+  const testCut = el("small", tr("Mic paused · too loud"));
   testCut.id = "testCut";
   testCut.setAttribute("role", "status");
   testCut.hidden = true;
   voice.append(testCut);
   const testing = group(voice, "pair switches");
-  toggle(testing, "micMonitor", "Hear yourself", d);
-  toggle(testing, "autoHeadset", "Switch when a headset connects", d);
+  toggle(testing, "micMonitor", tr("Hear yourself"), d);
+  toggle(testing, "autoHeadset", tr("Switch when a headset connects"), d);
   hint(
-    "The test plays your mic the way friends hear it, and only to you. Wear headphones to avoid feedback.",
+    tr(
+      "The test plays your mic the way friends hear it, and only to you. Wear headphones to avoid feedback.",
+    ),
   );
-  section("Microphone cleanup");
+  section(tr("Microphone cleanup"));
   const cleaning = group(voice, "pair switches");
   for (const [id, title] of [
-    ["denoise", "AI noise removal"],
-    ["clicks", "Remove keyboard and mouse clicks"],
-    ["noise", "Noise suppression"],
-    ["echo", "Echo cancellation"],
-    ["auto", "Automatic mic volume"],
+    ["denoise", tr("AI noise removal")],
+    ["clicks", tr("Remove keyboard and mouse clicks")],
+    ["noise", tr("Noise suppression")],
+    ["echo", tr("Echo cancellation")],
+    ["auto", tr("Automatic mic volume")],
   ])
     toggle(cleaning, id, title, d);
   const noiseNote = hint("");
   noiseNote.id = "noiseNote";
   const limits = group(voice);
-  slider(limits, "gate", "Background noise gate", 100, d);
-  slider(limits, "micLimit", "Loud mic cutoff", 100, d);
+  slider(limits, "gate", tr("Background noise gate"), 100, d);
+  slider(limits, "micLimit", tr("Loud mic cutoff"), 100, d);
   hint(
-    "A higher gate blocks louder background sounds. Mic peaks at or above the cutoff pause your voice until it stays below the limit for ¼ second. Lower is stricter, 0 is off. Right-click a member to adjust their incoming cutoff.",
+    tr(
+      "A higher gate blocks louder background sounds. Mic peaks at or above the cutoff pause your voice until it stays below the limit for ¼ second. Lower is stricter, 0 is off. Right-click a member to adjust their incoming cutoff.",
+    ),
   );
-  section("Voice effect");
+  section(tr("Voice effect"));
   selectField(
     group(voice),
     "voiceEffect",
-    "Voice changer",
+    tr("Voice changer"),
     [
-      ["none", "None"],
-      ["deep", "Deep"],
-      ["high", "High"],
-      ["chipmunk", "Chipmunk"],
-      ["giant", "Giant"],
-      ["robot", "Robot"],
-      ["radio", "Radio"],
-      ["cave", "Cave"],
-      ["alien", "Alien"],
+      ["none", tr("None")],
+      ["deep", tr("Deep")],
+      ["high", tr("High")],
+      ["chipmunk", tr("Chipmunk")],
+      ["giant", tr("Giant")],
+      ["robot", tr("Robot")],
+      ["radio", tr("Radio")],
+      ["cave", tr("Cave")],
+      ["alien", tr("Alien")],
     ],
     d,
   );
-  section("Levels");
+  section(tr("Levels"));
   const levels = group(voice);
-  slider(levels, "gain", "Microphone gain", 200, d);
-  slider(levels, "volume", "Voice playback", 100, d);
-  slider(levels, "board", "Soundboard level", 100, d);
-  slider(levels, "streamVolume", "Stream playback", 100, d);
-  section("Talking");
+  slider(levels, "gain", tr("Microphone gain"), 200, d);
+  slider(levels, "volume", tr("Voice playback"), 100, d);
+  slider(levels, "board", tr("Soundboard level"), 100, d);
+  slider(levels, "streamVolume", tr("Stream playback"), 100, d);
+  section(tr("Talking"));
   const mode = group(voice);
   selectField(
     mode,
     "mode",
-    "Voice mode",
+    tr("Voice mode"),
     [
-      ["Open", "Open mic"],
-      ["Hold", "Push to talk"],
+      ["Open", tr("Open mic")],
+      ["Hold", tr("Push to talk")],
     ],
     d,
   );
   const key = selectField(
     mode,
     "key",
-    "Talk key in -Sugar-",
+    tr("Talk key in -Sugar-"),
     ["V", "T", "B", "X"].map((k) => ["Key" + k, k]),
     d,
   );
   selectField(
     mode,
     "globalTalk",
-    "Global hold key · push-to-talk mode",
-    [["", "Off"], ...["F6", "F7", "F8", "F9", "F10"].map((k) => [k, k])],
+    tr("Global hold key · push-to-talk mode"),
+    [["", tr("Off")], ...["F6", "F7", "F8", "F9", "F10"].map((k) => [k, k])],
     d,
   );
   const switches = group(voice, "pair switches");
-  toggle(switches, "joinMuted", "Join muted", d);
-  toggle(switches, "hotkey", "Global mute · Ctrl+Shift+M", d);
-  toggle(switches, "boardKeys", "Global soundboard · Ctrl+Alt+1–9", d);
+  toggle(switches, "joinMuted", tr("Join muted"), d);
+  toggle(switches, "hotkey", tr("Global mute · Ctrl+Shift+M"), d);
+  toggle(switches, "boardKeys", tr("Global soundboard · Ctrl+Alt+1–9"), d);
   hint(
-    "Letter keys work inside Sugar. Global keys work in other apps on Windows and X11 while in voice.",
+    tr(
+      "Letter keys work inside Sugar. Global keys work in other apps on Windows and X11 while in voice.",
+    ),
   );
-  section("Listening");
-  toggle(group(voice, "pair switches"), "spatial", "Spatial voice", d);
-  hint("Spreads friends out around you. Works best with headphones.");
+  section(tr("Listening"));
+  toggle(group(voice, "pair switches"), "spatial", tr("Spatial voice"), d);
+  hint(tr("Spreads friends out around you. Works best with headphones."));
   function dependents() {
     key.disabled = d.mode === "Open";
     $("clicks").disabled = !cleansVoice(d);
     $("noise").disabled = cleansVoice(d);
     noiseNote.textContent = cleansVoice(d)
-      ? "Noise suppression is off while AI noise removal does its job."
+      ? tr("Noise suppression is off while AI noise removal does its job.")
       : d.denoise
-        ? "AI noise removal is unavailable. Noise suppression is used instead."
-        : "Turn on AI noise removal to filter clicks too.";
+        ? tr(
+            "AI noise removal is unavailable. Noise suppression is used instead.",
+          )
+        : tr("Turn on AI noise removal to filter clicks too.");
   }
   dependents();
   // Fields update d first, then these bubble up to a running test.
@@ -573,18 +604,27 @@ function settings() {
   sharing.append(
     el(
       "p",
-      "Defaults for your next share. You can adjust them each time you choose a game, window or monitor.",
+      tr(
+        "Defaults for your next share. You can adjust them each time you choose a game, window or monitor.",
+      ),
     ),
   );
   quality(sharing, d);
-  toggle(sharing, "adaptive", "Adaptive bitrate for direct WebCodecs video", d);
-  toggle(sharing, "goLiveAudio", "Include game sound when you Go Live", d);
-  toggle(sharing, "stats", "Show playback stats on videos", d);
-  toggle(sharing, "sharePreviews", "Show others a preview of my stream", d);
+  toggle(
+    sharing,
+    "adaptive",
+    tr("Adaptive bitrate for direct WebCodecs video"),
+    d,
+  );
+  toggle(sharing, "goLiveAudio", tr("Include game sound when you Go Live"), d);
+  toggle(sharing, "stats", tr("Show playback stats on videos"), d);
+  toggle(sharing, "sharePreviews", tr("Show others a preview of my stream"), d);
   sharing.append(
     el(
       "small",
-      "The capture source, encoder and connection determine the quality viewers receive. A higher bitrate uses more upload bandwidth for each viewer.",
+      tr(
+        "The capture source, encoder and connection determine the quality viewers receive. A higher bitrate uses more upload bandwidth for each viewer.",
+      ),
     ),
   );
   const info = el("small", "", "info");
@@ -594,7 +634,7 @@ function settings() {
     alerts.append(
       el(
         "small",
-        "Join a server to choose which of its messages you hear about.",
+        tr("Join a server to choose which of its messages you hear about."),
       ),
     );
   const notifications = notificationFields(alerts, d, info);
@@ -602,7 +642,7 @@ function settings() {
   bar.append(info);
   const actions = group(bar, "actions");
   supportButton(actions, info);
-  button(actions, "Reset defaults", () => {
+  button(actions, tr("Reset defaults"), () => {
     Object.assign(d, defaults);
     picked.add("input").add("output");
     applyLook(d);
@@ -621,10 +661,10 @@ function settings() {
     dependents();
     notifications.refresh();
     describeDevices();
-    info.textContent = "Defaults restored. Save to apply.";
+    info.textContent = tr("Defaults restored. Save to apply.");
   }).id = "reset";
-  button(actions, "Rules and privacy", showRules, "flag").id = "rules";
-  const save = button(actions, "Save settings", saveAll, "check");
+  button(actions, tr("Rules and privacy"), showRules, "flag").id = "rules";
+  const save = button(actions, tr("Save settings"), saveAll, "check");
   save.id = "save";
   save.className = "primary";
   let monitor,
@@ -650,7 +690,7 @@ function settings() {
     meter.value = 0;
     testCut.hidden = true;
     meter.classList.remove("cut");
-    label("testMic", "Test mic", "mic");
+    label("testMic", tr("Test mic"), "mic");
     if (testingMic) {
       testingMic = false;
       applyVoice();
@@ -668,25 +708,25 @@ function settings() {
           .filter((item) => item.kind.startsWith("audio"))
           .map(({ kind, deviceId, label }) => [kind, deviceId, label]),
       );
-      if (manual) info.textContent = "Device list refreshed.";
+      if (manual) info.textContent = tr("Device list refreshed.");
       if (snapshot === previousDevices) return;
       previousDevices = snapshot;
       dev.replaceChildren();
       for (const [id, title, kind] of [
-        ["input", "Microphone", "audioinput"],
-        ["output", "Headphones or speakers", "audiooutput"],
+        ["input", tr("Microphone"), "audioinput"],
+        ["output", tr("Headphones or speakers"), "audiooutput"],
       ]) {
         const choices = audioInputs(list, kind).map((x, i) => [
           x.deviceId,
           x.label || title + " " + (i + 1),
         ]);
         if (d[id] && !choices.some(([v]) => v === d[id]))
-          choices.push([d[id], "Unavailable · choose another"]);
+          choices.push([d[id], tr("Unavailable · choose another")]);
         selectField(
           dev,
           id,
           title,
-          [["", "System default"], ...choices],
+          [["", tr("System default")], ...choices],
           d,
         ).addEventListener("change", () => {
           picked.add(id);
@@ -695,7 +735,7 @@ function settings() {
       }
       describeDevices();
     } catch {
-      info.textContent = "Could not read the device list.";
+      info.textContent = tr("Could not read the device list.");
     }
   }
   function describeDevices() {
@@ -705,10 +745,13 @@ function settings() {
     const headset = notes.find(Boolean);
     deviceNote.hidden = !notes.length;
     deviceNote.textContent = headset
-      ? "Using " +
-        headset +
-        " while it is connected. Pick a device to change that."
-      : "Your usual device is disconnected. Sugar returns to it when it is back.";
+      ? tr(
+          "Using {0} while it is connected. Pick a device to change that.",
+          headset,
+        )
+      : tr(
+          "Your usual device is disconnected. Sugar returns to it when it is back.",
+        );
   }
   // Follow a headset that connects while Settings is open, but leave alone
   // anything already picked here.
@@ -760,7 +803,7 @@ function settings() {
     s.getAudioTracks()[0].onended = () => {
       if (monitor !== s) return;
       endTests();
-      info.textContent = "That microphone was disconnected.";
+      info.textContent = tr("That microphone was disconnected.");
     };
   }
   // Applies the unsaved settings to a running test. Only a different device or
@@ -788,7 +831,7 @@ function settings() {
     } catch {
       if (generation !== token) return;
       endTests();
-      info.textContent = "That device is unavailable. Choose another one.";
+      info.textContent = tr("That device is unavailable. Choose another one.");
     } finally {
       if (generation === token) retuning = false;
     }
@@ -796,7 +839,7 @@ function settings() {
   async function testMic() {
     if (testingMic) {
       endTests();
-      info.textContent = "Test stopped.";
+      info.textContent = tr("Test stopped.");
       return;
     }
     endTests();
@@ -804,7 +847,7 @@ function settings() {
     // A call keeps its own mic open. Silence it so the room hears no test.
     testingMic = true;
     applyVoice();
-    label("testMic", "Stop test", "mic-off");
+    label("testMic", tr("Stop test"), "mic-off");
     try {
       await loadCleanup();
       if (generation !== token) return;
@@ -812,7 +855,7 @@ function settings() {
       ac.onerror = () => {
         if (ctx !== ac) return;
         endTests();
-        info.textContent = "That output was disconnected.";
+        info.textContent = tr("That output was disconnected.");
       };
       await setOutput(ac, d.output);
       await ac.resume();
@@ -838,17 +881,21 @@ function settings() {
       }
       loop();
       info.textContent = mic
-        ? (musicRoom()
-            ? "This is a music channel, so cleanup and effects are off. "
-            : "") +
-          "Only you hear this test. Friends in voice can't hear you until it stops."
-        : "Only you hear this test.";
+        ? tr(
+            "{0}Only you hear this test. Friends in voice can't hear you until it stops.",
+            musicRoom()
+              ? tr("This is a music channel, so cleanup and effects are off. ")
+              : "",
+          )
+        : tr("Only you hear this test.");
       refresh();
       tuneTest();
     } catch {
       if (generation !== token) return;
       endTests();
-      info.textContent = "Check microphone access or choose another device.";
+      info.textContent = tr(
+        "Check microphone access or choose another device.",
+      );
     }
   }
   async function testTone() {
@@ -874,10 +921,12 @@ function settings() {
         }
       };
       info.textContent = d.volume
-        ? "Playing two notes on the selected output."
-        : "Voice playback volume is zero.";
+        ? tr("Playing two notes on the selected output.")
+        : tr("Voice playback volume is zero.");
     } catch {
-      info.textContent = "That output is unavailable. Try a different device.";
+      info.textContent = tr(
+        "That output is unavailable. Try a different device.",
+      );
     }
   }
   async function saveAll() {
@@ -947,6 +996,7 @@ function settings() {
       const left = {};
       for (const kind of picked) left[kind] = prefs[kind];
       const enabling = model.autoHeadset && !prefs.autoHeadset;
+      const newLanguage = model.language !== prefs.language;
       const hiding = model.hideIp !== prefs.hideIp;
       prefs = model;
       tellHiding();
@@ -962,11 +1012,18 @@ function settings() {
       previewSoon();
       $("streams").classList.toggle("noStats", !prefs.stats);
       $("modal").close();
+      if (newLanguage && changeLanguage()) return;
       if (hiding && !me) mode(joining);
       notice(
         hiding && me && !host
-          ? "Settings saved. Leave and join again to change who can see your IP."
-          : "Settings saved",
+          ? tr(
+              "Settings saved. Leave and join again to change who can see your IP.",
+            )
+          : newLanguage
+            ? tr(
+                "Settings saved. Sugar changes its language the next time it starts.",
+              )
+            : tr("Settings saved"),
       );
       if (mic) registerMute();
     } catch {
@@ -986,8 +1043,9 @@ function settings() {
         .flatMap((p) => [p.audio, p.game])
         .concat(context || []))
         setOutput(n, prefs.output).catch(() => {});
-      info.textContent =
-        "Could not switch devices. Check access or select System default.";
+      info.textContent = tr(
+        "Could not switch devices. Check access or select System default.",
+      );
     } finally {
       save.disabled = false;
     }
@@ -1015,6 +1073,14 @@ function settings() {
   tab(false);
   refresh();
 }
+api.language({ language: prefs.language }).catch(() => {});
+// Every text is chosen while the page loads. Loading it again would end a room
+// or forget the relay, which is only kept in memory.
+function changeLanguage() {
+  const reload = !(me || relay || installingLinux || $("start").disabled);
+  api.language({ language: prefs.language, reload }).catch(() => {});
+  return reload;
+}
 // Settings uses parts that load after this file.
 $("options").onclick = $("setupOptions").onclick = () =>
   document.readyState === "loading"
@@ -1026,7 +1092,7 @@ async function registerMute() {
   bindGamingKeys();
   const ok = await api.hotkey(Boolean(mic && prefs.hotkey)).catch(() => false);
   if (!ok && mic && prefs.hotkey)
-    notice("Global shortcut unavailable. Use the mic button.");
+    notice(tr("Global shortcut unavailable. Use the mic button."));
 }
 api.onMute(() => {
   serverAdmin.present();

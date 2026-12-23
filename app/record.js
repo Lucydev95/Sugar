@@ -12,20 +12,24 @@ function tell(id, record) {
 }
 function recordingMenu(c) {
   c.append(
-    el("h4", "Recording & instant replay"),
+    el("h4", tr("Recording & instant replay")),
     el(
       "small",
-      "Only your own shared screen and its stream audio. Everyone must agree before capture. Changes in membership discard unsaved video. Replay keeps only the length you choose, in memory. Recordings save at 512 MiB. Files go to Videos/Sugar.",
+      tr(
+        "Only your own shared screen and its stream audio. Everyone must agree before capture. Changes in membership discard unsaved video. Replay keeps only the length you choose, in memory. Recordings save at 512 MiB. Files go to Videos/Sugar.",
+      ),
     ),
   );
   clipOptions(c);
-  if (!display) return c.append(el("p", "Share a screen or window first."));
+  if (!display) return c.append(el("p", tr("Share a screen or window first.")));
   if (request || permission)
-    return c.append(el("p", "Use the consent bar above chat."));
+    return c.append(el("p", tr("Use the consent bar above chat.")));
   for (const mode of ["Record", "Replay"])
     button(
       c,
-      mode === "Record" ? "Request recording" : "Request instant replay",
+      mode === "Record"
+        ? tr("Request recording")
+        : tr("Request instant replay"),
       () => ask(mode),
     ).id = "ask" + mode;
 }
@@ -37,43 +41,49 @@ function consentBar() {
     const r = request;
     if (!r.live) {
       bar.append(
-        el("b", "Waiting for consent · " + r.pending.size + " remaining"),
+        el("b", tr("Waiting for consent · {0} remaining", r.pending.size)),
       );
     } else if (r.mode === "Replay") {
-      bar.append(el("b", "● Replay enabled"));
-      bar.append(el("span", "Last " + r.seconds + " seconds"));
-      button(bar, "Save clip", saveReplay).id = "saveReplay";
+      bar.append(el("b", tr("● Replay enabled")));
+      bar.append(el("span", tr("Last {0} seconds", r.seconds)));
+      button(bar, tr("Save clip"), saveReplay).id = "saveReplay";
     } else {
-      bar.append(el("b", "● Recording your share"));
-      button(bar, "Stop & save", () => finishRecording(true)).id =
+      bar.append(el("b", tr("● Recording your share")));
+      button(bar, tr("Stop & save"), () => finishRecording(true)).id =
         "saveRecording";
     }
-    button(bar, r.live ? "Discard" : "Cancel", () =>
+    button(bar, r.live ? tr("Discard") : tr("Cancel"), () =>
       finishRecording(false),
     ).id = "cancelRecording";
   } else if (permission) {
     const p = permission;
     bar.append(
-      el("b", p.name + " · " + p.mode + " shared screen and stream audio?"),
+      el(
+        "b",
+        p.mode === "Replay"
+          ? tr("{0} · Replay shared screen and stream audio?", p.name)
+          : tr("{0} · Record shared screen and stream audio?", p.name),
+      ),
     );
     if (p.seconds)
       bar.append(
         el(
           "span",
-          "Keeps the last " +
-            p.seconds +
-            " seconds." +
-            (p.share ? " Clips may be posted to this server." : ""),
+          tr(
+            "Keeps the last {0} seconds.{1}",
+            p.seconds,
+            p.share ? tr(" Clips may be posted to this server.") : "",
+          ),
         ),
       );
     if (!p.yes)
-      button(bar, "Allow", () => {
+      button(bar, tr("Allow"), () => {
         p.yes = true;
         tell(p.from, { id: p.id, action: "yes", share: p.share });
         consentBar();
       }).id = "allowRecording";
-    else bar.append(el("span", "Consent active"));
-    button(bar, p.yes ? "Withdraw" : "Decline", () => {
+    else bar.append(el("span", tr("Consent active")));
+    button(bar, p.yes ? tr("Withdraw") : tr("Decline"), () => {
       tell(p.from, { id: p.id, action: "no" });
       permission = null;
       consentBar();
@@ -147,7 +157,7 @@ function recordingSignal(from, m) {
   } else if (request?.id === m.id && request.ids.includes(from)) {
     if (m.action === "no") {
       finishRecording(false);
-      notice("Consent declined or withdrawn. Unsaved capture discarded.");
+      notice(tr("Consent declined or withdrawn. Unsaved capture discarded."));
     } else if (m.action === "yes") {
       // An older app never told its user that clips can be posted.
       if (request.pending.delete(from) && m.share !== true)
@@ -193,7 +203,7 @@ function beginRecording() {
         b.size += e.data.size;
         if (b.size >= 512 * 1024 * 1024 && request === r) {
           finishRecording(true);
-          notice("Saving recording at the 512 MiB memory limit.");
+          notice(tr("Saving recording at the 512 MiB memory limit."));
         }
       };
     rec.onstop = () => {
@@ -205,13 +215,13 @@ function beginRecording() {
     };
     rec.onerror = () => {
       if (request === r) finishRecording(false);
-      notice("Recording failed.");
+      notice(tr("Recording failed."));
     };
     rec.start(1000);
     r.buffers.push(b);
   } catch {
     finishRecording(false);
-    notice("Recorder unavailable.");
+    notice(tr("Recorder unavailable."));
   }
   if (replay && request === r) bindClipKey();
   consentBar();
@@ -240,11 +250,13 @@ async function saveVideo(mode, blob) {
       await api.saveVideo({ id, chunk });
     }
     const file = await api.saveVideo({ id, done: true });
-    notice("Saved to " + file);
+    notice(tr("Saved to {0}", file));
     return true;
   } catch {
     notice(
-      "Could not save recording. Check space and Videos folder permissions.",
+      tr(
+        "Could not save recording. Check space and Videos folder permissions.",
+      ),
     );
     return false;
   }

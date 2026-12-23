@@ -12,7 +12,7 @@ fail() { echo "not ok - $*"; find "$dir" -type f | head -40; exit 1; }
 # build <version> <exit code of the self-test> [extra file]
 build() {
   mkdir -p "$1/stage/windows/resources/app/gifs" output
-  cp "$here"/{setup.nsi,swap.nsh,list-files.py,wizard.bmp,sugar.ico} "$1/stage/"
+  cp "$here"/{setup.nsi,swap.nsh,setup-lang.nsh,list-files.py,wizard.bmp,sugar.ico} "$1/stage/"
   sed -i "1i Target amd64-unicode" "$1/stage/setup.nsi"
   sed -i "s/VERSION \".*\"/VERSION \"$1\"/" "$1/stage/setup.nsi"
   [ -z "${4:-}" ] || sed -i "s|^  !insertmacro SugarFiles SwapFile|&\n  $4|" "$1/stage/setup.nsi"

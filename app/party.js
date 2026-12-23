@@ -28,7 +28,9 @@ const partyMode = (() => {
   };
   const send = (action, data) => api.send({ type: "party", action, ...data });
   const nameOf = (id) =>
-    member(id)?.name || party?.names.get(id) || (id === me ? "You" : "Someone");
+    member(id)?.name ||
+    party?.names.get(id) ||
+    (id === me ? tr("You") : tr("Someone"));
   const reader = () => roleOf(me) === "Reader";
   const boss = () => !!party && (party.leader === me || manager());
   const inPartyVoice = () => !!mic && !!party && $("zone").value === party.zone;
@@ -81,18 +83,23 @@ const partyMode = (() => {
   nav.id = "partyNav";
   nav.hidden = true;
   $("people").after(nav);
-  const navTitle = make(nav, "h4", "", "Parties", "roomTitle");
+  const navTitle = make(nav, "h4", "", tr("Parties"), "roomTitle");
   const rows = make(nav, "div", "parties");
   const micChoice = make(nav, "div", "partyMicChoice");
-  const micToggle = toggle(micChoice, "partyJoinVoice", "Join with my mic", {
-    partyJoinVoice: store.partyVoice,
-  });
+  const micToggle = toggle(
+    micChoice,
+    "partyJoinVoice",
+    tr("Join with my mic"),
+    {
+      partyJoinVoice: store.partyVoice,
+    },
+  );
   micToggle.addEventListener("change", () => {
     store.partyVoice = micToggle.checked;
     saveVoice();
     drawList();
   });
-  press(navTitle, "startParty", "Start party", startDialog, "gamepad-2");
+  press(navTitle, "startParty", tr("Start party"), startDialog, "gamepad-2");
   function saveVoice() {
     localStorage.partyVoice = store.partyVoice ? "1" : "0";
     micToggle.checked = store.partyVoice;
@@ -103,7 +110,7 @@ const partyMode = (() => {
     $("startParty").hidden = reader();
     $("startParty").disabled = list.length >= 8;
     $("startParty").title =
-      list.length >= 8 ? "This server already has 8 parties" : "";
+      list.length >= 8 ? tr("This server already has 8 parties") : "";
     micChoice.hidden = !list.some((p) => p.id !== party?.id);
     keyed(
       rows,
@@ -126,17 +133,17 @@ const partyMode = (() => {
           names = p.members.map(nameOf).join(", "),
           count = p.members.length;
         put(b.querySelector("b"), p.title);
-        put(b.querySelector(".partyNames"), names || "Empty, closing soon");
+        put(b.querySelector(".partyNames"), names || tr("Empty, closing soon"));
         put(b.querySelector(".partyCount"), String(count));
         const action = mine
           ? shown
-            ? "You are here"
-            : "Open"
+            ? tr("You are here")
+            : tr("Open")
           : !store.partyVoice
-            ? "Join without mic"
+            ? tr("Join without mic")
             : prefs.joinMuted
-              ? "Join voice, mic muted"
-              : "Join with mic on";
+              ? tr("Join voice, mic muted")
+              : tr("Join with mic on");
         put(b.querySelector(".partyJoin"), action);
         const fresh = b.querySelector(".partyNew");
         fresh.hidden = !mine || !unread;
@@ -146,37 +153,39 @@ const partyMode = (() => {
         b.title = names;
         b.setAttribute(
           "aria-label",
-          `${p.title}, ${count} ${count === 1 ? "member" : "members"}${names ? ": " + names : ""}. ${action}.` +
-            (mine && unread ? ` ${unread} unread.` : ""),
+          `${p.title}, ${tr.count(count, "{0} member", "{0} members")}${names ? ": " + names : ""}. ${action}.` +
+            (mine && unread ? " " + tr("{0} unread.", unread) : ""),
         );
       },
     );
   }
   function startDialog() {
-    const c = modal("Start a party"),
+    const c = modal(tr("Start a party")),
       title = el("input"),
-      l = el("label", "Party name");
+      l = el("label", tr("Party name"));
     title.id = "partyTitle";
     title.maxLength = 40;
-    title.placeholder = "Friday raid";
+    title.placeholder = tr("Friday raid");
     l.append(title);
     c.append(
       el(
         "p",
-        "A temporary space for this server with its own voice, chat, ready check, game vote and sounds. Everything in it is gone when it closes.",
+        tr(
+          "A temporary space for this server with its own voice, chat, ready check, game vote and sounds. Everything in it is gone when it closes.",
+        ),
       ),
       l,
     );
-    const voice = toggle(c, "partyVoice", "Join voice with my mic", store);
+    const voice = toggle(c, "partyVoice", tr("Join voice with my mic"), store);
     const hint = make(c, "small");
     const explain = () =>
       put(
         hint,
         !store.partyVoice
-          ? "You can join voice later from the party."
+          ? tr("You can join voice later from the party.")
           : prefs.joinMuted
-            ? "You join party voice with your mic muted."
-            : "Your microphone turns on when the party starts.",
+            ? tr("You join party voice with your mic muted.")
+            : tr("Your microphone turns on when the party starts."),
       );
     voice.addEventListener("change", () => {
       saveVoice();
@@ -184,17 +193,17 @@ const partyMode = (() => {
       drawList();
     });
     explain();
-    if (party) c.append(el("p", "You will leave " + party.title + " first."));
+    if (party) c.append(el("p", tr("You will leave {0} first.", party.title)));
     const go = press(
       c,
       "partyCreate",
-      "Start party",
+      tr("Start party"),
       () => {
         const text = title.value.trim();
         const problem = !text
-          ? "Enter a name for the party."
+          ? tr("Enter a name for the party.")
           : list?.some((p) => p.title.toLowerCase() === text.toLowerCase())
-            ? "A party with that name is already running."
+            ? tr("A party with that name is already running.")
             : "";
         title.setCustomValidity(problem);
         if (problem) return title.reportValidity();
@@ -217,24 +226,26 @@ const partyMode = (() => {
   function endDialog() {
     if (!party) return;
     const { id, title } = party,
-      c = modal("End " + title + "?");
+      c = modal(tr("End {0}?", title));
     c.append(
       el(
         "p",
-        "This closes the party for everyone. Its chat, votes and sounds are deleted.",
+        tr(
+          "This closes the party for everyone. Its chat, votes and sounds are deleted.",
+        ),
       ),
     );
     press(
       c,
       "partyEndNow",
-      "End party for everyone",
+      tr("End party for everyone"),
       () => {
         send("end", { party: id });
         $("modal").close();
       },
       "x",
     ).className = "danger";
-    button(c, "Keep playing", () => $("modal").close());
+    button(c, tr("Keep playing"), () => $("modal").close());
   }
   function enter(id) {
     if (party?.id === id) return show(true);
@@ -245,29 +256,30 @@ const partyMode = (() => {
       send("join", { id });
     };
     if (!party) return join();
-    const c = modal("Switch to " + next.title + "?");
+    const c = modal(tr("Switch to {0}?", next.title));
     c.append(
       el(
         "p",
-        "You will leave " +
-          party.title +
-          "." +
-          (party.members.length === 1
-            ? " It closes because nobody else is in it."
-            : ""),
+        tr(
+          "You will leave {0}.{1}",
+          party.title,
+          party.members.length === 1
+            ? tr(" It closes because nobody else is in it.")
+            : "",
+        ),
       ),
     );
     press(
       c,
       "partySwitch",
-      store.partyVoice ? "Switch party and voice" : "Switch party",
+      store.partyVoice ? tr("Switch party and voice") : tr("Switch party"),
       () => {
         $("modal").close();
         join();
       },
       "arrow-right",
     ).className = "primary";
-    button(c, "Stay here", () => $("modal").close());
+    button(c, tr("Stay here"), () => $("modal").close());
   }
 
   // Main view
@@ -286,21 +298,28 @@ const partyMode = (() => {
     faces = make(top, "div", "partyFaces"),
     actions = make(top, "div", "partyActions");
   faces.setAttribute("role", "group");
-  faces.setAttribute("aria-label", "Party members");
+  faces.setAttribute("aria-label", tr("Party members"));
   press(actions, "partyTalk", "", () => {
     if (inPartyVoice()) hangup();
     else talk();
   });
-  press(actions, "partyLeave", "Leave party", () => send("leave"), "log-out");
-  press(actions, "partyEnd", "End party", endDialog, "x").title =
-    "Close this party for everyone";
+  press(
+    actions,
+    "partyLeave",
+    tr("Leave party"),
+    () => send("leave"),
+    "log-out",
+  );
+  press(actions, "partyEnd", tr("End party"), endDialog, "x").title = tr(
+    "Close this party for everyone",
+  );
   const body = make(view, "div", "partyBody"),
     chat = make(body, "div", "partyTalkback"),
     side = make(body, "div", "partyCards");
 
   const log = make(chat, "div", "partyChat");
   log.setAttribute("role", "log");
-  log.setAttribute("aria-label", "Party chat");
+  log.setAttribute("aria-label", tr("Party chat"));
   log.tabIndex = 0;
   // Stay on the newest line when a stream or a longer draft shrinks the chat.
   let newest = true;
@@ -315,13 +334,15 @@ const partyMode = (() => {
     chat,
     "p",
     "partyEmpty",
-    "Say hello. This chat is only for the party and is gone when it closes.",
+    tr(
+      "Say hello. This chat is only for the party and is gone when it closes.",
+    ),
   );
   const form = make(chat, "form", "partyCompose"),
     text = make(form, "textarea", "partyText");
   text.rows = 1;
   text.maxLength = 2000;
-  text.setAttribute("aria-label", "Message the party");
+  text.setAttribute("aria-label", tr("Message the party"));
   const sendLine = press(
     form,
     "partySend",
@@ -330,8 +351,8 @@ const partyMode = (() => {
     "send",
   );
   sendLine.className = "primary";
-  sendLine.title = "Send";
-  sendLine.setAttribute("aria-label", "Send to party");
+  sendLine.title = tr("Send");
+  sendLine.setAttribute("aria-label", tr("Send to party"));
   form.onsubmit = (e) => {
     e.preventDefault();
     const value = text.value.trim();
@@ -358,7 +379,7 @@ const partyMode = (() => {
       el("b", m.name),
       el(
         "time",
-        new Date(m.time).toLocaleTimeString([], {
+        new Date(m.time).toLocaleTimeString(tr.locale, {
           hour: "2-digit",
           minute: "2-digit",
         }),
@@ -387,7 +408,7 @@ const partyMode = (() => {
     return [c, head];
   }
   // Ready check
-  const [ready, readyHead] = card("Ready check");
+  const [ready, readyHead] = card(tr("Ready check"));
   const clock = make(readyHead, "span", "partyClock");
   clock.setAttribute("role", "timer");
   const checkState = make(ready, "p", "partyCheckState");
@@ -397,21 +418,21 @@ const partyMode = (() => {
   press(
     readyRow,
     "partyCheck",
-    "Start ready check",
+    tr("Start ready check"),
     () => send("check"),
     "check",
   );
   press(
     readyRow,
     "partyReady",
-    "Ready",
+    tr("Ready"),
     () => send("answer", { ready: true }),
     "check",
   );
   press(
     readyRow,
     "partyNotReady",
-    "Not ready",
+    tr("Not ready"),
     () => send("answer", { ready: false }),
     "x",
   );
@@ -444,18 +465,18 @@ const partyMode = (() => {
         id: c.id,
         members: new Set(missing.concat(Object.keys(c.answers))),
         text: missing.length
-          ? "Time is up. Not ready: " + missing.map(nameOf).join(", ")
-          : "Everyone is ready",
+          ? tr("Time is up. Not ready: {0}", missing.map(nameOf).join(", "))
+          : tr("Everyone is ready"),
         good: !missing.length,
       };
     } else if (running) checkResult = { running: c.id };
     put(
       checkState,
       running
-        ? yes + " of " + members.length + " ready"
+        ? tr("{0} of {1} ready", yes, members.length)
         : c
           ? checkResult.text
-          : "Ask everyone if they are ready to play.",
+          : tr("Ask everyone if they are ready to play."),
     );
     checkState.classList.toggle("good", !!c?.done && checkResult.good);
     ready.classList.toggle("asking", running && !(me in c.answers));
@@ -473,12 +494,12 @@ const partyMode = (() => {
           word = !asked
             ? ""
             : answer === true
-              ? "Ready"
+              ? tr("Ready")
               : answer === false
-                ? "Not ready"
+                ? tr("Not ready")
                 : running
-                  ? "Waiting"
-                  : "No answer";
+                  ? tr("Waiting")
+                  : tr("No answer");
         put(li.firstChild, nameOf(id));
         li.dataset.answer = word;
         li.lastChild.hidden = !word;
@@ -501,7 +522,7 @@ const partyMode = (() => {
   }
 
   // Game vote
-  const [vote] = card("Game vote");
+  const [vote] = card(tr("Game vote"));
   const winner = make(vote, "p", "partyWinner");
   winner.setAttribute("aria-live", "polite");
   const games = make(vote, "div", "partyGames"),
@@ -510,8 +531,8 @@ const partyMode = (() => {
     recent = make(propose, "datalist", "partyRecent"),
     voteRow = make(vote, "div", "", null, "partyRowOf");
   game.maxLength = 60;
-  game.placeholder = "Add a game";
-  game.setAttribute("aria-label", "Game to add to the vote");
+  game.placeholder = tr("Add a game");
+  game.setAttribute("aria-label", tr("Game to add to the vote"));
   game.setAttribute("list", recent.id);
   let played = [];
   try {
@@ -531,11 +552,11 @@ const partyMode = (() => {
   const addGame = press(
     propose,
     "partyPropose",
-    "Add",
+    tr("Add"),
     () => propose.requestSubmit(),
     "plus",
   );
-  addGame.setAttribute("aria-label", "Add game");
+  addGame.setAttribute("aria-label", tr("Add game"));
   propose.onsubmit = (e) => {
     e.preventDefault();
     const name = game.value.trim();
@@ -545,7 +566,7 @@ const partyMode = (() => {
     );
     if (same) send("vote", { game: same.id, active: true });
     else if (party.vote.games.length >= 20)
-      return notice("The vote already has 20 games");
+      return notice(tr("The vote already has 20 games"));
     else send("propose", { name });
     played = [
       name,
@@ -556,11 +577,11 @@ const partyMode = (() => {
     game.value = "";
     game.focus();
   };
-  press(voteRow, "partyPick", "Pick winner", () => send("pick"), "check");
+  press(voteRow, "partyPick", tr("Pick winner"), () => send("pick"), "check");
   press(
     voteRow,
     "partyRevote",
-    "Vote again",
+    tr("Vote again"),
     () => send("revote"),
     "refresh-cw",
   );
@@ -571,16 +592,20 @@ const partyMode = (() => {
     put(
       winner,
       won
-        ? "Winner: " +
-            won.name +
-            (v.tied ? ", picked at random from a tie" : "")
+        ? tr(
+            "Winner: {0}{1}",
+            won.name,
+            v.tied ? tr(", picked at random from a tie") : "",
+          )
         : !v.games.length
           ? reader()
-            ? "No games to vote on yet."
-            : "Add games, then vote for every one you would play."
+            ? tr("No games to vote on yet.")
+            : tr("Add games, then vote for every one you would play.")
           : lead
-            ? "Vote for every game you would play."
-            : "Vote for every game you would play. The leader picks when everyone is done.",
+            ? tr("Vote for every game you would play.")
+            : tr(
+                "Vote for every game you would play. The leader picks when everyone is done.",
+              ),
     );
     winner.classList.toggle("good", !!won);
     keyed(
@@ -606,7 +631,7 @@ const partyMode = (() => {
         const [b, x] = row.children,
           who = g.votes.map(nameOf).join(", ");
         put(b.querySelector("b"), g.name);
-        put(b.querySelector("small"), who || "No votes yet");
+        put(b.querySelector("small"), who || tr("No votes yet"));
         put(b.querySelector(".partyCount"), String(g.votes.length));
         b.setAttribute("aria-pressed", String(g.votes.includes(me)));
         b.setAttribute("aria-disabled", String(!v.open));
@@ -617,7 +642,7 @@ const partyMode = (() => {
         );
         row.classList.toggle("won", g === won);
         x.hidden = !v.open || !(lead || g.by === me);
-        x.title = "Remove " + g.name;
+        x.title = tr("Remove {0}", g.name);
         x.setAttribute("aria-label", x.title);
       },
     );
@@ -629,7 +654,7 @@ const partyMode = (() => {
   }
 
   // Soundboard
-  const [board] = card("Party sounds");
+  const [board] = card(tr("Party sounds"));
   const pads = make(board, "div", "partySounds"),
     soundState = make(board, "small", "partySoundState"),
     addRow = make(board, "div", "", null, "partyRowOf"),
@@ -637,9 +662,15 @@ const partyMode = (() => {
   file.type = "file";
   file.accept = "audio/*";
   file.hidden = true;
-  press(addRow, "partyAddSound", "Add a file", () => file.click(), "plus");
-  press(addRow, "partyMySounds", "From my soundboard", mySounds, "audio-lines");
-  slider(board, "partyVolume", "Volume for me", 100, store, () => {
+  press(addRow, "partyAddSound", tr("Add a file"), () => file.click(), "plus");
+  press(
+    addRow,
+    "partyMySounds",
+    tr("From my soundboard"),
+    mySounds,
+    "audio-lines",
+  );
+  slider(board, "partyVolume", tr("Volume for me"), 100, store, () => {
     localStorage.partyVolume = store.partyVolume;
     level();
   });
@@ -650,11 +681,13 @@ const partyMode = (() => {
   };
   const savedClips = () => [...clips].filter(([, b]) => b instanceof Blob);
   function mySounds() {
-    const c = modal("Add from my soundboard");
+    const c = modal(tr("Add from my soundboard"));
     c.append(
       el(
         "p",
-        "Party members get a copy until the party closes. Up to 500 KB and 30 seconds each.",
+        tr(
+          "Party members get a copy until the party closes. Up to 500 KB and 30 seconds each.",
+        ),
       ),
     );
     const g = make(c, "div", "", null, "grid");
@@ -703,19 +736,19 @@ const partyMode = (() => {
         probe.src = url;
       });
       if (seconds > 30.5 && seconds !== Infinity)
-        throw Error("Sounds can be up to 30 seconds long.");
+        throw Error(tr("Sounds can be up to 30 seconds long."));
       if (!(seconds <= 30.5)) throw Error();
       const buffer = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(
         await blob.arrayBuffer(),
       );
       if (buffer.duration > 30.5)
-        throw Error("Sounds can be up to 30 seconds long.");
+        throw Error(tr("Sounds can be up to 30 seconds long."));
       return buffer;
     } catch (e) {
       throw Error(
         e?.message?.startsWith("Sounds")
           ? e.message
-          : "Unable to open this audio file. Try WAV or MP3.",
+          : tr("Unable to open this audio file. Try WAV or MP3."),
       );
     } finally {
       probe.removeAttribute("src");
@@ -734,10 +767,10 @@ const partyMode = (() => {
     if (blob.size > 512000)
       return put(
         soundState,
-        "That sound is over 500 KB. Choose a smaller one.",
+        tr("That sound is over 500 KB. Choose a smaller one."),
       );
     const clip = (uploading = crypto.randomUUID());
-    put(soundState, "Adding…");
+    put(soundState, tr("Adding…"));
     drawSounds();
     try {
       const buffer = await decode(blob);
@@ -754,7 +787,7 @@ const partyMode = (() => {
         Array.from(name.replace(/\p{Cc}/gu, " ").trim())
           .slice(0, 40)
           .join("")
-          .trim() || "Sound";
+          .trim() || tr("Sound");
       for (let part = 0; part < parts; part++)
         send("clip", {
           id: clip,
@@ -764,12 +797,12 @@ const partyMode = (() => {
           data: data.slice(part * 90000, (part + 1) * 90000),
         });
       uploadTimer = setTimeout(
-        () => endUpload("The sound was not added. Try again."),
+        () => endUpload(tr("The sound was not added. Try again.")),
         20000,
       );
     } catch (e) {
       if (uploading === clip)
-        endUpload(e?.message || "Unable to open this audio file.");
+        endUpload(e?.message || tr("Unable to open this audio file."));
     }
   }
   function fetchNext() {
@@ -807,7 +840,7 @@ const partyMode = (() => {
     const built = /^fx:[0-5]$/.test(m.clip) && effects[Number(m.clip[3])],
       name = built ? built[0] : party.clips.find((c) => c.id === m.clip)?.name;
     if (!name) return;
-    if (!uploading) put(soundState, nameOf(m.from) + " played " + name);
+    if (!uploading) put(soundState, tr("{0} played {1}", nameOf(m.from), name));
     if (deaf || !store.partyVolume) return;
     const buffer = sounds.get(m.clip);
     if (!built && !buffer) {
@@ -851,7 +884,7 @@ const partyMode = (() => {
           icon(b, "music-2");
           const x = button(row, "", () => send("unclip", { clip: c.id }), "x");
           x.className = "partyRemove";
-          x.title = "Remove " + c.name;
+          x.title = tr("Remove {0}", c.name);
           x.setAttribute("aria-label", x.title);
         }
         return row;
@@ -861,8 +894,8 @@ const partyMode = (() => {
           broken = c.by && sounds.has(c.id) && !sounds.get(c.id);
         b.title =
           c.name +
-          (c.by ? " · Added by " + nameOf(c.by) : "") +
-          (broken ? " · Unable to play on this device" : "");
+          (c.by ? tr(" · Added by {0}", nameOf(c.by)) : "") +
+          (broken ? tr(" · Unable to play on this device") : "");
         b.classList.toggle("loading", !!c.by && !sounds.has(c.id));
         if (x) x.hidden = !(boss() || c.by === me);
       },
@@ -872,20 +905,25 @@ const partyMode = (() => {
     $("partyAddSound").disabled = $("partyMySounds").disabled =
       full || !!uploading;
     $("partyAddSound").title = full
-      ? "The soundboard is full"
-      : "Up to 500 KB and 30 seconds";
+      ? tr("The soundboard is full")
+      : tr("Up to 500 KB and 30 seconds");
     $("partyMySounds").hidden = !savedClips().length;
   }
 
   // Streams
-  const [streams] = card("Streams");
+  const [streams] = card(tr("Streams"));
   const live = make(streams, "div", "partyStreams"),
-    noStreams = make(streams, "p", "partyNoStreams", "Nobody is streaming."),
+    noStreams = make(
+      streams,
+      "p",
+      "partyNoStreams",
+      tr("Nobody is streaming."),
+    ),
     shareRow = make(streams, "div", "", null, "partyRowOf");
   press(
     shareRow,
     "partyShare",
-    "Share my screen",
+    tr("Share my screen"),
     () => $("share").click(),
     "monitor-up",
   );
@@ -912,19 +950,28 @@ const partyMode = (() => {
       (row, { id }) => {
         const seen = peers.get(id)?.preview;
         setThumbnail(row.firstChild, seen?.image || "");
-        put(row.querySelector("b"), id === me ? "You are sharing" : nameOf(id));
+        put(
+          row.querySelector("b"),
+          id === me ? tr("You are sharing") : nameOf(id),
+        );
         put(
           row.querySelector("small"),
           (id === me ? gameOf(activeProfile?.name || "") : seen?.game) ||
-            "Sharing a screen",
+            tr("Sharing a screen"),
         );
         const b = row.querySelector("button");
         if (!b) return;
         const watching = !!peers.get(id).watching;
-        relabel(b, watching ? "Stop" : "Watch", watching ? "x" : "monitor-up");
+        relabel(
+          b,
+          watching ? tr("Stop") : tr("Watch"),
+          watching ? "x" : "monitor-up",
+        );
         b.setAttribute(
           "aria-label",
-          (watching ? "Stop watching " : "Watch ") + nameOf(id),
+          watching
+            ? tr("Stop watching {0}", nameOf(id))
+            : tr("Watch {0}", nameOf(id)),
         );
       },
     );
@@ -937,16 +984,16 @@ const partyMode = (() => {
   }
 
   // Highlight reel. The host lists clip IDs, and the clips stay with members.
-  const [reel] = card("Highlights");
+  const [reel] = card(tr("Highlights"));
   const reelRows = make(reel, "div", "partyReel"),
     noReel = make(
       reel,
       "p",
       "partyNoReel",
-      "Clips that members post during the party show up here.",
+      tr("Clips that members post during the party show up here."),
     ),
     reelRow = make(reel, "div", "", null, "partyRowOf");
-  press(reelRow, "partyPlayReel", "Play all", playReel, "monitor-up");
+  press(reelRow, "partyPlayReel", tr("Play all"), playReel, "monitor-up");
   press(
     reelRow,
     "partyAddClips",
@@ -979,17 +1026,17 @@ const partyMode = (() => {
         row.dataset.highlight = c.id;
         info.append(el("b", nameOf(c.from)), el("small"));
         row.append(info);
-        button(row, "Play", () => openClip(c.id), "monitor-up");
+        button(row, tr("Play"), () => openClip(c.id), "monitor-up");
         const x = button(row, "", () => send("unhighlight", { id: c.id }), "x");
         x.className = "partyRemove";
-        x.title = "Remove from highlights";
+        x.title = tr("Remove from highlights");
         x.setAttribute("aria-label", x.title);
         return row;
       },
       (row, c) => {
         put(
           row.querySelector("small"),
-          clipTime(c.seconds) + " · " + (c.game || "Shared screen"),
+          clipTime(c.seconds) + " · " + (c.game || tr("Shared screen")),
         );
         row.lastChild.hidden = !(boss() || c.from === me);
       },
@@ -999,7 +1046,7 @@ const partyMode = (() => {
     $("partyAddClips").hidden = !spare;
     relabel(
       $("partyAddClips"),
-      spare === 1 ? "Add my posted clip" : "Add my " + spare + " posted clips",
+      tr.count(spare, "Add my posted clip", "Add my {0} posted clips"),
       "plus",
     );
   }
@@ -1018,7 +1065,7 @@ const partyMode = (() => {
   }
   function playReel() {
     const queue = reelClips().map((c) => c.id),
-      root = modal("Highlights"),
+      root = modal(tr("Highlights")),
       title = make(root, "p", "partyReelTitle"),
       stage = make(root, "div", "partyReelStage");
     let at = -1,
@@ -1038,25 +1085,24 @@ const partyMode = (() => {
       if (!clip) return next();
       put(
         title,
-        at +
-          1 +
-          " of " +
-          queue.length +
-          " · " +
-          clipTitle(clip) +
-          " · Loading…",
+        tr(
+          "{0} of {1} · {2} · Loading…",
+          at + 1,
+          queue.length,
+          clipTitle(clip),
+        ),
       );
       stage.replaceChildren();
       const blob = await fetchClip(clip.id).catch(() => null);
       if (now !== turn) return;
       if (!blob) return next();
-      put(title, at + 1 + " of " + queue.length + " · " + clipTitle(clip));
+      put(title, tr("{0} of {1} · {2}", at + 1, queue.length, clipTitle(clip)));
       view = clipVideo(stage, blob);
       view.v.muted = deaf;
       view.v.autoplay = true;
       view.v.onended = view.v.onerror = next;
     }
-    press(root, "partyReelNext", "Next clip", next, "arrow-right");
+    press(root, "partyReelNext", tr("Next clip"), next, "arrow-right");
     next();
   }
 
@@ -1069,25 +1115,25 @@ const partyMode = (() => {
     relabel(
       b,
       busy
-        ? "Joining voice…"
+        ? tr("Joining voice…")
         : joined
-          ? "Leave voice"
+          ? tr("Leave voice")
           : mic
-            ? "Move voice here"
+            ? tr("Move voice here")
             : prefs.joinMuted
-              ? "Join voice, muted"
-              : "Join voice with mic",
+              ? tr("Join voice, muted")
+              : tr("Join voice with mic"),
       joined ? "phone-off" : "mic",
     );
     b.setAttribute("aria-disabled", String(busy));
     b.classList.toggle("on", joined);
     b.title = joined
-      ? "Turns off your microphone and stays in the party"
+      ? tr("Turns off your microphone and stays in the party")
       : mic
-        ? "Moves you out of " + $("zone").value
+        ? tr("Moves you out of {0}", $("zone").value)
         : prefs.joinMuted
-          ? "Joins party voice with your mic muted"
-          : "Turns on your microphone for this party";
+          ? tr("Joins party voice with your mic muted")
+          : tr("Turns on your microphone for this party");
   }
   const partyOption = () => $("zone").querySelector("[data-party]");
   async function talk() {
@@ -1147,16 +1193,16 @@ const partyMode = (() => {
         b.classList.toggle("leader", id === party.leader);
         b.title =
           nameOf(id) +
-          (id === party.leader ? " · Leader" : "") +
-          (talking ? " · In voice" : "");
+          (id === party.leader ? tr(" · Leader") : "") +
+          (talking ? tr(" · In voice") : "");
         b.setAttribute("aria-label", b.title);
       },
     );
     $("partyEnd").hidden = !boss();
     text.disabled = sendLine.disabled = reader();
     text.placeholder = reader()
-      ? "This role can read party chat."
-      : "Message the party";
+      ? tr("This role can read party chat.")
+      : tr("Message the party");
     drawVoice();
     drawCheck();
     drawVote();
@@ -1227,7 +1273,7 @@ const partyMode = (() => {
     if (!m.party) {
       const title = party?.title;
       forget();
-      if (m.ended && title) notice(title + " has ended");
+      if (m.ended && title) notice(tr("{0} has ended", title));
       return drawList();
     }
     const fresh = m.party.id !== party?.id;
@@ -1261,7 +1307,9 @@ const partyMode = (() => {
     } else if (c && !c.done && c.id !== before?.id && c.by !== me) {
       notifySound("call", { from: c.by, party: party.id });
       if (!shown)
-        notice(nameOf(c.by) + " started a ready check in " + party.title);
+        notice(
+          tr("{0} started a ready check in {1}", nameOf(c.by), party.title),
+        );
     }
     draw();
     drawList();
@@ -1279,7 +1327,7 @@ const partyMode = (() => {
           !old.some((x) => x.id === p.id)
         ) {
           notifySound("call", { from: p.leader, party: p.id });
-          notice(nameOf(p.leader) + " started a party: " + p.title);
+          notice(tr("{0} started a party: {1}", nameOf(p.leader), p.title));
         }
     } else if (lost) {
       if (next.some((p) => p.id === lost.id)) {
@@ -1317,7 +1365,7 @@ const partyMode = (() => {
     } else if (m.type === "party-clip") received(m);
     else if (m.type === "party-play") playSound(m);
     else if (m.type === "error") {
-      if (uploading) endUpload(m.message);
+      if (uploading) endUpload(tr.said(m.message));
     } else if (m.type === "users" || m.type === "social") {
       drawList();
       if (!party) return;

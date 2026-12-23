@@ -3,7 +3,7 @@ let activeProfile;
 $("share").onclick = () => (display ? stopShare() : openPicker());
 async function openPicker(kind = "screen") {
   const session = me,
-    c = modal("Share your screen"),
+    c = modal(tr("Share your screen")),
     draft = { ...prefs, shareAudio: "" };
   $("modal").className = "wide";
   let selected,
@@ -16,22 +16,22 @@ async function openPicker(kind = "screen") {
   const tabs = group(c, "tabs");
   const monitors = button(
     tabs,
-    "Monitors",
+    tr("Monitors"),
     () => switchTo("screen"),
     "monitor",
   );
   const windows = button(
     tabs,
-    "Games & windows",
+    tr("Games & windows"),
     () => switchTo("window"),
     "gamepad-2",
   );
   const row = group(c, "find");
   const search = el("input");
   search.type = "search";
-  search.placeholder = "Filter by title";
+  search.placeholder = tr("Filter by title");
   row.append(search);
-  const refresh = button(row, "Refresh", load, "refresh-cw");
+  const refresh = button(row, tr("Refresh"), load, "refresh-cw");
   const help = el("small");
   const grid = group(c, "grid sources");
   c.append(help);
@@ -39,45 +39,56 @@ async function openPicker(kind = "screen") {
   const sound = selectField(
     c,
     "shareAudio",
-    "Stream audio",
-    [["", "Off · video only"]],
+    tr("Stream audio"),
+    [["", tr("Off · video only")]],
     draft,
   );
   if (api.windows)
     sound.add(
-      new Option("All computer audio · includes calls and alerts", "system"),
+      new Option(
+        tr("All computer audio · includes calls and alerts"),
+        "system",
+      ),
     );
   if (api.windows)
     sound.add(
-      new Option("Selected window process only · Windows 11", "process"),
+      new Option(tr("Selected window process only · Windows 11"), "process"),
     );
   else
     api
       .audioApps()
       .then((items) => {
         for (const x of items)
-          sound.add(new Option("App · " + x.name, "app:" + x.id));
+          sound.add(new Option(tr("App · {0}", x.name), "app:" + x.id));
       })
       .catch(() => {});
   const warning = el("small", "", "info");
   const invited = inviteChooser(c);
-  const start = button(c, "Select a source", begin, "monitor-up");
+  const start = button(c, tr("Select a source"), begin, "monitor-up");
   start.id = "begin";
   start.className = "primary";
   c.insertBefore(warning, start);
   function audioHint() {
     warning.textContent =
       draft.shareAudio === "system"
-        ? "All system sounds will be shared, including other apps and voice calls."
+        ? tr(
+            "All system sounds will be shared, including other apps and voice calls.",
+          )
         : draft.shareAudio === "process"
-          ? "Select a game window. Audio includes its entire process tree."
+          ? tr("Select a game window. Audio includes its entire process tree.")
           : draft.shareAudio.startsWith("app:")
-            ? "Only this playing application stream is shared."
+            ? tr("Only this playing application stream is shared.")
             : draft.shareAudio
-              ? "This separate audio input stays live even when your voice mic is muted."
-              : "Everyone on this server can watch. Audio stays off unless selected.";
+              ? tr(
+                  "This separate audio input stays live even when your voice mic is muted.",
+                )
+              : tr(
+                  "Everyone on this server can watch. Audio stays off unless selected.",
+                );
     if (prefs.sharePreviews)
-      warning.textContent += " Members see a small preview before they join.";
+      warning.textContent += tr(
+        " Members see a small preview before they join.",
+      );
   }
   audioHint();
   sound.addEventListener("change", audioHint);
@@ -86,7 +97,10 @@ async function openPicker(kind = "screen") {
     .then((list) => {
       for (const [i, d] of audioInputs(list, "audioinput").entries())
         sound.add(
-          new Option("Input · " + (d.label || "Device " + (i + 1)), d.deviceId),
+          new Option(
+            tr("Input · {0}", d.label || tr("Device {0}", i + 1)),
+            d.deviceId,
+          ),
         );
     })
     .catch(() => {});
@@ -94,16 +108,20 @@ async function openPicker(kind = "screen") {
     grid.replaceChildren();
     start.disabled = true;
     selected = null;
-    label("begin", "Select a source", "monitor-up");
+    label("begin", tr("Select a source"), "monitor-up");
     monitors.classList.toggle("selected", kind === "screen");
     windows.classList.toggle("selected", kind === "window");
     search.hidden = kind === "screen";
     help.textContent =
       kind === "window"
-        ? "Open the game in windowed or borderless mode. Keep it visible and refresh the list."
-        : "A monitor shares everything visible on it, including notifications.";
+        ? tr(
+            "Open the game in windowed or borderless mode. Keep it visible and refresh the list.",
+          )
+        : tr(
+            "A monitor shares everything visible on it, including notifications.",
+          );
     if (loading) {
-      grid.append(el("small", "Looking for sources…"));
+      grid.append(el("small", tr("Looking for sources…")));
       return;
     }
     for (const s of all.filter(
@@ -116,9 +134,9 @@ async function openPicker(kind = "screen") {
         for (const child of grid.children)
           child.setAttribute("aria-pressed", String(child === b));
         start.disabled = false;
-        label("begin", "Share " + s.name, "monitor-up");
+        label("begin", tr("Share {0}", s.name), "monitor-up");
       });
-      if (gameTitle(s)) b.append(el("small", "Detected game"));
+      if (gameTitle(s)) b.append(el("small", tr("Detected game")));
       b.title = s.name;
       b.dataset.source = s.id;
       b.setAttribute("aria-pressed", "false");
@@ -134,10 +152,12 @@ async function openPicker(kind = "screen") {
         el(
           "small",
           search.value
-            ? "No matching windows."
+            ? tr("No matching windows.")
             : kind === "window"
-              ? "No windows available. Try Refresh or share the monitor."
-              : "No monitors available. Check screen recording permissions.",
+              ? tr("No windows available. Try Refresh or share the monitor.")
+              : tr(
+                  "No monitors available. Check screen recording permissions.",
+                ),
         ),
       );
   }
@@ -204,7 +224,7 @@ async function startShare(source, draft) {
         draft.shareAudio === "process"
           ? /^window:(\d+)/.exec(source.id)?.[1]
           : draft.shareAudio.slice(4);
-      if (!id) throw Error("Choose a game window");
+      if (!id) throw Error(tr("Choose a game window"));
       stream.addTrack(await startAppSound(id));
     } else if (draft.shareAudio && !system) {
       extra = await devices.getUserMedia({
@@ -218,11 +238,11 @@ async function startShare(source, draft) {
       stream.addTrack(extra.getAudioTracks()[0]);
     }
     if (draft.shareAudio && !stream.getAudioTracks().length)
-      throw Error("No stream audio");
+      throw Error(tr("No stream audio"));
     track.contentHint = draft.priority === "game" ? "motion" : draft.priority;
     await track.applyConstraints(video);
     if (session !== me || track.readyState !== "live")
-      throw Error("Capture ended");
+      throw Error(tr("Capture ended"));
     activeProfile = { ...draft, name: source.name };
     // The direct encoder makes one stream for all viewers.
     if (hidesIp())
@@ -235,13 +255,13 @@ async function startShare(source, draft) {
       t.onended = () => {
         if (display === stream) {
           stream.removeTrack(t);
-          notice("Stream audio disconnected. Video is still live.");
+          notice(tr("Stream audio disconnected. Video is still live."));
           updateMedia();
         }
       };
     const actual = track.getSettings();
     if (actual.height < height || actual.frameRate < fps - 0.1)
-      notice("Source below your target. Check viewer playback stats.");
+      notice(tr("Source below your target. Check viewer playback stats."));
     reportTimer = setInterval(diagnostics, 3000);
     updateMedia();
     return true;
@@ -253,8 +273,12 @@ async function startShare(source, draft) {
     if (display === stream) stopShare();
     notice(
       draft.shareAudio
-        ? "Could not share with audio. Check the input or choose video only."
-        : "Capture unavailable. Check the window and screen recording permissions.",
+        ? tr(
+            "Could not share with audio. Check the input or choose video only.",
+          )
+        : tr(
+            "Capture unavailable. Check the window and screen recording permissions.",
+          ),
     );
     return false;
   } finally {

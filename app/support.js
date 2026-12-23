@@ -16,7 +16,7 @@ const support = (() => {
   // The window only asks. Which page opens is decided here.
   function install(handle, { shell }) {
     handle("donate", () => {
-      if (!site()) throw Error("No donation page");
+      if (!site()) throw Error(tr("No donation page"));
       return shell.openExternal(link);
     });
   }

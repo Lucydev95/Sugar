@@ -61,7 +61,7 @@ const popouts = (() => {
       root.classList.contains("controller") ? "inactive" : "",
     );
     if (!child) {
-      notice("Could not open another window. Close one and try again.");
+      notice(tr("Could not open another window. Close one and try again."));
       return null;
     }
     // Without a doctype the page would use old layout rules.
@@ -91,17 +91,19 @@ const popouts = (() => {
     page.tools = tools;
     page.pin = named(
       button(tools, "", () => send(name, "top"), "pin"),
-      "Keep on top",
+      tr("Keep on top"),
     );
     page.pin.className = "popPin";
     page.pin.hidden = true;
     controls.setAttribute("role", "group");
-    controls.setAttribute("aria-label", "Window controls");
-    control(controls, "minWindow", "Minimize", () => send(name, "minimize"));
-    page.max = control(controls, "maxWindow", "Maximize", () =>
+    controls.setAttribute("aria-label", tr("Window controls"));
+    control(controls, "minWindow", tr("Minimize"), () =>
+      send(name, "minimize"),
+    );
+    page.max = control(controls, "maxWindow", tr("Maximize"), () =>
       send(name, "maximize"),
     );
-    control(controls, "hideWindow", "Close", () => send(name, "close"));
+    control(controls, "hideWindow", tr("Close"), () => send(name, "close"));
     toast.popover = "manual";
     toast.hidden = true;
     let hide;
@@ -189,11 +191,11 @@ const popouts = (() => {
     if (!page) return;
     // Normally the page has already said goodbye by itself.
     if (!state) return page.end();
-    named(page.max, state.maximized ? "Restore" : "Maximize");
+    named(page.max, state.maximized ? tr("Restore") : tr("Maximize"));
     page.max.classList.toggle("restoring", state.maximized);
     page.pin.hidden = !state.canTop;
     page.pin.setAttribute("aria-pressed", String(state.top));
-    named(page.pin, state.top ? "Stop keeping on top" : "Keep on top");
+    named(page.pin, state.top ? tr("Stop keeping on top") : tr("Keep on top"));
     page.visible = state.visible;
     pageShown(page.doc, state.visible);
     page.shown?.();
@@ -203,7 +205,7 @@ const popouts = (() => {
   function tile(fig, peer) {
     const b = button(fig, "", () => popStream(fig, peer), "external-link");
     b.className = "tilePop";
-    named(b, "Open in its own window");
+    named(b, tr("Open in its own window"));
   }
   function popStream(fig, peer) {
     const v = fig.querySelector("video"),
@@ -216,7 +218,7 @@ const popouts = (() => {
       // The stream ended or is no longer watched.
       if (!fig.isConnected) page.child.close();
     });
-    const page = create(name, who + "’s stream", () => {
+    const page = create(name, tr("{0}’s stream", who), () => {
       gone.disconnect();
       row.remove();
       if (holder.contains(fig)) {
@@ -241,8 +243,8 @@ const popouts = (() => {
         ? page.doc.exitFullscreen()
         : fig
             .requestFullscreen()
-            .catch(() => page.notice("Full screen is unavailable."));
-    named(button(page.tools, "", full, "maximize"), "Full screen");
+            .catch(() => page.notice(tr("Full screen is unavailable.")));
+    named(button(page.tools, "", full, "maximize"), tr("Full screen"));
     page.room.append(holder);
 
     if (document.pictureInPictureElement === v)
@@ -257,9 +259,9 @@ const popouts = (() => {
     gone.observe(holder, { childList: true });
     $("streams").hidden = !$("streams").childElementCount;
 
-    row.append(el("span", who + "’s stream is in its own window"));
-    button(row, "Show window", () => send(name, "show"));
-    button(row, "Bring back", () => send(name, "close"));
+    row.append(el("span", tr("{0}’s stream is in its own window", who)));
+    button(row, tr("Show window"), () => send(name, "show"));
+    button(row, tr("Bring back"), () => send(name, "close"));
     $("live").append(row);
     streamPanel();
   }
@@ -268,7 +270,7 @@ const popouts = (() => {
   function popChat() {
     if (chat) return send(chat.name, "show");
     if (!me) return;
-    const page = create("sugar-chat", "Chat", () => {
+    const page = create("sugar-chat", tr("Chat"), () => {
       const mine = chat;
       chat = null;
       $("popChat").setAttribute("aria-pressed", "false");
@@ -293,7 +295,7 @@ const popouts = (() => {
       main = make("main"),
       feed = make("div", "feed"),
       list = make("div", "posts"),
-      empty = el("p", "No messages here yet.", "popEmpty"),
+      empty = el("p", tr("No messages here yet."), "popEmpty"),
       latest = button(main, "", () => bottom()),
       replying = make("div", "replying"),
       form = make("form", "compose"),
@@ -303,7 +305,7 @@ const popouts = (() => {
       content = make("div", "content"),
       top = el("header");
     icon(hash, "hash");
-    pick.setAttribute("aria-label", "Channel");
+    pick.setAttribute("aria-label", tr("Channel"));
     pick.onchange = () => openChannel(pick.value);
     page.bar.prepend(hash, pick);
     latest.id = "popLatest";
@@ -311,7 +313,7 @@ const popouts = (() => {
     feed.append(empty, list);
     const art = named(
       button(form, "GIF", () => artPicker(view)),
-      "GIFs, stickers and custom emoji",
+      tr("GIFs, stickers and custom emoji"),
     );
     art.id = "library";
     box.rows = 1;
@@ -319,9 +321,9 @@ const popouts = (() => {
     form.append(box);
     named(
       button(form, "", () => emojiPicker(view), "smile"),
-      "Emoji",
+      tr("Emoji"),
     );
-    const go = named(button(form, "", null, "send"), "Send");
+    const go = named(button(form, "", null, "send"), tr("Send"));
     go.type = "submit";
     go.className = "primary";
     main.prepend(feed);
@@ -330,7 +332,7 @@ const popouts = (() => {
     top.append(heading, el("div", null, "grow"));
     named(
       button(top, "", () => dialog.close(), "x"),
-      "Close",
+      tr("Close"),
     ).id = "close";
     dialog.append(top, content);
     doc.body.append(dialog);
@@ -350,7 +352,9 @@ const popouts = (() => {
       jump(id) {
         const target = rowOf(id);
         if (!target)
-          return page.notice("Original message is outside the loaded history");
+          return page.notice(
+            tr("Original message is outside the loaded history"),
+          );
         target.scrollIntoView({ block: "center" });
         target.animate(
           [
@@ -366,7 +370,7 @@ const popouts = (() => {
         reply = keyOf(m);
         replying.hidden = false;
         replying.replaceChildren(replyLine(m));
-        named(button(replying, "", clear, "x"), "Cancel reply");
+        named(button(replying, "", clear, "x"), tr("Cancel reply"));
         box.focus();
       },
       // Profiles open in the main window, which may be hidden.
@@ -405,7 +409,7 @@ const popouts = (() => {
       end = left < 45;
       if (end) missed = false;
       latest.hidden = left < 160 && !missed;
-      const text = missed ? "New messages" : "Latest messages";
+      const text = missed ? tr("New messages") : tr("Latest messages");
       if (latest.textContent !== text) latest.textContent = text;
       read();
     }
@@ -470,7 +474,7 @@ const popouts = (() => {
       if (key ? !channels.includes(key) : channels.length) {
         const lost = key;
         openChannel(serverAdmin.firstChannel());
-        if (lost) page.notice("#" + lost + " is no longer open to you.");
+        if (lost) page.notice(tr("#{0} is no longer open to you.", lost));
         return;
       }
       const waiting = new Map();
@@ -478,7 +482,9 @@ const popouts = (() => {
         if (pendingPosts.has(keyOf(m)))
           waiting.set(m.channel, (waiting.get(m.channel) || 0) + 1);
       const names = channels.map((name) =>
-        waiting.has(name) ? name + "  (" + waiting.get(name) + " new)" : name,
+        waiting.has(name)
+          ? tr("{0}  ({1} new)", name, waiting.get(name))
+          : name,
       );
       // Rebuilding would close the list while someone is choosing.
       channels.forEach((name, i) => {
@@ -491,7 +497,7 @@ const popouts = (() => {
         pick.lastElementChild.remove();
       pick.value = key || "";
       pick.disabled = !channels.length;
-      const text = (key ? "#" + key : "Chat") + " · -Sugar-";
+      const text = (key ? "#" + key : tr("Chat")) + " · -Sugar-";
       if (doc.title !== text) doc.title = text;
       composer();
     }
@@ -506,12 +512,12 @@ const popouts = (() => {
       box.disabled = !can;
       for (const b of form.querySelectorAll("button")) b.disabled = !can;
       box.placeholder = can
-        ? "Message #" + key
+        ? tr("Message #{0}", key)
         : !me
-          ? "Reconnecting…"
+          ? tr("Reconnecting…")
           : key
-            ? "You can read here, but not post"
-            : "No channel is open to you";
+            ? tr("You can read here, but not post")
+            : tr("No channel is open to you");
     }
     // Kept with the drafts of the main window, in case Sugar crashes.
     const keep = () => document.dispatchEvent(new Event("input"));

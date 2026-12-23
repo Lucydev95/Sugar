@@ -194,7 +194,7 @@ function newCard(p) {
   });
   card.className = "streamCard";
   const text = el("span", null, "streamText"),
-    watch = el("span", "Watch", "watchLabel");
+    watch = el("span", tr("Watch"), "watchLabel");
   icon(watch, "monitor-up");
   text.append(el("b", p.user.name), el("small"), watch);
   card.append(thumbnail(), text);
@@ -214,10 +214,10 @@ function streamCards() {
     const card = cards.get(p),
       game = p.preview?.game || "";
     setThumbnail(card.querySelector(".thumb"), p.preview?.image || "");
-    setText(card.querySelector("small"), game || "Sharing a screen");
+    setText(card.querySelector("small"), game || tr("Sharing a screen"));
     card.setAttribute(
       "aria-label",
-      "Watch " + p.user.name + (game ? " · " + game : ""),
+      tr("Watch {0}{1}", p.user.name, game ? " · " + game : ""),
     );
   }
   liveBadges();
@@ -251,7 +251,7 @@ function updatePeek() {
   setText(peek.querySelector("b"), p.user.name);
   setText(
     peek.querySelector("small"),
-    p.preview?.game || (p.watching ? "Watching" : "Sharing a screen"),
+    p.preview?.game || (p.watching ? tr("Watching") : tr("Sharing a screen")),
   );
   const at = peekRow.getBoundingClientRect(),
     { width, height } = peek.getBoundingClientRect();
@@ -287,7 +287,7 @@ function tileControls(fig, p) {
     "maximize",
   );
   large.className = "tileLarge";
-  large.title = "Make this tile large";
+  large.title = tr("Make this tile large");
   large.setAttribute("aria-label", large.title);
   large.setAttribute("aria-pressed", "false");
   if (!p) return;
@@ -302,7 +302,7 @@ function tileControls(fig, p) {
   range.type = "range";
   range.min = 0;
   range.max = 100;
-  range.setAttribute("aria-label", "Stream volume");
+  range.setAttribute("aria-label", tr("Stream volume"));
   range.oninput = () => {
     p.streamLevel = Number(range.value);
     p.levels();
@@ -324,12 +324,12 @@ function syncTile(p) {
     range = bar.querySelector("input"),
     off = !p.streamLevel;
   if (Number(range.value) !== p.streamLevel) range.value = p.streamLevel;
-  range.title = "Stream volume · " + p.streamLevel + "%";
+  range.title = tr("Stream volume · {0}%", p.streamLevel);
   if (mute.getAttribute("aria-pressed") === String(off)) return;
   mute.replaceChildren();
   icon(mute, off ? "volume-x" : "volume-2");
   mute.setAttribute("aria-pressed", String(off));
-  mute.title = off ? "Unmute stream" : "Mute stream";
+  mute.title = off ? tr("Unmute stream") : tr("Mute stream");
   mute.setAttribute("aria-label", mute.title);
 }
 function setLarge(fig) {
@@ -338,7 +338,7 @@ function setLarge(fig) {
       b = tile.querySelector(".tileLarge");
     tile.classList.toggle("large", on);
     b.setAttribute("aria-pressed", String(on));
-    b.title = on ? "Show all tiles equally" : "Make this tile large";
+    b.title = on ? tr("Show all tiles equally") : tr("Make this tile large");
     b.setAttribute("aria-label", b.title);
   }
   arrangeTiles();

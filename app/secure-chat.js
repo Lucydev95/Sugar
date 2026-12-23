@@ -43,8 +43,9 @@ const privateChat = (() => {
   }
   function failed(p) {
     p.secure = false;
-    p.securityError =
-      "Private chat unavailable. Check both versions and local storage.";
+    p.securityError = tr(
+      "Private chat unavailable. Check both versions and local storage.",
+    );
     refresh(p);
   }
   function opened(p) {
@@ -187,7 +188,7 @@ const privateChat = (() => {
       .then(() => receive(p, m))
       .catch(() => {
         if (m.type === "dm-key") failed(p);
-        else notice("Unable to authenticate a private message.");
+        else notice(tr("Unable to authenticate a private message."));
       });
     return true;
   }

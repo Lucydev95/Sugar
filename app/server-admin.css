@@ -15,6 +15,15 @@ dialog.serverSettings {
 .serverSettings #content .tabs button {
   min-width: 0;
 }
+/* The nine names are longer in other languages. */
+:root:not(:lang(en)) .serverSettings #content .tabs {
+  flex-wrap: wrap;
+}
+:root:not(:lang(en)) .serverSettings #content .tabs button {
+  flex: 1 1 auto;
+  width: auto;
+  padding: 9px 6px;
+}
 .serverSettings h4 {
   margin: 22px 0 8px;
 }

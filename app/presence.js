@@ -2,10 +2,13 @@
 // Online, idle, do not disturb and invisible. The host hides invisible members.
 // This side also closes every direct connection, because those would reveal them.
 const presenceStates = {
-  online: ["Online", "Idle is shown after 10 minutes away from this computer."],
-  idle: ["Idle", "Shown as away until you change it."],
-  dnd: ["Do Not Disturb", "Messages still arrive, without alerts."],
-  invisible: ["Invisible", "Others see you as offline."],
+  online: [
+    tr("Online"),
+    tr("Idle is shown after 10 minutes away from this computer."),
+  ],
+  idle: [tr("Idle"), tr("Shown as away until you change it.")],
+  dnd: [tr("Do Not Disturb"), tr("Messages still arrive, without alerts.")],
+  invisible: [tr("Invisible"), tr("Others see you as offline.")],
 };
 let presenceMode = "online",
   presenceUntil = 0,
@@ -58,7 +61,7 @@ function memberPresence(id) {
   return ["idle", "dnd"].includes(u.presence) ? u.presence : "online";
 }
 const presenceLabel = (id) =>
-  presenceStates[memberPresence(id)]?.[0] || "Offline";
+  presenceStates[memberPresence(id)]?.[0] || tr("Offline");
 const presenceDirect = () =>
   myPresence() !== "invisible" && member(me)?.presence !== "invisible";
 function presenceSync() {
@@ -103,27 +106,25 @@ const inParty = () => !!$("zone").querySelector("[data-party]");
 function choosePresence(mode, minutes) {
   if (mode === "invisible" && !hostHas("presence")) return;
   const ends = [
-    mic && "leave voice",
-    display && "stop sharing your screen",
-    camera && "turn your camera off",
-    inParty() && "leave the party",
+    mic && tr("leave voice"),
+    display && tr("stop sharing your screen"),
+    camera && tr("turn your camera off"),
+    inParty() && tr("leave the party"),
   ].filter(Boolean);
   if (mode !== "invisible" || !ends.length) return presenceSet(mode, minutes);
-  const c = modal("Go invisible?");
+  const c = modal(tr("Go invisible?"));
   c.append(
     el(
       "p",
-      "Others would notice you there, so you will " +
-        ends.join(", ").replace(/, ([^,]+)$/, " and $1") +
-        ".",
+      tr("Others would notice you there, so you will {0}.", tr.list(ends)),
     ),
   );
-  button(c, "Go invisible", () => {
+  button(c, tr("Go invisible"), () => {
     stopMedia();
     presenceSet("invisible");
     openPresence();
   }).className = "primary";
-  button(c, "Cancel", openPresence);
+  button(c, tr("Cancel"), openPresence);
 }
 
 /* things that only work while others can see you */
@@ -146,34 +147,36 @@ function presenceSettled() {
 function askVisible(what) {
   if (presenceDirect()) return Promise.resolve(true);
   return new Promise((done) => {
-    const c = modal("You are invisible");
+    const c = modal(tr("You are invisible"));
     c.append(
       el(
         "p",
-        "To " +
-          what +
-          ", others have to see you. Your status changes to Online for everyone on this server.",
+        tr(
+          "To {0}, others have to see you. Your status changes to Online for everyone on this server.",
+          tr.said(what),
+        ),
       ),
     );
-    button(c, "Appear online and " + what, () => {
+    button(c, tr("Appear online and {0}", tr.said(what)), () => {
       cleanup = () => {};
       $("modal").close();
       presenceSet("online");
       presenceSettled().then(done);
     }).className = "primary";
-    button(c, "Stay invisible", () => $("modal").close());
+    button(c, tr("Stay invisible"), () => $("modal").close());
     cleanup = () => done(false);
   });
 }
-const directNote =
-  "Private messages, files and friend requests go directly between two computers, which would show that you are here. They are unavailable while you are invisible.";
+const directNote = tr(
+  "Private messages, files and friend requests go directly between two computers, which would show that you are here. They are unavailable while you are invisible.",
+);
 function gatePresence() {
   for (const [name, what] of [
-    ["joinVoice", "join voice"],
-    ["openPicker", "share your screen"],
-    ["goLive", "go live"],
-    ["startShare", "share your screen"],
-    ["cameraOn", "turn on your camera"],
+    ["joinVoice", tr("join voice")],
+    ["openPicker", tr("share your screen")],
+    ["goLive", tr("go live")],
+    ["startShare", tr("share your screen")],
+    ["cameraOn", tr("turn on your camera")],
   ]) {
     const run = window[name];
     window[name] = (...args) =>
@@ -184,7 +187,7 @@ function gatePresence() {
   const files = shareFiles;
   window.shareFiles = async (list) => {
     if (!list.length || !me || presenceDirect()) return files(list);
-    if (!(await askVisible("send files"))) return;
+    if (!(await askVisible(tr("send files")))) return;
     // Give the direct connections a moment to open.
     const open = () =>
       [...peers.values()].some((p) => p.dc?.readyState === "open");
@@ -195,7 +198,7 @@ function gatePresence() {
   const tell = tellPeer;
   window.tellPeer = (...args) => {
     if (presenceDirect()) return tell(...args);
-    notice("Friend requests are unavailable while you are invisible.");
+    notice(tr("Friend requests are unavailable while you are invisible."));
     return false;
   };
   const sync = syncConversation;
@@ -208,7 +211,7 @@ function gatePresence() {
       note.id = "dmHidden";
       note.append(el("p", directNote));
       const id = chatWith;
-      button(note, "Appear online", () => {
+      button(note, tr("Appear online"), () => {
         presenceSet("online");
         if (chatWith === id && $("dmHidden")) $("dmText")?.focus();
       });
@@ -228,7 +231,7 @@ function gatePresence() {
       e.preventDefault();
       e.stopImmediatePropagation();
       askVisible(
-        b.id === "startParty" ? "start a party" : "join the party",
+        b.id === "startParty" ? tr("start a party") : tr("join the party"),
       ).then((ok) => ok && b.isConnected && b.click());
     },
     true,
@@ -247,7 +250,7 @@ function presenceMark(holder, state) {
   }
   if (mark.dataset.state === state) return;
   mark.dataset.state = state;
-  mark.title = presenceStates[state]?.[0] || "Offline";
+  mark.title = presenceStates[state]?.[0] || tr("Offline");
   mark.setAttribute("aria-label", mark.title);
 }
 const presenceSeen = (id) => (id === me ? myPresence() : memberPresence(id));
@@ -266,10 +269,10 @@ function presenceMe() {
     line = state === "invisible" ? title : u.status || title;
   presenceMark(root.querySelector(".avatar"), state);
   if (text.lastChild.textContent !== line) text.lastChild.textContent = line;
-  root.title = "Change your status · " + title;
+  root.title = tr("Change your status · {0}", title);
   root.setAttribute(
     "aria-label",
-    u.name + ", " + title + ". Change your status",
+    tr("{0}, {1}. Change your status", u.name, title),
   );
 }
 $("me").setAttribute("role", "button");
@@ -298,16 +301,16 @@ function presenceRow(row) {
   presenceMark(row.querySelector(".avatar"), presenceSeen(id));
   activityLine(row, id);
 }
-const presenceOrder = new Intl.Collator(undefined, {
+const presenceOrder = new Intl.Collator(tr.locale, {
   sensitivity: "base",
   numeric: true,
 });
 function presenceGroups() {
   const root = $("members"),
     groups = [
-      ["invisible", "Invisible · only you"],
-      ["online", "Online"],
-      ["idle", "Idle"],
+      ["invisible", tr("Invisible · only you")],
+      ["online", tr("Online")],
+      ["idle", tr("Idle")],
     ].map(([key, title]) => ({ key, title, rows: [] }));
   for (const row of root.querySelectorAll(".person")) {
     const state = presenceSeen(row.dataset.speaker),
@@ -376,17 +379,20 @@ function presenceFill(card, id) {
 
 /* choosing */
 const presenceClock = (time) =>
-  new Date(time).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  new Date(time).toLocaleTimeString(tr.locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
 let presenceDraw = null;
 const presenceDialog = () => presenceDraw?.();
 function openPresence() {
-  const root = modal("Your status"),
+  const root = modal(tr("Your status")),
     able = hostHas("presence");
   $("modal").className = "presenceDialog";
   const list = el("div", null, "presenceList"),
     rows = {};
   list.setAttribute("role", "group");
-  list.setAttribute("aria-label", "Status");
+  list.setAttribute("aria-label", tr("Status"));
   root.append(list);
   for (const [state, [title, hint]] of Object.entries(presenceStates)) {
     const row = el("div", null, "presenceChoice"),
@@ -406,12 +412,12 @@ function openPresence() {
     if (state !== "dnd") continue;
     const time = el("select");
     time.id = "dndTime";
-    time.setAttribute("aria-label", "How long to stay on Do Not Disturb");
+    time.setAttribute("aria-label", tr("How long to stay on Do Not Disturb"));
     for (const [n, name] of [
-      [0, "Until I change it"],
-      [30, "For 30 minutes"],
-      [60, "For 1 hour"],
-      [480, "For 8 hours"],
+      [0, tr("Until I change it")],
+      [30, tr("For 30 minutes")],
+      [60, tr("For 1 hour")],
+      [480, tr("For 8 hours")],
     ])
       time.add(new Option(name, n));
     time.onchange = () => {
@@ -422,25 +428,31 @@ function openPresence() {
   const about = el(
     "small",
     able
-      ? "While you are invisible, other members see you as if you had left. Voice, screen sharing, parties, private messages and files need you to be visible. The owner and moderators still see you in Server settings, and your name stays on anything you post, edit or react to." +
-          (host
-            ? " You host this server, so people can still tell that it is running."
-            : "")
-      : "The host of this server uses an older Sugar, so everyone sees you as online. Do Not Disturb still silences alerts on this device.",
+      ? tr(
+          "While you are invisible, other members see you as if you had left. Voice, screen sharing, parties, private messages and files need you to be visible. The owner and moderators still see you in Server settings, and your name stays on anything you post, edit or react to.{0}",
+          host
+            ? tr(
+                " You host this server, so people can still tell that it is running.",
+              )
+            : "",
+        )
+      : tr(
+          "The host of this server uses an older Sugar, so everyone sees you as online. Do Not Disturb still silences alerts on this device.",
+        ),
     "presenceAbout",
   );
-  root.append(about, el("h4", "Custom status"));
+  root.append(about, el("h4", tr("Custom status")));
   const form = el("form", null, "presenceStatus"),
     status = el("input"),
     id = me,
     saved = () => JSON.parse(localStorage["profile." + me] || "{}");
   status.id = "quickStatus";
   status.maxLength = 80;
-  status.placeholder = "What are you up to?";
-  status.setAttribute("aria-label", "Custom status");
+  status.placeholder = tr("What are you up to?");
+  status.setAttribute("aria-label", tr("Custom status"));
   status.value = saved().status || "";
   form.append(status);
-  const save = button(form, "Save", null);
+  const save = button(form, tr("Save"), null);
   save.type = "submit";
   const sync = () =>
     (save.disabled = status.value.trim() === (saved().status || ""));
@@ -453,11 +465,16 @@ function openPresence() {
     localStorage["profile." + me] = JSON.stringify(profile);
     api.send({ type: "profile", ...profile });
     sync();
-    notice(profile.status ? "Status saved" : "Status cleared");
+    notice(profile.status ? tr("Status saved") : tr("Status cleared"));
   };
   root.append(form);
   activityFields(root, able);
-  button(root, "Edit picture and banner", () => $("profile").click(), "pencil");
+  button(
+    root,
+    tr("Edit picture and banner"),
+    () => $("profile").click(),
+    "pencil",
+  );
   presenceDraw = () => {
     if (!list.isConnected || !$("modal").open || !me)
       return (presenceDraw = null);
@@ -468,7 +485,7 @@ function openPresence() {
       b.setAttribute("aria-pressed", String(on));
       const text =
         state === "dnd" && on && presenceUntil
-          ? "Until " + presenceClock(presenceUntil) + ", then Online."
+          ? tr("Until {0}, then Online.", presenceClock(presenceUntil))
           : base;
       if (hint.textContent !== text) hint.textContent = text;
     }
@@ -493,7 +510,9 @@ api.listen((m) => {
     presenceStart();
     if (presenceMode === "invisible" && !hostHas("presence"))
       notice(
-        "This server's host uses an older Sugar and can't hide you. Everyone sees you as online.",
+        tr(
+          "This server's host uses an older Sugar and can't hide you. Everyone sees you as online.",
+        ),
       );
   } else if (m.type === "users") {
     const shown = member(me)?.presence || "";

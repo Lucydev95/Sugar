@@ -15,6 +15,7 @@ const mediaRoutes = require("./media-route").routes((m) => client?.send(m));
 const storage = require("./storage");
 const store = require("./store");
 const relayLink = internet();
+const tr = require("./lang");
 const lifecycle = require("./lifecycle").create(require("electron"));
 let handover, leaving;
 let pending = deepLink(process.argv || []),
@@ -95,6 +96,7 @@ if (process.platform === "linux")
     "enable-features",
     "AcceleratedVideoDecodeLinuxGL,AcceleratedVideoEncoder",
   );
+const setLanguage = tr.main(app, app.getPath("userData"));
 app.commandLine.appendSwitch("autoplay-policy", "no-user-gesture-required");
 lifecycle.prepare();
 const started = app.whenReady().then(() => {
@@ -151,6 +153,12 @@ const started = app.whenReady().then(() => {
     return globalShortcut.register(muteKey, () => {
       if (!win.isDestroyed()) win.webContents.send("mute");
     });
+  });
+  // The page may not navigate by itself, so it asks for the reload.
+  handle("language", ({ language, reload }) => {
+    setLanguage(language);
+    desktop.relabel();
+    if (reload) win.webContents.reload();
   });
   require("./platform").install(handle, app, win);
   require("./pages").install(handle, require("electron").shell);
@@ -269,7 +277,7 @@ const started = app.whenReady().then(() => {
   handle("backupNow", (id) => backups.now(id ?? undefined));
   handle("chooseBackupDir", async (id) => {
     const res = await require("electron").dialog.showOpenDialog(win, {
-      title: "Choose a folder for automatic backups",
+      title: tr("Choose a folder for automatic backups"),
       properties: ["openDirectory", "createDirectory"],
     });
     if (res.canceled || !res.filePaths[0]) return false;

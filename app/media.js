@@ -71,7 +71,7 @@ class Peer {
       node.autoplay = true;
       node.muted = true;
       setOutput(node, prefs.output).catch(() =>
-        notice("Output unavailable. Choose a device in Settings."),
+        notice(tr("Output unavailable. Choose a device in Settings.")),
       );
     }
     pc.onicecandidate = (e) => {
@@ -424,7 +424,7 @@ class Peer {
           })
           .catch((e) => {
             console.warn("Media sender", e.message);
-            notice("Could not configure media for " + this.user.name);
+            notice(tr("Could not configure media for {0}", this.user.name));
           });
       }
     }
@@ -490,8 +490,16 @@ function updateMedia() {
   }
   streamPanel();
   $("voice").hidden = !mic;
-  label("mic", muted ? "Unmute mic" : "Mute mic", muted ? "mic-off" : "mic");
-  label("share", display ? "Stop sharing" : "Share screen", "monitor-up");
+  label(
+    "mic",
+    muted ? tr("Unmute mic") : tr("Mute mic"),
+    muted ? "mic-off" : "mic",
+  );
+  label(
+    "share",
+    display ? tr("Stop sharing") : tr("Share screen"),
+    "monitor-up",
+  );
   $("mic").disabled = !mic;
   $("mic").classList.toggle("muted", !!mic && muted);
   $("mic").setAttribute("aria-pressed", String(!!mic && muted));
@@ -559,7 +567,7 @@ async function joinVoice(quiet = false) {
     tracksOff(stream);
     if (ac && ac !== context) ac.close();
     hangup();
-    notice("Check microphone permission and audio devices in Settings.");
+    notice(tr("Check microphone permission and audio devices in Settings."));
   } finally {
     $("voice").disabled = false;
   }
@@ -619,12 +627,14 @@ function effect(notes, wave, ctx = context, output = boardGain) {
   });
 }
 $("sounds").onclick = () => {
-  if (!mic) return notice("Click a voice room to play sounds.");
-  const c = modal("Soundboard");
+  if (!mic) return notice(tr("Click a voice room to play sounds."));
+  const c = modal(tr("Soundboard"));
   c.append(
     el(
       "p",
-      "Sounds play for everyone in your voice channel, even with your mic muted.",
+      tr(
+        "Sounds play for everyone in your voice channel, even with your mic muted.",
+      ),
     ),
   );
   const g = el("div", null, "grid");
@@ -638,7 +648,12 @@ $("sounds").onclick = () => {
   file.accept = "audio/*";
   file.hidden = true;
   c.append(file);
-  button(c, "Add a meme clip from this computer", () => file.click(), "plus");
+  button(
+    c,
+    tr("Add a meme clip from this computer"),
+    () => file.click(),
+    "plus",
+  );
   file.onchange = async () => {
     const f = file.files[0];
     if (!f || !context) return;
@@ -648,16 +663,16 @@ $("sounds").onclick = () => {
       clips.set(f.name, buffer);
       $("sounds").onclick();
     } catch {
-      c.append(el("p", "Unable to open this audio file. Try WAV or MP3."));
+      c.append(el("p", tr("Unable to open this audio file. Try WAV or MP3.")));
     }
   };
   for (const [name, b] of clips) button(g, name, () => playClip(b));
   if (prefs.boardKeys)
     Array.from(g.children)
       .slice(0, 9)
-      .forEach((b, i) => b.append(el("small", " Ctrl+Alt+" + (i + 1))));
+      .forEach((b, i) => b.append(el("small", tr(" Ctrl+Alt+{0}", i + 1))));
   for (const name of clips.keys())
-    button(c, "Remove " + name, async () => {
+    button(c, tr("Remove {0}", name), async () => {
       await saveClip(name, null);
       clips.delete(name);
       $("sounds").onclick();
@@ -666,10 +681,10 @@ $("sounds").onclick = () => {
 const clips = new Map();
 
 const effects = [
-  ["📯  Air horn", [440, 440, 440, 660, 660], "sawtooth"],
-  ["🎺  Sad trombone", [390, 370, 350, 260], "triangle"],
-  ["🪙  Power up", [520, 660, 790, 1040], "square"],
-  ["💥  Bass drop", [130, 90, 58, 43], "sine"],
-  ["👾  Game over", [440, 330, 220, 110], "square"],
-  ["🎉  Victory", [392, 392, 392, 523, 659], "triangle"],
+  [tr("📯  Air horn"), [440, 440, 440, 660, 660], "sawtooth"],
+  [tr("🎺  Sad trombone"), [390, 370, 350, 260], "triangle"],
+  [tr("🪙  Power up"), [520, 660, 790, 1040], "square"],
+  [tr("💥  Bass drop"), [130, 90, 58, 43], "sine"],
+  [tr("👾  Game over"), [440, 330, 220, 110], "square"],
+  [tr("🎉  Victory"), [392, 392, 392, 523, 659], "triangle"],
 ];

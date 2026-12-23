@@ -68,13 +68,13 @@ function micChain(ac, stream, p, { music = false, onLevel, onCut } = {}) {
       cleaner = null;
       cleanupBroken = true;
       route();
-      notice("Noise removal stopped working. Your mic is still on.");
+      notice(tr("Noise removal stopped working. Your mic is still on."));
     };
   if (effect)
     effect.onprocessorerror = () => {
       effect = null;
       route();
-      notice("Voice effect stopped working. Your mic is still on.");
+      notice(tr("Voice effect stopped working. Your mic is still on."));
     };
   route();
   let until = 0;

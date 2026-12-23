@@ -162,19 +162,17 @@ async function findGames() {
 }
 function goLiveHint(name) {
   const preview = prefs.sharePreviews
-    ? " Members see a small preview before they join."
+    ? tr(" Members see a small preview before they join.")
     : "";
   if (!prefs.goLiveAudio)
-    return "Shares the " + name + " window without sound." + preview;
-  return (
-    "Shares the " +
-    name +
-    " window" +
-    (api.windows
-      ? " and its own sound."
-      : " and its own sound when Sugar can match it.") +
-    " No other apps are heard." +
-    preview
+    return tr("Shares the {0} window without sound.{1}", name, preview);
+  return tr(
+    "Shares the {0} window{1} No other apps are heard.{2}",
+    name,
+    api.windows
+      ? tr(" and its own sound.")
+      : tr(" and its own sound when Sugar can match it."),
+    preview,
   );
 }
 function drawGoLive() {
@@ -182,10 +180,10 @@ function drawGoLive() {
     n = liveGames.length;
   const text =
     n === 1
-      ? "Go Live · " + liveGames[0].name
+      ? tr("Go Live · {0}", liveGames[0].name)
       : n
-        ? "Go Live · " + n + " games"
-        : "Go Live";
+        ? tr("Go Live · {0} games", n)
+        : tr("Go Live");
   if (b.textContent !== text) {
     b.replaceChildren(el("span", text));
     icon(b, "radio");
@@ -196,13 +194,13 @@ function drawGoLive() {
     n === 1
       ? goLiveHint(liveGames[0].name)
       : n
-        ? "Choose which game to share."
-        : "Choose a game or window to share.";
+        ? tr("Choose which game to share.")
+        : tr("Choose a game or window to share.");
 }
 function chooseGame() {
-  const c = modal("Go Live"),
+  const c = modal(tr("Go Live")),
     names = liveGames.map((g) => g.name);
-  c.append(el("p", "Choose a game. Everyone on this server can watch."));
+  c.append(el("p", tr("Choose a game. Everyone on this server can watch.")));
   for (const g of liveGames) {
     const b = button(
       c,
@@ -222,8 +220,12 @@ function chooseGame() {
     el(
       "small",
       prefs.goLiveAudio
-        ? "Includes the game's own sound when available. Change this in Settings, under Screen sharing."
-        : "Shares video only. Change this in Settings, under Screen sharing.",
+        ? tr(
+            "Includes the game's own sound when available. Change this in Settings, under Screen sharing.",
+          )
+        : tr(
+            "Shares video only. Change this in Settings, under Screen sharing.",
+          ),
     ),
   );
 }
@@ -258,7 +260,7 @@ async function goLive(game) {
     let source = await pick(wanted);
     if (stopped()) return;
     if (!source) {
-      notice(game.name + " is no longer open. Looking for games again.");
+      notice(tr("{0} is no longer open. Looking for games again.", game.name));
       return;
     }
     const sound = source.sound;
@@ -267,10 +269,10 @@ async function goLive(game) {
       source = await pick(false);
       if (source && !stopped())
         live = await startShare(source, goLiveDraft(""));
-      if (live) notice("Live with video only. Game sound is unavailable.");
+      if (live) notice(tr("Live with video only. Game sound is unavailable."));
     } else if (live && sound) dropDeadSound();
     else if (live && wanted)
-      notice("Live with video only. Could not match this game's sound.");
+      notice(tr("Live with video only. Could not match this game's sound."));
   } finally {
     goingLive = false;
     drawGoLive();

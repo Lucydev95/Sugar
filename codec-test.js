@@ -5,6 +5,7 @@ const vp8 = { mimeType: "video/VP8" },
   h264 = { mimeType: "video/H264", sdpFmtpLine: "packetization-mode=1" },
   vp9 = { mimeType: "video/VP9" };
 const context = {
+  tr: require("./app/lang"),
   activeProfile: { priority: "detail", fps: 60, mbps: 30 },
   navigator: {},
   setTimeout,

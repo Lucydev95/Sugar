@@ -1,4 +1,5 @@
 // Theme editor, OLED, glass, wallpaper and accessibility in the real app.
+globalThis.tr = require("./app/lang");
 const { _electron } = require("playwright"),
   assert = require("node:assert"),
   fs = require("node:fs"),

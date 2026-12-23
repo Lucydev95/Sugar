@@ -5,7 +5,7 @@ const linkQuality = (() => {
   const EVERY = 5000,
     WINDOW = 5000,
     order = ["poor", "fair", "good"];
-  const words = { good: "Good", fair: "Fair", poor: "Weak" };
+  const words = { good: tr("Good"), fair: tr("Fair"), poor: tr("Weak") };
   const limits = { rtt: [90, 200], loss: [0.01, 0.04] };
   // ease below 1 asks for a clear improvement before calling it better.
   function rate({ rtt, loss }, ease = 1) {
@@ -136,38 +136,44 @@ const linkQuality = (() => {
     };
   }
   const delay = (ms) =>
-    ms >= 4000 ? "over 4 seconds" : Math.max(1, Math.round(ms)) + " ms";
+    ms >= 4000 ? tr("over 4 seconds") : Math.max(1, Math.round(ms)) + " ms";
   // What the icon says for a person, or for you and the host.
   function describe(s, own, time = performance.now()) {
     if (own)
       return (
         s.level && {
           look: s.level,
-          text: words[s.level] + " connection to the host, " + delay(s.rtt),
+          text: tr(
+            "{0} connection to the host, {1}",
+            words[s.level],
+            delay(s.rtt),
+          ),
         }
       );
     if (s?.level)
       return {
         look: s.level,
         hosted: s.path === "host",
-        text:
-          words[s.level] +
-          " connection" +
-          (s.path === "host"
-            ? " through the host"
+        text: tr(
+          "{0} connection{1}, {2}{3}",
+          words[s.level],
+          s.path === "host"
+            ? tr(" through the host")
             : s.path === "turn"
-              ? " through your TURN relay"
-              : "") +
-          ", " +
-          delay(s.rtt) +
-          (s.loss >= 0.005 ? ", " + Math.round(s.loss * 100) + "% lost" : ""),
+              ? tr(" through your TURN relay")
+              : "",
+          delay(s.rtt),
+          s.loss >= 0.005 ? tr(", {0}% lost", Math.round(s.loss * 100)) : "",
+        ),
       };
     return s && !s.up && time - s.since > 20000
       ? {
           look: "none",
-          text: "No connection for voice or streams. Chat goes through the host",
+          text: tr(
+            "No connection for voice or streams. Chat goes through the host",
+          ),
         }
-      : { look: "measuring", text: "Measuring the connection" };
+      : { look: "measuring", text: tr("Measuring the connection") };
   }
   const NS = "http://www.w3.org/2000/svg";
   // Filled bars count up. Dots mean measuring, a cross means no connection.
@@ -204,7 +210,7 @@ const linkQuality = (() => {
       badge.setAttribute("role", "img");
       row.append(badge);
     }
-    const look = view.look + (view.hosted ? " hosted" : "");
+    const look = view.look + (view.hosted ? tr(" hosted") : "");
     if (badge.dataset.look !== look) {
       badge.dataset.look = look;
       badge.replaceChildren(picture(view.look, view.hosted));

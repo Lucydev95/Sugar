@@ -10,7 +10,6 @@ const hostNow = () => Date.now() + clockSkew;
 function setHostClock(now) {
   if (Number.isFinite(now)) clockSkew = now - Date.now();
 }
-const countOf = (n, one, many = one + "s") => n + " " + (n === 1 ? one : many);
 // A dialog that stays open until the host accepted or refused what it sent.
 let postForm = null;
 function submitForm(form, id, done) {
@@ -34,7 +33,7 @@ function submitForm(form, id, done) {
     },
   };
   const timer = setTimeout(
-    () => mine.fail("The host did not answer. Try again."),
+    () => mine.fail(tr("The host did not answer. Try again.")),
     10000,
   );
   go.disabled = true;
@@ -74,7 +73,9 @@ function pollState(s) {
     mine: Array.isArray(s.mine) ? s.mine.filter(whole) : [],
     who: Array.isArray(s.who)
       ? s.who.map((l) =>
-          Array.isArray(l) ? l.map((w) => String(w?.name || "Someone")) : [],
+          Array.isArray(l)
+            ? l.map((w) => String(w?.name || tr("Someone")))
+            : [],
         )
       : null,
     closed: s.closed === true,
@@ -97,13 +98,13 @@ function drawPoll(text, m, view) {
     box = el("div", null, "poll");
   box.dataset.poll = key;
   box.setAttribute("role", "group");
-  box.setAttribute("aria-label", "Poll: " + poll.question);
+  box.setAttribute("aria-label", tr("Poll: {0}", poll.question));
   box.append(
     smallEmojis(el("b", poll.question)),
     el(
       "small",
-      (poll.many ? "Choose one or more" : "Choose one") +
-        (poll.anonymous ? " · Anonymous" : ""),
+      (poll.many ? tr("Choose one or more") : tr("Choose one")) +
+        (poll.anonymous ? tr(" · Anonymous") : ""),
     ),
   );
   const state = () => pollStates.get(key);
@@ -139,24 +140,24 @@ function drawPoll(text, m, view) {
     info = el("small");
   foot.append(info);
   box.append(foot);
-  const voters = button(foot, "Show votes", () =>
+  const voters = button(foot, tr("Show votes"), () =>
       showVoters(poll, state(), view),
     ),
-    end = button(foot, "Close poll", () => {
-      const root = view.modal("Close this poll?");
+    end = button(foot, tr("Close poll"), () => {
+      const root = view.modal(tr("Close this poll?"));
       root.append(
-        el("p", "Nobody can vote after that. The results stay visible."),
+        el("p", tr("Nobody can vote after that. The results stay visible.")),
       );
       button(
         root,
-        "Close poll",
+        tr("Close poll"),
         () => {
           api.send({ type: "poll", op: "close", ...ref });
           view.close();
         },
         "check",
       );
-      button(root, "Keep it open", () => view.close());
+      button(root, tr("Keep it open"), () => view.close());
     });
   box.update = () => {
     const s = state(),
@@ -169,7 +170,10 @@ function drawPoll(text, m, view) {
       b.setAttribute("aria-pressed", String(mine));
       b.setAttribute(
         "aria-label",
-        title + (known ? ", " + countOf(n, "vote") + ", " + part + "%" : ""),
+        title +
+          (known
+            ? ", " + tr.count(n, "{0} vote", "{0} votes") + ", " + part + "%"
+            : ""),
       );
       b.disabled = !known || s.closed || reader;
       b.title =
@@ -182,20 +186,20 @@ function drawPoll(text, m, view) {
       share.textContent = known ? n + " · " + part + "%" : "";
     });
     info.textContent = known
-      ? countOf(s.voters, "voter") +
+      ? tr.count(s.voters, "{0} voter", "{0} voters") +
         " · " +
         (s.closed
-          ? "Closed"
+          ? tr("Closed")
           : reader
-            ? "Your role can't vote"
+            ? tr("Your role can't vote")
             : s.ends
-              ? "Closes " + eventDate(s.ends)
+              ? tr("Closes {0}", eventDate(s.ends))
               : s.mine.length
-                ? "Click your choice again to withdraw it"
-                : "Open")
+                ? tr("Click your choice again to withdraw it")
+                : tr("Open"))
       : s === undefined
-        ? "Loading results…"
-        : "The results are no longer kept.";
+        ? tr("Loading results…")
+        : tr("The results are no longer kept.");
     voters.hidden = !known || !s.who || !s.voters;
     end.hidden = !known || s.closed || !(m.from === me || manager());
   };
@@ -211,13 +215,13 @@ function drawPoll(text, m, view) {
   return true;
 }
 function showVoters(poll, s, view) {
-  const root = view.modal("Votes");
+  const root = view.modal(tr("Votes"));
   root.append(smallEmojis(el("p", poll.question)));
   poll.options.forEach((title, i) => {
     const names = s.who[i] || [];
     root.append(
       smallEmojis(el("h4", title + " · " + names.length)),
-      el("p", names.join(", ") || "Nobody yet"),
+      el("p", names.join(", ") || tr("Nobody yet")),
     );
   });
 }
@@ -226,14 +230,14 @@ let pollDraft = null;
 function pollRenamed(from, to) {
   if (pollDraft?.channel !== from) return;
   pollDraft.channel = to;
-  if (pollDraft.open()) $("heading").textContent = "New poll in #" + to;
+  if (pollDraft.open()) $("heading").textContent = tr("New poll in #{0}", to);
 }
 function createPoll() {
   if (!serverAdmin.canPost(channel))
-    return notice("Your role can't post in this channel.");
+    return notice(tr("Your role can't post in this channel."));
   const target = (pollDraft = { channel }),
     reply = replyKey,
-    root = modal("New poll in #" + channel),
+    root = modal(tr("New poll in #{0}", channel)),
     form = el("form", null, "postForm");
   root.append(form);
   target.open = () => form.isConnected && $("modal").open;
@@ -243,19 +247,19 @@ function createPoll() {
     parent.append(l);
     return field;
   };
-  const question = label("Question", el("input"));
+  const question = label(tr("Question"), el("input"));
   question.id = "pollQuestion";
   question.maxLength = 200;
-  question.placeholder = "What do we play tonight?";
-  form.append(el("h4", "Answers"));
+  question.placeholder = tr("What do we play tonight?");
+  form.append(el("h4", tr("Answers")));
   const list = el("div", null, "pollAnswers");
   form.append(list);
-  const add = button(form, "Add an answer", () => addRow().focus(), "plus");
+  const add = button(form, tr("Add an answer"), () => addRow().focus(), "plus");
   add.id = "pollAdd";
   const rows = () => [...list.querySelectorAll("input")];
   function number() {
     rows().forEach((f, i) => {
-      f.placeholder = "Answer " + (i + 1);
+      f.placeholder = tr("Answer {0}", i + 1);
       f.setAttribute("aria-label", f.placeholder);
       f.nextSibling.hidden = rows().length <= 2;
     });
@@ -277,7 +281,7 @@ function createPoll() {
       },
       "x",
     );
-    remove.title = "Remove this answer";
+    remove.title = tr("Remove this answer");
     remove.setAttribute("aria-label", remove.title);
     field.onkeydown = (e) => {
       if (e.key !== "Enter" || e.isComposing) return;
@@ -292,29 +296,31 @@ function createPoll() {
   addRow();
   addRow();
   const model = { many: false, anonymous: false };
-  toggle(form, "many", "Allow several answers", model);
-  toggle(form, "anonymous", "Anonymous", model);
+  toggle(form, "many", tr("Allow several answers"), model);
+  toggle(form, "anonymous", tr("Anonymous"), model);
   form.append(
     el(
       "small",
-      "Anonymous polls show only the numbers to everyone, you included. The hosting computer stores the votes so they can be changed.",
+      tr(
+        "Anonymous polls show only the numbers to everyone, you included. The hosting computer stores the votes so they can be changed.",
+      ),
     ),
   );
-  const ends = label("Closes after", el("select"));
+  const ends = label(tr("Closes after"), el("select"));
   ends.id = "pollEnds";
   for (const [title, n] of [
-    ["No time limit", 0],
-    ["5 minutes", 300],
-    ["1 hour", 3600],
-    ["8 hours", 28800],
-    ["1 day", 86400],
-    ["3 days", 259200],
-    ["1 week", 604800],
+    [tr("No time limit"), 0],
+    [tr("5 minutes"), 300],
+    [tr("1 hour"), 3600],
+    [tr("8 hours"), 28800],
+    [tr("1 day"), 86400],
+    [tr("3 days"), 259200],
+    [tr("1 week"), 604800],
   ])
     ends.add(new Option(title, n));
   const problem = el("small", null, "problem");
   problem.setAttribute("role", "alert");
-  const go = el("button", "Post poll", "primary");
+  const go = el("button", tr("Post poll"), "primary");
   go.id = "pollCreate";
   icon(go, "send");
   form.append(problem, go);
@@ -325,11 +331,11 @@ function createPoll() {
       .map((f) => f.value.trim())
       .filter(Boolean);
     problem.textContent = !question.value.trim()
-      ? "Write a question first."
+      ? tr("Write a question first.")
       : options.length < 2
-        ? "Add at least two answers."
+        ? tr("Add at least two answers.")
         : new Set(options).size < options.length
-          ? "Two answers are the same."
+          ? tr("Two answers are the same.")
           : "";
     if (problem.textContent)
       return (question.value.trim() ? rows()[0] : question).focus();
@@ -359,7 +365,7 @@ const moreMenu = (() => {
   menu.id = "moreMenu";
   menu.hidden = true;
   menu.setAttribute("role", "menu");
-  menu.setAttribute("aria-label", "Add to the channel");
+  menu.setAttribute("aria-label", tr("Add to the channel"));
   $("compose").append(menu);
   function close(focus = false) {
     if (menu.hidden) return;
@@ -370,8 +376,8 @@ const moreMenu = (() => {
   function open() {
     menu.replaceChildren();
     for (const [title, i, feature, fn] of [
-      ["Create a poll", "chart-bar", "polls", createPoll],
-      ["Plan an event", "calendar", "events", () => editEvent()],
+      [tr("Create a poll"), "chart-bar", "polls", createPoll],
+      [tr("Plan an event"), "calendar", "events", () => editEvent()],
     ]) {
       if (!hostHas(feature)) continue;
       const b = button(

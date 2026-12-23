@@ -25,7 +25,7 @@ function storeBookmarks(list) {
   try {
     localStorage["bookmarks." + me] = JSON.stringify(list);
   } catch {
-    notice("Local storage full. Remove some bookmarks first.");
+    notice(tr("Local storage full. Remove some bookmarks first."));
     return false;
   }
   savedPosts = { owner: me, list };
@@ -37,12 +37,12 @@ function toggleBookmark(m) {
     key = keyOf(m);
   if (bookmarked(key)) {
     if (storeBookmarks(list.filter((b) => keyOf(b) !== key)))
-      notice("Bookmark removed");
+      notice(tr("Bookmark removed"));
     return;
   }
   if (list.length >= bookmarkLimit)
     return notice(
-      "You have " + bookmarkLimit + " bookmarks. Remove some first.",
+      tr("You have {0} bookmarks. Remove some first.", bookmarkLimit),
     );
   const { from, id, name, channel, time } = m;
   if (
@@ -60,7 +60,7 @@ function toggleBookmark(m) {
       },
     ])
   )
-    notice("Bookmarked on this device");
+    notice(tr("Bookmarked on this device"));
 }
 function bookmarkTool(actions, m) {
   const key = keyOf(m);
@@ -77,7 +77,7 @@ function bookmarkTool(actions, m) {
   b.mark = () => {
     const on = bookmarked(key);
     b.classList.toggle("on", on);
-    b.title = on ? "Remove bookmark" : "Bookmark";
+    b.title = on ? tr("Remove bookmark") : tr("Bookmark");
     b.setAttribute("aria-label", b.title);
   };
   b.mark();
@@ -113,12 +113,12 @@ function moveBookmarks(from, to) {
     );
 }
 function openBookmarks() {
-  const root = modal("Bookmarks");
+  const root = modal(tr("Bookmarks"));
   $("modal").className = "wide";
   const query = el("input");
   query.type = "search";
   query.id = "bookmarkQuery";
-  query.placeholder = "Search bookmarks and notes";
+  query.placeholder = tr("Search bookmarks and notes");
   query.setAttribute("aria-label", query.placeholder);
   query.oninput = drawBookmarks;
   const list = el("div");
@@ -127,7 +127,9 @@ function openBookmarks() {
     query,
     el(
       "small",
-      "Only you can see these. They are saved as readable copies on this device, for this server.",
+      tr(
+        "Only you can see these. They are saved as readable copies on this device, for this server.",
+      ),
     ),
     list,
   );
@@ -157,14 +159,14 @@ function drawBookmarks() {
           " · " +
           b.name +
           " · " +
-          new Date(b.time).toLocaleString(),
+          new Date(b.time).toLocaleString(tr.locale),
       ),
       snippet(b.text, terms),
     );
     const note = el("input");
     note.maxLength = 200;
-    note.placeholder = "Add a note";
-    note.setAttribute("aria-label", "Note for the message by " + b.name);
+    note.placeholder = tr("Add a note");
+    note.setAttribute("aria-label", tr("Note for the message by {0}", b.name));
     note.value = b.note || "";
     note.onchange = () =>
       storeBookmarks(
@@ -177,7 +179,7 @@ function drawBookmarks() {
     };
     const foot = el("div", null, "bookmarkFoot");
     foot.append(note);
-    button(foot, "Jump to message", () => pastPosts.show(b), "arrow-right");
+    button(foot, tr("Jump to message"), () => pastPosts.show(b), "arrow-right");
     const x = button(
       foot,
       "",
@@ -190,7 +192,7 @@ function drawBookmarks() {
       },
       "x",
     );
-    x.title = "Remove bookmark";
+    x.title = tr("Remove bookmark");
     x.setAttribute("aria-label", x.title);
     row.append(foot);
     root.append(row);
@@ -207,8 +209,10 @@ function drawBookmarks() {
       el(
         "p",
         terms.length
-          ? "No matching bookmarks."
-          : "Point at a message and choose the bookmark icon to keep it here.",
+          ? tr("No matching bookmarks.")
+          : tr(
+              "Point at a message and choose the bookmark icon to keep it here.",
+            ),
       ),
     );
 }

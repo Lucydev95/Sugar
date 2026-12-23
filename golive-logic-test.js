@@ -4,6 +4,7 @@ const vm = require("node:vm"),
 const { matchSound } = require("./app/gaming-main");
 const node = { classList: { toggle() {} }, replaceChildren() {} };
 const env = vm.createContext({
+  tr: require("./app/lang"),
   $: () => node,
   window: { addEventListener() {} },
 });

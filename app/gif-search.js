@@ -4,7 +4,7 @@
 // prefs.klipy is null until the person chooses, then true or false.
 const gifAddress = (text) => (klipy.key ? klipy.picture(text) : "");
 // For quotes, alerts and lists, which show no pictures.
-const withoutGif = (text) => (gifAddress(text) ? "Sent a GIF" : text);
+const withoutGif = (text) => (gifAddress(text) ? tr("Sent a GIF") : text);
 const gifSearchOffered = () => !!klipy.key && prefs.klipy !== false;
 
 function allowGifs(allow) {
@@ -52,7 +52,7 @@ function gifPicture(url, title) {
   img.onload = box.move;
   img.onerror = () => {
     box.classList.add("failed");
-    box.replaceChildren(el("small", "This GIF could not be loaded."));
+    box.replaceChildren(el("small", tr("This GIF could not be loaded.")));
   };
   box.append(img, still);
   img.src = url;
@@ -74,19 +74,20 @@ function gifMessage(url) {
     if (show)
       return box.replaceChildren(
         gifPicture(url, "GIF"),
-        el("small", "GIF from KLIPY"),
+        el("small", tr("GIF from KLIPY")),
       );
     box.replaceChildren(
-      el("b", "GIF from KLIPY"),
-      el("small", "Loading it shows KLIPY your IP address."),
+      el("b", tr("GIF from KLIPY")),
+      el("small", tr("Loading it shows KLIPY your IP address.")),
     );
     const row = group(box, "gifChoices");
-    button(row, "Show", () => {
+    button(row, tr("Show"), () => {
       once = true;
       box.settle();
     });
     if (prefs.klipy !== false)
-      button(row, "Always show", () => allowGifs(true)).className = "primary";
+      button(row, tr("Always show"), () => allowGifs(true)).className =
+        "primary";
   };
   box.settle();
   return box;
@@ -96,33 +97,39 @@ function gifMessage(url) {
 function gifQuestion(list) {
   const box = el("div", null, "gifQuestion");
   box.append(
-    el("h4", "Search GIFs with KLIPY?"),
+    el("h4", tr("Search GIFs with KLIPY?")),
     el(
       "p",
-      "KLIPY is an outside company with its own rules. It did not make or approve Sugar. It gets the words you search for and your IP address. GIFs that others send you load from KLIPY too. It never gets your name or your messages.",
+      tr(
+        "KLIPY is an outside company with its own rules. It did not make or approve Sugar. It gets the words you search for and your IP address. GIFs that others send you load from KLIPY too. It never gets your name or your messages.",
+      ),
     ),
     el(
       "p",
-      "KLIPY is for people aged 13 or older, and 16 or older in the EU. You can turn this off again in Settings, under Network & updates.",
+      tr(
+        "KLIPY is for people aged 13 or older, and 16 or older in the EU. You can turn this off again in Settings, under Network & updates.",
+      ),
     ),
   );
   const row = group(box, "row");
-  const yes = button(row, "Turn on", () => allowGifs(true), "check");
+  const yes = button(row, tr("Turn on"), () => allowGifs(true), "check");
   yes.id = "gifsOn";
   yes.className = "primary";
-  button(row, "Keep off", () => allowGifs(false), "x").id = "gifsOff";
+  button(row, tr("Keep off"), () => allowGifs(false), "x").id = "gifsOff";
   button(
     row,
-    "Its privacy policy",
+    tr("Its privacy policy"),
     () => api.openPage("klipy"),
     "external-link",
   );
   list.replaceChildren(box);
 }
 const gifProblems = {
-  busy: "Too many searches right now. Try again in a while.",
-  failed: "KLIPY could not be reached. Check your connection and try again.",
-  off: "GIF search is not available in this version.",
+  busy: tr("Too many searches right now. Try again in a while."),
+  failed: tr(
+    "KLIPY could not be reached. Check your connection and try again.",
+  ),
+  off: tr("GIF search is not available in this version."),
 };
 // One for each open picker. `changed` runs after new results are drawn.
 function gifSearch(list, changed) {
@@ -138,13 +145,13 @@ function gifSearch(list, changed) {
   const alive = (mine) => mine === turn && list.isConnected;
   function say(text, again) {
     status.replaceChildren(text);
-    if (again) button(status, "Try again", again, "refresh-cw");
+    if (again) button(status, tr("Try again"), again, "refresh-cw");
   }
   async function load() {
     if (busy) return;
     busy = true;
     const mine = turn;
-    say("Loading…");
+    say(tr("Loading…"));
     const answer = await api
       .gifSearch({ query, page: page + 1 })
       .catch(() => ({ problem: "failed" }));
@@ -164,7 +171,7 @@ function gifSearch(list, changed) {
       cell.onblur = () => cell.firstChild.point?.(false);
       grid.append(cell);
     }
-    say(grid.childElementCount ? "" : "Nothing found.");
+    say(grid.childElementCount ? "" : tr("Nothing found."));
     changed();
     nearEnd();
   }
@@ -189,7 +196,7 @@ function gifSearch(list, changed) {
         more = busy = false;
         grid = el("div", null, "gifGrid");
         clearTimeout(timer);
-        say("Loading…");
+        say(tr("Loading…"));
         timer = setTimeout(() => list.isConnected && load(), wait);
       }
       list.replaceChildren(grid, status);

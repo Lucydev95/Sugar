@@ -31,7 +31,7 @@ const channelMenu = (() => {
       );
       if (unread.length)
         list.push([
-          "Mark as read",
+          tr("Mark as read"),
           "check",
           () => {
             for (const m of unread) pendingPosts.delete(keyOf(m));
@@ -41,7 +41,7 @@ const channelMenu = (() => {
       const muted = channelMuted(name);
       list.push(
         [
-          muted ? "Unmute" : "Mute",
+          muted ? tr("Unmute") : tr("Mute"),
           muted ? "bell" : "bell-off",
           () => {
             const rules = alertSettings().channels;
@@ -50,28 +50,30 @@ const channelMenu = (() => {
           },
         ],
         [
-          "Notification settings",
+          tr("Notification settings"),
           "sliders-horizontal",
           () => openNotifications(name),
         ],
       );
     } else if (mic && $("zone").value === name)
-      list.push(["Leave", "phone-off", hangup]);
+      list.push([tr("Leave"), "phone-off", hangup]);
     else if (serverAdmin.canJoin(name))
-      list.push(["Join", "volume-2", () => rowOf({ kind, name })?.click()]);
+      list.push([tr("Join"), "volume-2", () => rowOf({ kind, name })?.click()]);
     if (manager())
       list.push([
-        "Rename",
+        tr("Rename"),
         "pencil",
         () => serverAdmin.renameChannel(kind, name),
       ]);
     if (serverAdmin.canDelete())
       list.push([
-        "Delete",
+        tr("Delete"),
         "trash-2",
         () => serverAdmin.deleteChannel(kind, name),
         names(kind).length < 2 &&
-          "Keep at least one " + (kind === "text" ? "channel" : "voice room"),
+          (kind === "text"
+            ? tr("Keep at least one channel")
+            : tr("Keep at least one voice room")),
       ]);
     return list;
   }
@@ -91,12 +93,12 @@ const channelMenu = (() => {
           const there = exists(target);
           close(true);
           if (there) act();
-          else notice("That channel no longer exists.");
+          else notice(tr("That channel no longer exists."));
         },
         i,
       );
       b.setAttribute("role", "menuitem");
-      if (title === "Delete") b.classList.add("danger");
+      if (title === tr("Delete")) b.classList.add("danger");
       if (blocked) {
         b.disabled = true;
         b.title = blocked;

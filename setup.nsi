@@ -14,12 +14,12 @@ AllowSkipFiles off
 !define MUI_ICON "sugar.ico"
 !define MUI_UNICON "sugar.ico"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "wizard.bmp"
-!define MUI_WELCOMEPAGE_TITLE "Welcome to -Sugar-"
-!define MUI_WELCOMEPAGE_TEXT "Chat, talk and share your screen with friends.$\r$\n$\r$\nSetup installs Sugar for your Windows account. Close Sugar before continuing. If you used Sugar here before, your saved rooms, chats and settings are kept."
-!define MUI_COMPONENTSPAGE_TEXT_TOP "Sugar includes a Start menu entry and support for invitation links. Choose whether to keep a shortcut on your desktop."
-!define MUI_FINISHPAGE_TITLE "Sugar is ready"
+!define MUI_WELCOMEPAGE_TITLE "$(welcomeTitle)"
+!define MUI_WELCOMEPAGE_TEXT "$(welcomeText)"
+!define MUI_COMPONENTSPAGE_TEXT_TOP "$(componentsText)"
+!define MUI_FINISHPAGE_TITLE "$(finishTitle)"
 !define MUI_FINISHPAGE_RUN "$INSTDIR\-Sugar-.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Launch -Sugar-"
+!define MUI_FINISHPAGE_RUN_TEXT "$(finishRun)"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
@@ -28,13 +28,16 @@ AllowSkipFiles off
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
-!include "FileFunc.nsh"
-!include "swap.nsh"
+!insertmacro MUI_LANGUAGE "Hungarian"
+!insertmacro MUI_LANGUAGE "Polish"
 ; The person's own data. See the profile in app/main.js.
 Var EraseData
 !define DATA "$APPDATA\-Sugar-"
 !define OLDDATA "$APPDATA\Rally"
-Section "Sugar desktop app" core
+!include /CHARSET=UTF8 "setup-lang.nsh"
+!include "FileFunc.nsh"
+!include "swap.nsh"
+Section "$(coreName)" core
 SectionIn RO
 ; An exchange that stopped halfway was undone in .onInit, if possible. Its
 ; files are needed, so do not start another one.
@@ -53,7 +56,7 @@ StrCpy $R9 "files"
 !insertmacro SugarFiles FlushFile
 ${If} $R9 == ""
 ${AndIf} ${FileExists} "$INSTDIR\-Sugar-.exe"
-  DetailPrint "Testing the new version"
+  DetailPrint "$(testing)"
   Call testNew
   ${If} $R0 != "0"
     StrCpy $R9 "self-test"
@@ -65,7 +68,7 @@ ${AndIf} ${FileExists} "$INSTDIR\-Sugar-.exe"
   ${EndIf}
 ${EndIf}
 ${If} $R9 == ""
-  DetailPrint "Replacing the files"
+  DetailPrint "$(replacing)"
   CreateDirectory "${WORK}\old"
   !insertmacro SugarFolders MakeOldDir
   !insertmacro SugarFolders MakeDir
@@ -82,9 +85,9 @@ ${EndIf}
 ${If} $R9 != ""
   Call keepOld
   ${If} $R4 == "self-test"
-    MessageBox MB_OK|MB_ICONSTOP "Sugar ${VERSION} did not start in a test on this computer. Your installed version was kept." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "$(testFailed)" /SD IDOK
   ${Else}
-    MessageBox MB_OK|MB_ICONSTOP "The files could not be replaced. Your installed version was kept. Quit Sugar and try again." /SD IDOK
+    MessageBox MB_OK|MB_ICONSTOP "$(notReplaced)" /SD IDOK
   ${EndIf}
   Abort
 ${EndIf}
@@ -100,7 +103,7 @@ WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SugarChat"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SugarChat" "DisplayVersion" "${VERSION}"
 WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\SugarChat" "UninstallString" '"$INSTDIR\Uninstall.exe"'
 SectionEnd
-Section "Desktop shortcut" desktop
+Section "$(desktopName)" desktop
 CreateShortcut "$DESKTOP\-Sugar-.lnk" "$INSTDIR\-Sugar-.exe" "" "$INSTDIR\sugar.ico"
 SectionEnd
 Section -Preferences
@@ -109,8 +112,8 @@ Section -Preferences
   ${EndIf}
 SectionEnd
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${core} "Install voice, screen sharing, chat and local hosting for your Windows account."
-  !insertmacro MUI_DESCRIPTION_TEXT ${desktop} "Place a Sugar shortcut on your desktop. Clear this option to remove an existing shortcut."
+  !insertmacro MUI_DESCRIPTION_TEXT ${core} "$(coreText)"
+  !insertmacro MUI_DESCRIPTION_TEXT ${desktop} "$(desktopText)"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 ; Used after going back to an older version, so Sugar comes back by itself.
 Section -Reopen
@@ -190,10 +193,10 @@ Function un.askData
   ${AndIfNot} ${FileExists} "${OLDDATA}\rooms\*.*"
     Return
   ${EndIf}
-  MessageBox MB_YESNOCANCEL|MB_ICONQUESTION "Do you want to keep your chats, servers and settings on this computer?$\r$\n$\r$\nYes: they come back when you install Sugar again.$\r$\nNo: they are deleted together with Sugar." IDYES keep IDNO sure
+  MessageBox MB_YESNOCANCEL|MB_ICONQUESTION "$(keepData)" IDYES keep IDNO sure
   Abort
   sure:
-  MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "Delete everything for good?$\r$\n$\r$\nThis deletes your chats, private messages, settings and every server you host on this computer, for all of its members. It cannot be undone. Files, clips and backups you saved elsewhere stay." IDYES erase
+  MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "$(eraseData)" IDYES erase
   Abort
   erase:
   StrCpy $EraseData 1
@@ -215,7 +218,7 @@ DeleteRegValue HKCU "${RUNONCE}" "SugarRepair"
 RMDir /r "${WORK}"
 RMDir "$INSTDIR"
 ${If} $EraseData == 1
-  DetailPrint "Deleting your chats, servers and settings"
+  DetailPrint "$(erasing)"
   StrCpy $R1 0
   ; Virus scanners can hold a file for a moment.
   ${Do}
@@ -230,7 +233,7 @@ ${If} $EraseData == 1
     ${EndIf}
     IntOp $R1 $R1 + 1
     ${If} $R1 >= 20
-      MessageBox MB_OK|MB_ICONEXCLAMATION "Some of your data could not be deleted. You can delete this folder yourself:$\r$\n${DATA}" /SD IDOK
+      MessageBox MB_OK|MB_ICONEXCLAMATION "$(notErased)" /SD IDOK
       ${ExitDo}
     ${EndIf}
     Sleep 500

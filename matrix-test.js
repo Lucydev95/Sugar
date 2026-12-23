@@ -16,6 +16,7 @@ const node = () => ({
   close() {},
 });
 const env = {
+  tr: require("./app/lang"),
   $: (id) => (nodes[id] ??= node()),
   group: node,
   el: node,

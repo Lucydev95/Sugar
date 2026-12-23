@@ -155,7 +155,7 @@ const roomLayout = (() => {
     bar.setAttribute("role", "separator");
     bar.setAttribute("aria-label", title);
     bar.setAttribute("aria-controls", target);
-    bar.title = "Drag to resize. Double-click to reset.";
+    bar.title = tr("Drag to resize. Double-click to reset.");
     let from = null;
     // Where the size grows: right or down is 1, left is -1.
     const place = (e) => (model.across() ? e.clientX : e.clientY);
@@ -224,7 +224,7 @@ const roomLayout = (() => {
       bar.setAttribute("aria-valuemin", Math.round(Math.min(low, now)));
       bar.setAttribute("aria-valuemax", Math.round(Math.max(high, now)));
       bar.setAttribute("aria-valuenow", now);
-      bar.setAttribute("aria-valuetext", now + " pixels");
+      bar.setAttribute("aria-valuetext", tr("{0} pixels", now));
     }
     return { bar, describe };
   }
@@ -248,12 +248,12 @@ const roomLayout = (() => {
     });
   let streamBar;
   const dividers = {
-    nav: panelBar("nav", "Resize channels"),
-    aside: panelBar("aside", "Resize members"),
+    nav: panelBar("nav", tr("Resize channels")),
+    aside: panelBar("aside", tr("Resize members")),
   };
   streamBar = dividers.streams = divider(
     "streamsDivider",
-    "Resize streams",
+    tr("Resize streams"),
     "streams",
     {
       across: () => fit.beside,
@@ -276,7 +276,7 @@ const roomLayout = (() => {
 
   /* Moving a panel to the other side */
   const other = (side) => (side === "left" ? "right" : "left"),
-    names = { nav: "channels", aside: "members" };
+    names = { nav: tr("channels"), aside: tr("members") };
   // Moves things from where they were with a transform, so nothing reflows.
   function glide(change) {
     const parts = calm() ? [] : [nav, main, aside],
@@ -397,7 +397,9 @@ const roomLayout = (() => {
       save();
       if (state.dock === "beside" && !fit.beside)
         notice(
-          "There is no room beside the chat yet. Make the window wider or hide a panel.",
+          tr(
+            "There is no room beside the chat yet. Make the window wider or hide a panel.",
+          ),
         );
     },
     "x",
@@ -428,7 +430,9 @@ const roomLayout = (() => {
     for (const name in toggles) {
       const b = toggles[name],
         shown = fit.order.includes(name),
-        text = (shown ? "Hide " : "Show ") + names[name];
+        text = shown
+          ? tr("Hide {0}", names[name])
+          : tr("Show {0}", names[name]);
       b.hidden = name === "aside" && fit.gaming;
       put(b, {
         title: text,
@@ -442,16 +446,18 @@ const roomLayout = (() => {
           ".svg",
       });
       const move =
-        "Move " + names[name] + " to the " + other(state[name]) + " side";
+        other(state[name]) === "left"
+          ? tr("Move {0} to the left side", names[name])
+          : tr("Move {0} to the right side", names[name]);
       put(grips[name], {
-        title: move + ". Drag or press Enter.",
+        title: tr("{0}. Drag or press Enter.", move),
         "aria-label": move,
       });
     }
     const text =
-      "Put streams " +
-      (state.dock === "above" ? "beside" : "above") +
-      " the chat";
+      state.dock === "above"
+        ? tr("Put streams beside the chat")
+        : tr("Put streams above the chat");
     dock.hidden = streams.hidden;
     put(dock, { title: text, "aria-label": text });
     put(dock.firstChild, {
@@ -511,19 +517,21 @@ const roomLayout = (() => {
 
 function layoutFields(c) {
   c.append(
-    el("h4", "Panels"),
+    el("h4", tr("Panels")),
     el(
       "small",
-      "Drag the line beside a panel to resize it, or the dots at its top to move it to the other side. Buttons above the chat hide and show panels.",
+      tr(
+        "Drag the line beside a panel to resize it, or the dots at its top to move it to the other side. Buttons above the chat hide and show panels.",
+      ),
     ),
   );
   let undo = null;
-  const b = button(group(c, "panelReset"), "Reset layout", () => {
+  const b = button(group(c, "panelReset"), tr("Reset layout"), () => {
     if (undo) {
       roomLayout.reset(undo);
       undo = null;
     } else undo = roomLayout.reset();
-    b.lastChild.textContent = undo ? "Undo reset" : "Reset layout";
+    b.lastChild.textContent = undo ? tr("Undo reset") : tr("Reset layout");
   });
   b.id = "resetLayout";
   b.disabled = !roomLayout.changed();
@@ -618,9 +626,9 @@ const voiceRings = (() => {
       const state = stateOf(node.dataset.speaker);
       node.classList.toggle("micOff", state === "Muted");
       node.classList.toggle("deafOff", state === "Deafened");
-      if (state) node.setAttribute("aria-description", state);
+      if (state) node.setAttribute("aria-description", tr.said(state));
       else node.removeAttribute("aria-description");
-      if (node.matches(".roomMember")) node.title = state;
+      if (node.matches(".roomMember")) node.title = tr.said(state);
       mark(node);
     }
   }

@@ -4,6 +4,7 @@ const assert = require("node:assert/strict"),
   crypto = require("node:crypto");
 const { choose, download, newer } = require("./app/platform");
 const ctx = {
+  tr: require("./app/lang"),
   prefs: { autoCheck: false },
   activeProfile: { adaptive: true },
   $: () => ({}),

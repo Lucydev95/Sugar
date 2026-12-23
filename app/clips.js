@@ -285,7 +285,9 @@ const clipLength = () =>
 const clipTime = (n) =>
   Math.floor(n / 60) + ":" + String(Math.round(n % 60)).padStart(2, "0");
 const clipTitle = (c) =>
-  (c.from === me ? "You" : c.name) + " · " + (c.game || "Shared screen");
+  (c.from === me ? tr("You") : c.name) +
+  " · " +
+  (c.game || tr("Shared screen"));
 
 function clipOptions(c) {
   const box = group(c);
@@ -293,14 +295,14 @@ function clipOptions(c) {
   const length = selectField(
     box,
     "clipSeconds",
-    "Clip length",
-    clipChoices.map((n) => [n, n + " seconds"]),
+    tr("Clip length"),
+    clipChoices.map((n) => [n, tr("{0} seconds", n)]),
     prefs,
   );
   length.value = clipLength();
   length.disabled = !!request;
   length.addEventListener("change", remember);
-  toggle(box, "clipKey", "Save clip · Ctrl+Alt+C", prefs).addEventListener(
+  toggle(box, "clipKey", tr("Save clip · Ctrl+Alt+C"), prefs).addEventListener(
     "change",
     () => {
       remember();
@@ -310,7 +312,9 @@ function clipOptions(c) {
   c.append(
     el(
       "small",
-      "The shortcut works in game while replay runs. It saves to Videos/Sugar and plays a short sound.",
+      tr(
+        "The shortcut works in game while replay runs. It saves to Videos/Sugar and plays a short sound.",
+      ),
     ),
   );
 }
@@ -322,7 +326,7 @@ function clipMenu(c) {
 async function bindClipKey() {
   const on = prefs.clipKey && request?.live && request.mode === "Replay";
   if (!(await api.clipKey(!!on).catch(() => !on)))
-    notice("Ctrl+Alt+C is unavailable. Use Save clip above chat.");
+    notice(tr("Ctrl+Alt+C is unavailable. Use Save clip above chat."));
 }
 
 function keepReplay(r, b) {
@@ -338,7 +342,7 @@ function keepReplay(r, b) {
       .catch(() => {
         if (request !== r) return;
         finishRecording(false);
-        notice("Instant replay failed.");
+        notice(tr("Instant replay failed."));
       });
     for (const done of b.waiting.splice(0)) done();
   };
@@ -366,7 +370,7 @@ async function saveReplay() {
   const clip = await takeClip(r).catch(() => null);
   clipBusy = false;
   if (request !== r) return;
-  if (!clip) return notice("Nothing buffered yet. Try again in a moment.");
+  if (!clip) return notice(tr("Nothing buffered yet. Try again in a moment."));
   previewClip(r, clip);
 }
 api.onClip(async () => {
@@ -381,7 +385,7 @@ api.onClip(async () => {
 function endReplay(r) {
   bindClipKey();
   if (clipDraft?.r !== r) return;
-  if (!clipDraft.saving) notice("Unsaved clip discarded.");
+  if (!clipDraft.saving) notice(tr("Unsaved clip discarded."));
   $("modal").close();
 }
 function clipVideo(root, blob) {
@@ -403,7 +407,7 @@ function clipVideo(root, blob) {
   };
 }
 function previewClip(r, clip) {
-  const root = modal("Clip · " + clipTime(clip.seconds)),
+  const root = modal(tr("Clip · {0}", clipTime(clip.seconds))),
     draft = (clipDraft = { r }),
     // No autoplay here. The sound could be captured into your own stream.
     view = clipVideo(root, clip.blob);
@@ -419,26 +423,32 @@ function previewClip(r, clip) {
     el(
       "small",
       canPost
-        ? "Replay keeps running. Posted clips can be watched by everyone in this server while you stay connected."
+        ? tr(
+            "Replay keeps running. Posted clips can be watched by everyone in this server while you stay connected.",
+          )
         : r.share
-          ? "Replay keeps running. Your role is read-only, so you can only save this clip."
-          : "Replay keeps running. Someone here uses an older version that did not ask about posting, so you can only save this clip.",
+          ? tr(
+              "Replay keeps running. Your role is read-only, so you can only save this clip.",
+            )
+          : tr(
+              "Replay keeps running. Someone here uses an older version that did not ask about posting, so you can only save this clip.",
+            ),
     ),
   );
   if (canPost) {
-    const post = button(root, "Post to server", () => {
+    const post = button(root, tr("Post to server"), () => {
       if (request === r && postClip(clip)) done();
     });
     post.id = "clipPost";
     post.className = "primary";
   }
-  const save = button(root, "Save to computer", async () => {
+  const save = button(root, tr("Save to computer"), async () => {
     draft.saving = save.disabled = true;
     if (await saveVideo("Replay", clip.blob)) return done();
     draft.saving = save.disabled = false;
   });
   save.id = "clipDisk";
-  button(root, "Discard", done).id = "clipDiscard";
+  button(root, tr("Discard"), done).id = "clipDiscard";
 }
 
 const clipMessage = ({ id, game, seconds, size }) => ({
@@ -451,11 +461,11 @@ const clipMessage = ({ id, game, seconds, size }) => ({
 const clipsFrom = (id) =>
   [...sharedClips.values()].filter((c) => c.from === id);
 function postClip({ blob, seconds }) {
-  if (roleOf(me) === "Reader") return notice("Read-only role");
-  if (blob.size > clipMax) return notice("This clip is too large to post.");
+  if (roleOf(me) === "Reader") return notice(tr("Read-only role"));
+  if (blob.size > clipMax) return notice(tr("This clip is too large to post."));
   if (clipsFrom(me).length >= clipsEach)
     return notice(
-      "You can post " + clipsEach + " clips at a time. Remove one first.",
+      tr("You can post {0} clips at a time. Remove one first.", clipsEach),
     );
   const game =
     typeof gameName === "function" && activeProfile
@@ -593,7 +603,7 @@ function serveClip(p, c) {
 function receiveClip(clip, job) {
   return new Promise((resolve, reject) => {
     const p = peers.get(clip.from);
-    if (p?.dc?.readyState !== "open") throw Error("Poster unavailable");
+    if (p?.dc?.readyState !== "open") throw Error(tr("Poster unavailable"));
     const c = p.pc.createDataChannel("sugar-clip"),
       parts = [];
     let started = false,
@@ -602,7 +612,7 @@ function receiveClip(clip, job) {
       clearTimeout(timer);
       parts.length = 0;
       c.close();
-      reject(Error("Clip unavailable"));
+      reject(Error(tr("Clip unavailable")));
     };
     const alive = () => {
       clearTimeout(timer);
@@ -647,14 +657,14 @@ function receiveClip(clip, job) {
 function fetchClip(id) {
   const clip = sharedClips.get(id),
     running = clipFetches.get(id);
-  if (!clip) return Promise.reject(Error("Clip unavailable"));
+  if (!clip) return Promise.reject(Error(tr("Clip unavailable")));
   if (clip.blob) return Promise.resolve(clip.blob);
   if (running) return running.promise;
   const job = { bytes: 0 };
   clipFetches.set(id, job);
   job.promise = receiveClip(clip, job)
     .then((blob) => {
-      if (sharedClips.get(id) !== clip) throw Error("Clip removed");
+      if (sharedClips.get(id) !== clip) throw Error(tr("Clip removed"));
       clip.blob = blob;
       return blob;
     })
@@ -692,19 +702,20 @@ function drawClips() {
   for (const list of document.querySelectorAll(".clipList")) {
     list.replaceChildren();
     list.hidden = !sharedClips.size;
-    if (sharedClips.size) list.append(el("h4", "Clips"));
+    if (sharedClips.size) list.append(el("h4", tr("Clips")));
     for (const clip of sharedClips.values()) {
       const row = el("section"),
         name = el("span", clipTitle(clip));
       name.title = clipTitle(clip);
       row.dataset.clip = clip.id;
       row.append(name, el("small", clipState(clip)));
-      button(row, "Play", () => openClip(clip.id)).className = "clipPlay";
-      button(row, "Save", () => saveSharedClip(clip.id)).className = "clipSave";
+      button(row, tr("Play"), () => openClip(clip.id)).className = "clipPlay";
+      button(row, tr("Save"), () => saveSharedClip(clip.id)).className =
+        "clipSave";
       if (clip.from === me) {
         const b = button(row, "", () => removeClip(clip.id), "x");
         b.className = "clipRemove";
-        b.title = "Remove for everyone";
+        b.title = tr("Remove for everyone");
         b.setAttribute("aria-label", b.title);
       }
       list.append(row);
@@ -734,11 +745,11 @@ async function openClip(id) {
     view = clipVideo(root, blob);
     view.v.muted = deaf;
     view.v.autoplay = true;
-    button(root, "Save to computer", () => saveSharedClip(id));
+    button(root, tr("Save to computer"), () => saveSharedClip(id));
   } catch {
     if (!closed)
       root.replaceChildren(
-        el("p", "Could not load this clip. Its poster may be offline."),
+        el("p", tr("Could not load this clip. Its poster may be offline.")),
       );
   }
 }
@@ -747,7 +758,7 @@ async function saveSharedClip(id) {
   try {
     blob = await fetchClip(id);
   } catch {
-    return notice("Could not load this clip. Its poster may be offline.");
+    return notice(tr("Could not load this clip. Its poster may be offline."));
   }
   await saveVideo("Replay", blob);
 }

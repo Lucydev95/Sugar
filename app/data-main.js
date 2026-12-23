@@ -7,6 +7,7 @@ const { installedVersion, runRoot } = require("./linux-install");
 const { autostart } = require("./autostart");
 const { installerFormat } = require("./platform");
 const store = require("./store");
+const tr = require("./lang");
 const PATIENCE = 60;
 
 // Runs after Sugar is gone, because an open program holds its files. Nothing
@@ -85,11 +86,14 @@ function install(handle, electron, win, options = {}) {
   }
   const sure = async () =>
     (await ask({
-      message: "Delete all Sugar data on this computer?",
+      message: tr("Delete all Sugar data on this computer?"),
       detail:
-        "This deletes your chats, private messages, settings and every server you host here, for all of its members. It cannot be undone.\n\nFiles, clips and backups you saved elsewhere stay.\n\n" +
+        tr(
+          "This deletes your chats, private messages, settings and every server you host here, for all of its members. It cannot be undone.\n\nFiles, clips and backups you saved elsewhere stay.",
+        ) +
+        "\n\n" +
         folder(),
-      buttons: ["Cancel", "Delete everything"],
+      buttons: [tr("Cancel"), tr("Delete everything")],
       defaultId: 0,
       cancelId: 0,
     })) === 1;
@@ -112,10 +116,15 @@ function install(handle, electron, win, options = {}) {
     if (!removable()) return false;
     const choice = await ask({
       type: "question",
-      message: "Uninstall Sugar?",
-      detail:
+      message: tr("Uninstall Sugar?"),
+      detail: tr(
         "You can keep your chats, servers and settings on this computer. They come back when you install Sugar again.",
-      buttons: ["Cancel", "Uninstall and keep my chats", "Delete everything"],
+      ),
+      buttons: [
+        tr("Cancel"),
+        tr("Uninstall and keep my chats"),
+        tr("Delete everything"),
+      ],
       defaultId: 1,
       cancelId: 0,
     });
@@ -126,9 +135,11 @@ function install(handle, electron, win, options = {}) {
     if (version()) {
       await ask({
         type: "error",
-        message: "Sugar could not be uninstalled.",
-        detail: "Nothing was deleted. Try again, or use your software center.",
-        buttons: ["OK"],
+        message: tr("Sugar could not be uninstalled."),
+        detail: tr(
+          "Nothing was deleted. Try again, or use your software center.",
+        ),
+        buttons: [tr("OK")],
       });
       return false;
     }

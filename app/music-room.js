@@ -47,13 +47,15 @@ async function reopenInput() {
       }
       if (!next && current.music === null) {
         hangup();
-        notice("Microphone unavailable. Check Settings and rejoin.");
+        notice(tr("Microphone unavailable. Check Settings and rejoin."));
         return;
       }
       if (!next) {
         // Keep the working mic and only adapt its processing.
         current.music = music;
-        notice("Could not reopen the mic. Still using its previous settings.");
+        notice(
+          tr("Could not reopen the mic. Still using its previous settings."),
+        );
       }
       connectInput(next || current);
     }
@@ -139,20 +141,24 @@ function setMusic(name, on) {
   setTimeout(() => {
     if (session !== me || musicRoom(name) === on) return;
     roomTypeChanged();
-    notice("Music quality was not changed. The host may need to update Sugar.");
+    notice(
+      tr("Music quality was not changed. The host may need to update Sugar."),
+    );
   }, 3000);
 }
 const musicHint = () =>
   el(
     "small",
-    "Sends mics in stereo at a higher bitrate, without echo cancellation, noise removal, gate or effects. Use headphones.",
+    tr(
+      "Sends mics in stereo at a higher bitrate, without echo cancellation, noise removal, gate or effects. Use headphones.",
+    ),
   );
 // Returns whether the new voice channel should start with music quality.
 function musicSwitch(root, kind) {
   const model = { newMusic: false };
   if (kind === "voice") {
     const box = group(root, "localMixer");
-    toggle(box, "newMusic", "Music quality (stereo)", model);
+    toggle(box, "newMusic", tr("Music quality (stereo)"), model);
     box.append(musicHint());
   }
   return () => model.newMusic;

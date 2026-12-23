@@ -134,8 +134,10 @@ function activityOf(id) {
 }
 function playedFor(since) {
   const m = Math.floor((Date.now() - since) / 60000);
-  if (!since || m < 1) return "just started";
-  return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min";
+  if (!since || m < 1) return tr("just started");
+  return m < 60
+    ? tr("{0} min", m)
+    : tr("{0} h {1} min", Math.floor(m / 60), m % 60);
 }
 const songText = (s) => (s.artist ? s.artist + " – " : "") + s.title;
 const sameGame = (id, game) => id !== me && !!game && game === myGame();
@@ -144,13 +146,13 @@ const streamOf = (id) => {
   return p?.sharing && !p.watching ? p : null;
 };
 function watchButton(root, id, name) {
-  const b = button(root, "Watch", (e) => {
+  const b = button(root, tr("Watch"), (e) => {
     e.stopPropagation();
     $("modal").close();
     peers.get(id)?.watch(true);
   });
   b.className = "activityWatch";
-  b.setAttribute("aria-label", "Watch " + name + "'s stream");
+  b.setAttribute("aria-label", tr("Watch {0}'s stream", name));
   // The row around it opens the profile on Enter.
   b.onkeydown = (e) => e.stopPropagation();
   return b;
@@ -174,22 +176,23 @@ function activityLine(row, id) {
     if (game) {
       const time = el("span", playedFor(since), "activityTime");
       time.dataset.since = since;
-      text.textContent = "Playing " + game;
+      text.textContent = tr("Playing {0}", game);
       more.append(time);
-      text.title =
-        "Playing " +
-        game +
-        (sameGame(id, game) ? ", the same game as you" : "");
+      text.title = tr(
+        "Playing {0}{1}",
+        game,
+        sameGame(id, game) ? tr(", the same game as you") : "",
+      );
       line.classList.toggle("same", sameGame(id, game));
     } else {
-      text.textContent = "Listening to " + songText(song);
+      text.textContent = tr("Listening to {0}", songText(song));
       text.title = text.textContent;
     }
     icon(text, game ? "gamepad-2" : "music-2");
     if (game && song) {
       const note = el("span", null, "activityNote");
       icon(note, "music-2");
-      note.title = "Listening to " + songText(song);
+      note.title = tr("Listening to {0}", songText(song));
       note.setAttribute("role", "img");
       note.setAttribute("aria-label", note.title);
       more.append(note);
@@ -215,15 +218,15 @@ function activityCards(root, id) {
   }
   if (game || stream) {
     const { s, info } = box(
-      game ? "Playing" : "Sharing a screen",
-      game || "Live now",
+      game ? tr("Playing") : tr("Sharing a screen"),
+      game || tr("Live now"),
       game ? "gamepad-2" : "monitor-up",
     );
     if (game) {
       const time = el("span", playedFor(since), "activityTime"),
         more = el("small");
       time.dataset.since = since;
-      more.append(time, sameGame(id, game) ? " · same game as you" : "");
+      more.append(time, sameGame(id, game) ? tr(" · same game as you") : "");
       info.append(more);
     }
     if (stream) watchButton(s, id, u.name);
@@ -236,7 +239,7 @@ function activityCards(root, id) {
       meta.voice.includes(zone) &&
       serverAdmin.canJoin(zone)
     )
-      button(s, "Join " + zone, () => {
+      button(s, tr("Join {0}", zone), () => {
         $("modal").close();
         [...$("people").querySelectorAll(".voiceRoom")]
           .find((b) => b.dataset.room === zone)
@@ -244,12 +247,14 @@ function activityCards(root, id) {
       });
   }
   if (song) {
-    const { s, info } = box("Listening to", song.title, "music-2");
+    const { s, info } = box(tr("Listening to"), song.title, "music-2");
     if (song.artist) info.append(el("small", song.artist));
-    button(s, "Open in Spotify", () =>
+    button(s, tr("Open in Spotify"), () =>
       api
         .openSong(song)
-        .catch(() => notice("Spotify could not be opened. Is it installed?")),
+        .catch(() =>
+          notice(tr("Spotify could not be opened. Is it installed?")),
+        ),
     );
   }
 }
@@ -282,7 +287,7 @@ function activityFields(root, able) {
     activitySync();
   };
   const box = el("div", null, "activityFields");
-  root.append(el("h4", "Your activity"), box);
+  root.append(el("h4", tr("Your activity")), box);
   const change = (id, title, key) =>
     toggle(box, id, title, { [id]: activityPrefs[key] }).addEventListener(
       "change",
@@ -291,27 +296,34 @@ function activityFields(root, able) {
         save();
       },
     );
-  change("shareGame", "Show the game I'm playing", "game");
+  change("shareGame", tr("Show the game I'm playing"), "game");
   box.append(
     el(
       "small",
-      "Everyone on the server sees the name of a game Sugar recognizes and how long it has been open. Other window titles are never sent.",
+      tr(
+        "Everyone on the server sees the name of a game Sugar recognizes and how long it has been open. Other window titles are never sent.",
+      ),
     ),
   );
   const now = el("div", null, "activityNow");
   box.append(now);
-  change("shareSong", "Show the song I'm listening to", "song");
+  change("shareSong", tr("Show the song I'm listening to"), "song");
   box.append(
     el(
       "small",
-      "Everyone on the server sees the artist and title while the Spotify app on this computer is playing. Sugar reads them on this device, without your Spotify account.",
+      tr(
+        "Everyone on the server sees the artist and title while the Spotify app on this computer is playing. Sugar reads them on this device, without your Spotify account.",
+      ),
     ),
   );
   const heard = el("div", null, "activityNow");
   box.append(heard);
   if (!able) {
     box.append(
-      el("small", "The host of this server needs a newer Sugar to show these."),
+      el(
+        "small",
+        tr("The host of this server needs a newer Sugar to show these."),
+      ),
     );
   }
   let drawn;
@@ -327,39 +339,44 @@ function activityFields(root, able) {
       key = JSON.stringify([games, activityPrefs, song, cannotDetect]);
     if (key === drawn) return;
     drawn = key;
-    heard.replaceChildren(...(song ? [el("span", "Now: " + song)] : []));
+    heard.replaceChildren(...(song ? [el("span", tr("Now: {0}", song))] : []));
     now.replaceChildren();
     if (!activityPrefs.game) return;
     if (cannotDetect)
       now.append(
         el(
           "small",
-          "Sugar can't recognize games on Wayland. Use an X11 session.",
+          tr("Sugar can't recognize games on Wayland. Use an X11 session."),
         ),
       );
     for (const name of games)
       if (!activityPrefs.hidden.includes(name)) {
         const row = el("div");
-        row.append(el("span", (name === myGame() ? "Now: " : "Open: ") + name));
-        button(row, "Never show", () => hide(name, true)).setAttribute(
+        row.append(
+          el(
+            "span",
+            name === myGame() ? tr("Now: {0}", name) : tr("Open: {0}", name),
+          ),
+        );
+        button(row, tr("Never show"), () => hide(name, true)).setAttribute(
           "aria-label",
-          "Never show " + name,
+          tr("Never show {0}", name),
         );
         now.append(row);
       }
     for (const name of activityPrefs.hidden) {
       const row = el("div");
-      row.append(el("span", "Hidden: " + name));
-      button(row, "Allow", () => hide(name, false)).setAttribute(
+      row.append(el("span", tr("Hidden: {0}", name)));
+      button(row, tr("Allow"), () => hide(name, false)).setAttribute(
         "aria-label",
-        "Allow " + name,
+        tr("Allow {0}", name),
       );
       now.append(row);
     }
     const pick = el("select");
     pick.id = "hideGame";
-    pick.setAttribute("aria-label", "Hide another game");
-    pick.add(new Option("Hide another game…", ""));
+    pick.setAttribute("aria-label", tr("Hide another game"));
+    pick.add(new Option(tr("Hide another game…"), ""));
     for (const name of [
       ...new Set([...gameNames, ...Object.values(wholeTitles)]),
     ].sort(presenceOrder.compare))

@@ -43,7 +43,7 @@ function keepControls(controls, dialog) {
 keepControls($("windowControls"), $("modal"));
 api.onWindowSize((maximized) => {
   const b = $("maxWindow");
-  b.title = maximized ? "Restore" : "Maximize";
+  b.title = maximized ? tr("Restore") : tr("Maximize");
   b.setAttribute("aria-label", b.title);
   b.classList.toggle("restoring", maximized);
 });
@@ -63,7 +63,7 @@ function raiseNotice() {
 }
 function notice(text) {
   $("toast").hidden = false;
-  $("toast").textContent = text;
+  $("toast").textContent = tr.said(text);
   raiseNotice();
   clearTimeout(timer);
   timer = setTimeout(() => {
@@ -112,12 +112,16 @@ function mode(join) {
   $("securityRow").hidden = join;
   $("url").required = join;
   $("title").required = !join;
-  $("start").textContent = join ? "Join server" : "Create & host";
+  $("start").textContent = join ? tr("Join server") : tr("Create & host");
   $("hint").textContent = join
     ? prefs.hideIp
-      ? "Only join hosts you trust. The host can see your IP address, other members can't."
-      : "Only join hosts you trust. Members can see your IP address. You can hide it in Settings, under Network & updates."
-    : "History stays on this computer. Keep -Sugar- open to host.";
+      ? tr(
+          "Only join hosts you trust. The host can see your IP address, other members can't.",
+        )
+      : tr(
+          "Only join hosts you trust. Members can see your IP address. You can hide it in Settings, under Network & updates.",
+        )
+    : tr("History stays on this computer. Keep -Sugar- open to host.");
 }
 // Joining needs every script, and the first ones run before the page is complete.
 $("start").disabled = true;
@@ -132,10 +136,10 @@ async function saved() {
   const { servers, unreadable, copies } = await api.list();
   if (unreadable)
     notice(
-      "Some saved rooms could not be read. Their files were left in place.",
+      tr("Some saved rooms could not be read. Their files were left in place."),
     );
   $("saved").replaceChildren();
-  if (servers.length) $("saved").append(el("h4", "Host again"));
+  if (servers.length) $("saved").append(el("h4", tr("Host again")));
   for (const r of servers)
     button(
       $("saved"),
@@ -165,8 +169,8 @@ let lastPassword,
 async function start(opts, retry = false) {
   if ($("start").disabled || installingLinux) return;
   const name = $("nickname").value.trim();
-  if (!name) return notice("Enter your display name");
-  if (opts.invite === "") return notice("Paste an invite");
+  if (!name) return notice(tr("Enter your display name"));
+  if (opts.invite === "") return notice(tr("Paste an invite"));
   if (!retry) {
     clearTimeout(retryTimer);
     retryCount = 0;
@@ -175,7 +179,7 @@ async function start(opts, retry = false) {
   }
   localStorage.rallyName = name;
   $("start").disabled = true;
-  $("start").textContent = "Connecting…";
+  $("start").textContent = tr("Connecting…");
   // The last server's host must not count here. Hiding the address depends on it.
   host = null;
   try {
@@ -214,16 +218,17 @@ function reconnect() {
   lastInvite = invite;
   lastPassword = password;
   const delay = Math.min(30, 2 ** retryCount++);
-  const c = modal("Reconnecting…");
+  const c = modal(tr("Reconnecting…"));
   c.append(
     el(
       "p",
-      "Retrying in " +
-        delay +
-        " seconds. Microphone and screen sharing will stay off.",
+      tr(
+        "Retrying in {0} seconds. Microphone and screen sharing will stay off.",
+        delay,
+      ),
     ),
   );
-  button(c, "Cancel", () => $("modal").close());
+  button(c, tr("Cancel"), () => $("modal").close());
   let pending = true;
   retryTimer = setTimeout(() => {
     if (!pending || !$("modal").open) return;
@@ -264,16 +269,18 @@ function leave(keep) {
 $("exit").onclick = () => {
   if (!host) return leave();
   if (handover.exit()) return;
-  const c = modal("Stop hosting?");
+  const c = modal(tr("Stop hosting?"));
   c.append(
     el(
       "p",
-      "Everyone will disconnect. You can reopen this server with its saved history.",
+      tr(
+        "Everyone will disconnect. You can reopen this server with its saved history.",
+      ),
     ),
   );
   const stop = button(
     c,
-    "Stop server",
+    tr("Stop server"),
     async () => {
       stop.disabled = true;
       // Tells the others that nobody has to take over.
@@ -284,23 +291,25 @@ $("exit").onclick = () => {
   );
 };
 $("invite").onclick = () => {
-  const c = modal("Invite friends"),
+  const c = modal(tr("Invite friends")),
     input = el("input"),
     options = el("datalist");
   c.append(
     el(
       "p",
-      "Share a private internet link. No router setup needed. Keep this server open. Anyone who joins can read recent messages in the channels open to them.",
+      tr(
+        "Share a private internet link. No router setup needed. Keep this server open. Anyone who joins can read recent messages in the channels open to them.",
+      ),
     ),
   );
   const duration = el("select");
   duration.id = "lifetime";
   for (const [text, n] of [
-    ["No expiry", 0],
-    ["15 minutes", 900],
-    ["1 hour", 3600],
-    ["24 hours", 86400],
-    ["7 days", 604800],
+    [tr("No expiry"), 0],
+    [tr("15 minutes"), 900],
+    [tr("1 hour"), 3600],
+    [tr("24 hours"), 86400],
+    [tr("7 days"), 604800],
   ])
     duration.add(new Option(text, n));
   const { uses, name } = serverAdmin.inviteOptions(c, duration);
@@ -311,11 +320,11 @@ $("invite").onclick = () => {
   });
   const copyLink = button(
     c,
-    "Copy internet invite",
+    tr("Copy internet invite"),
     async () => {
       const current = host;
       copyLink.disabled = true;
-      copyLink.textContent = "Connecting to relay…";
+      copyLink.textContent = tr("Connecting to relay…");
       try {
         const link = await api.internetInvite(terms());
         if (
@@ -327,13 +336,14 @@ $("invite").onclick = () => {
           return;
         await api.copy(link);
         $("modal").close();
-        notice("Internet invite copied. Send it privately.");
+        notice(tr("Internet invite copied. Send it privately."));
       } catch {
-        hint.textContent =
-          "Could not reach the relay. Retry or use the local invite below.";
+        hint.textContent = tr(
+          "Could not reach the relay. Retry or use the local invite below.",
+        );
       } finally {
         copyLink.disabled = false;
-        copyLink.textContent = "Copy internet invite";
+        copyLink.textContent = tr("Copy internet invite");
       }
     },
     "copy",
@@ -342,13 +352,14 @@ $("invite").onclick = () => {
   copyLink.className = "primary";
   const hint = el(
     "small",
-    "Uses Iroh relays for encrypted connections. " +
-      (handover.active()
-        ? "Internet links keep working when a stand-in takes over."
-        : "Internet links also stop working when you stop hosting.") +
-      " People who already joined stay members when a link ends.",
+    tr(
+      "Uses Iroh relays for encrypted connections. {0} People who already joined stay members when a link ends.",
+      handover.active()
+        ? tr("Internet links keep working when a stand-in takes over.")
+        : tr("Internet links also stop working when you stop hosting."),
+    ),
   );
-  c.append(hint, el("h4", "Direct connection · optional"));
+  c.append(hint, el("h4", tr("Direct connection · optional")));
   options.id = "addresses";
   input.setAttribute("list", "addresses");
   input.value = host.addresses[0] || "127.0.0.1";
@@ -356,23 +367,26 @@ $("invite").onclick = () => {
   c.append(
     el(
       "p",
-      "For a direct LAN or VPN invite, use your address on that network. TCP port " +
-        host.invite.split(":")[2].split("/")[0] +
-        ".",
+      tr(
+        "For a direct LAN or VPN invite, use your address on that network. TCP port {0}.",
+        host.invite.split(":")[2].split("/")[0],
+      ),
     ),
     input,
     options,
     el(
       "p",
-      "The options above apply to this link too. You can see and revoke links in Server settings.",
+      tr(
+        "The options above apply to this link too. You can see and revoke links in Server settings.",
+      ),
     ),
   );
-  input.setAttribute("aria-label", "Direct connection address");
+  input.setAttribute("aria-label", tr("Direct connection address"));
   const direct = el("small");
   direct.setAttribute("role", "status");
   const copyDirect = button(
     c,
-    "Copy private invite",
+    tr("Copy private invite"),
     async () => {
       const address = input.value.trim(),
         current = host;
@@ -384,9 +398,9 @@ $("invite").onclick = () => {
           return;
         await api.copy(link);
         $("modal").close();
-        notice("Invite copied");
+        notice(tr("Invite copied"));
       } catch {
-        direct.textContent = "Could not create the invite. Try again.";
+        direct.textContent = tr("Could not create the invite. Try again.");
       } finally {
         copyDirect.disabled = false;
       }
@@ -411,15 +425,15 @@ function roster() {
     item.dataset.speaker = u.id;
     item.append(
       avatar(u.name),
-      el("b", u.name + (u.id === me ? " (you)" : "")),
+      el("b", u.name + (u.id === me ? tr(" (you)") : "")),
     );
     person(item, u);
 
     if (u.id !== me)
       item.title =
         peers.get(u.id)?.dc?.readyState === "open"
-          ? "Peer-to-peer connected"
-          : "Host chat fallback";
+          ? tr("Peer-to-peer connected")
+          : tr("Host chat fallback");
     $("members").append(item);
     if (u.id === me) $("me").replaceChildren(portrait(u), el("span", u.name));
   }
@@ -445,7 +459,8 @@ function tabs() {
     if (channel === key) {
       b.classList.add("selected");
       b.setAttribute("aria-current", "true");
-    } else if (drafts.has(key)) b.append(el("small", "Draft", "draftLabel"));
+    } else if (drafts.has(key))
+      b.append(el("small", tr("Draft"), "draftLabel"));
     if (tags.has(key)) b.classList.add("tagged");
     serverAdmin.markText(b, key);
     notifyMark(b, key);
@@ -478,16 +493,18 @@ function select(key, forced = false) {
   channelMotion.play(old);
 }
 const topics = new Map([
-  ["general", "The gathering spot for everyone."],
-  ["gaming", "Find teammates and plan a session."],
-  ["off-topic", "Anything else on your mind?"],
+  ["general", tr("The gathering spot for everyone.")],
+  ["gaming", tr("Find teammates and plan a session.")],
+  ["off-topic", tr("Anything else on your mind?")],
 ]);
 function showChannel(key) {
-  $("channel").textContent = key || "No channels";
-  $("welcome").textContent = key ? "Welcome to #" + key : "Nothing to read yet";
+  $("channel").textContent = key || tr("No channels");
+  $("welcome").textContent = key
+    ? tr("Welcome to #{0}", key)
+    : tr("Nothing to read yet");
   $("sub").textContent = key
-    ? topics.get(key) || "A custom channel for this server."
-    : "No text channels are open to your role.";
+    ? topics.get(key) || tr("A custom channel for this server.")
+    : tr("No text channels are open to your role.");
 }
 function draw(m) {
   if (
@@ -521,7 +538,7 @@ function postRow(m, view = mainView) {
     el("b", m.name),
     el(
       "time",
-      date.toLocaleString([], {
+      date.toLocaleString(tr.locale, {
         month: "short",
         day: "numeric",
         hour: "2-digit",
@@ -617,7 +634,7 @@ $("compose").onsubmit = (e) => {
   const text = $("message").value.trim();
   if (!text || !me) return;
   if (!serverAdmin.canPost(channel))
-    return notice("Your role can't post in this channel.");
+    return notice(tr("Your role can't post in this channel."));
   sendPost(channel, text, replyKey);
   clearReply();
   $("message").value = "";
@@ -648,13 +665,13 @@ api.listen((m) => {
     leave();
     mode(true);
     keepInvite(url);
-    $("hint").textContent = "Password required or incorrect. Try again.";
+    $("hint").textContent = tr("Password required or incorrect. Try again.");
     $("joinPassword").focus();
     return;
   }
   if (m.type === "replaced") {
     leave();
-    notice("You joined this server from another device.");
+    notice(tr("You joined this server from another device."));
     return;
   }
   if (m.type === "closed") {
@@ -679,7 +696,9 @@ api.listen((m) => {
     $("server").textContent = m.title;
     $("room").hidden = false;
     $("home").hidden = true;
-    $("status").textContent = joining ? "●  Connected" : "●  Hosting locally";
+    $("status").textContent = joining
+      ? tr("●  Connected")
+      : tr("●  Hosting locally");
     select(serverAdmin.firstChannel());
     goLiveState();
     return;
@@ -743,26 +762,34 @@ api.onInvite((link) => {
     $("joinPassword").value = "";
     $("url").value = link;
     $("hint").textContent = prefs.hideIp
-      ? "Internet invitation · Join only if you trust the sender. The host can see your IP, other members can't. Your microphone and camera start off."
-      : "Internet invitation · Join only if you trust the sender. Members may see your IP. Your microphone and camera start off.";
+      ? tr(
+          "Internet invitation · Join only if you trust the sender. The host can see your IP, other members can't. Your microphone and camera start off.",
+        )
+      : tr(
+          "Internet invitation · Join only if you trust the sender. Members may see your IP. Your microphone and camera start off.",
+        );
     if (!$("nickname").value.trim()) $("nickname").focus();
     else $("start").focus();
   };
   if ($("start").disabled && !me)
-    return notice("Finish connecting first, then open the invite again.");
+    return notice(tr("Finish connecting first, then open the invite again."));
   if (!me) return show();
-  const c = modal("Open another server?");
+  const c = modal(tr("Open another server?"));
   c.append(
     el(
       "p",
       host
-        ? "This will stop your server and disconnect everyone."
-        : "Leave this server and review the new invite?",
+        ? tr("This will stop your server and disconnect everyone.")
+        : tr("Leave this server and review the new invite?"),
     ),
   );
-  button(c, "Stay here", () => $("modal").close());
-  button(c, host ? "Stop hosting and review" : "Leave and review", () => {
-    leave();
-    show();
-  });
+  button(c, tr("Stay here"), () => $("modal").close());
+  button(
+    c,
+    host ? tr("Stop hosting and review") : tr("Leave and review"),
+    () => {
+      leave();
+      show();
+    },
+  );
 });

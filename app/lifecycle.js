@@ -5,6 +5,7 @@ const path = require("node:path"),
   fs = require("node:fs");
 const { autostart, trayVisible, HIDDEN } = require("./autostart");
 const store = require("./store");
+const tr = require("./lang");
 const WINDOW = 120000,
   LIMIT = 3;
 const kinds = ["renderer", "gpu", "host", "main", "unresponsive"];
@@ -219,8 +220,10 @@ function create(electron, argv = process.argv) {
     if (!fatal || quitting) return;
     quitting = true;
     dialog.showErrorBox(
-      "Sugar could not start",
-      "Start Sugar again. If this keeps happening, install the latest version.",
+      tr("Sugar could not start"),
+      tr(
+        "Start Sugar again. If this keeps happening, install the latest version.",
+      ),
     );
     unmark();
     app.exit(1);
@@ -305,11 +308,11 @@ function create(electron, argv = process.argv) {
     const { response } = await dialog.showMessageBox({
       type: "error",
       title: "Sugar",
-      message: "The Sugar window keeps closing.",
+      message: tr("The Sugar window keeps closing."),
       detail: session?.id
-        ? "Your room is still open for your friends. Quitting closes it."
-        : "Try again, or quit and start Sugar later.",
-      buttons: ["Try again", "Quit Sugar"],
+        ? tr("Your room is still open for your friends. Quitting closes it.")
+        : tr("Try again, or quit and start Sugar later."),
+      buttons: [tr("Try again"), tr("Quit Sugar")],
       defaultId: 0,
       cancelId: 0,
       noLink: true,
@@ -330,10 +333,11 @@ function create(electron, argv = process.argv) {
     const { response } = await dialog.showMessageBox(win, {
       type: "warning",
       title: "Sugar",
-      message: "Sugar is not responding.",
-      detail:
+      message: tr("Sugar is not responding."),
+      detail: tr(
         "You can wait, or restart the window. Sugar then returns to your room.",
-      buttons: ["Wait", "Restart window"],
+      ),
+      buttons: [tr("Wait"), tr("Restart window")],
       defaultId: 0,
       cancelId: 0,
       noLink: true,
@@ -344,7 +348,8 @@ function create(electron, argv = process.argv) {
     if (response === 1 && !question.signal.aborted) restart();
   }
   // Someone playing a game does not see that their microphone is off.
-  function tell(body) {
+  function tell(text) {
+    const body = tr.said(text);
     if (win.isDestroyed() || win.isFocused()) return;
     // Coming back to the room must not depend on the desktop's notifications.
     try {
