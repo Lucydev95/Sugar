@@ -243,7 +243,7 @@ async function moveInput(id) {
     if (mic === current && micAlive()) await firstSound(next);
     if (mic !== current) {
       tracksOff(next);
-      if (mic) throw Error("Microphone changed");
+      if (mic) throw Error(tr("Microphone changed"));
       return;
     }
     prefs.input = id;
@@ -323,14 +323,16 @@ async function scanDevices(lost) {
     if (announced?.name === plan.headset && now - announced.time < 15000)
       return;
     announced = { name: plan.headset, time: now };
-    notice("Switched to " + plan.headset);
+    notice(tr("Switched to {0}", plan.headset));
   } else if (plan.restored) {
     announced = null;
     const own = !detours.input && !detours.output;
     notice(
       own
-        ? "Back to your usual audio devices"
-        : "Your usual audio device is disconnected. Using another one for now.",
+        ? tr("Back to your usual audio devices")
+        : tr(
+            "Your usual audio device is disconnected. Using another one for now.",
+          ),
     );
   }
 }
@@ -347,13 +349,13 @@ async function rescueMic(list) {
       await moveInput(id);
       if (!mic) return;
       setDetour("input", id === own ? null : { trail: [own], headset: "" });
-      notice("Microphone disconnected. Using another one.");
+      notice(tr("Microphone disconnected. Using another one."));
       return;
     } catch {}
   }
   if (!mic) return;
   hangup();
-  notice("Microphone disconnected. Check Settings.");
+  notice(tr("Microphone disconnected. Check Settings."));
 }
 let lastLoss = { count: 0, time: -Infinity };
 function micEnded(stream) {
@@ -366,13 +368,13 @@ function micEnded(stream) {
   };
   if (lastLoss.count > 4) {
     hangup();
-    notice("Microphone disconnected. Check Settings.");
+    notice(tr("Microphone disconnected. Check Settings."));
     return;
   }
   takeTurn(() => scanDevices(stream)).catch(() => {
     if (mic !== stream) return;
     hangup();
-    notice("Microphone disconnected. Check Settings.");
+    notice(tr("Microphone disconnected. Check Settings."));
   });
 }
 // Settings calls this after saving, with the devices used until then. A device

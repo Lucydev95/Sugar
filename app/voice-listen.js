@@ -3,16 +3,16 @@
 // input > equalizer > stereo placement > limiter. Without any shaping the
 // input goes straight to the output, so stereo stays untouched.
 const eqBands = [
-  ["eqBass", "Bass"],
-  ["eqMids", "Mids"],
-  ["eqTreble", "Treble"],
+  ["eqBass", tr("Bass")],
+  ["eqMids", tr("Mids")],
+  ["eqTreble", tr("Treble")],
 ];
 const eqLimit = 12;
 const eqPresets = [
-  ["Flat", [0, 0, 0]],
-  ["Clearer voice", [-3, 3, 4]],
-  ["Warmer", [4, 0, -3]],
-  ["Less harsh", [0, -2, -6]],
+  [tr("Flat"), [0, 0, 0]],
+  [tr("Clearer voice"), [-3, 3, 4]],
+  [tr("Warmer"), [4, 0, -3]],
+  [tr("Less harsh"), [0, -2, -6]],
 ];
 function readEq(text) {
   const saved = new Map();
@@ -40,7 +40,9 @@ function saveEq(id, bands) {
   try {
     localStorage.voiceEq = JSON.stringify(Object.fromEntries(voiceEq));
   } catch {
-    notice("Local storage full. Equalizer changes last until you close Sugar.");
+    notice(
+      tr("Local storage full. Equalizer changes last until you close Sugar."),
+    );
   }
   peers.get(id)?.levels();
 }
@@ -119,7 +121,7 @@ function listenChain(ac, input) {
       broken = true;
       drop();
       notice(
-        "Equalizer and spatial voice stopped working. You can still hear.",
+        tr("Equalizer and spatial voice stopped working. You can still hear."),
       );
     };
     return { bands, centre, side, pan, limiter, wet };
@@ -202,9 +204,9 @@ function listenChain(ac, input) {
 function equalizer(root, id) {
   const section = group(root, "equalizer");
   section.setAttribute("role", "group");
-  section.setAttribute("aria-label", "Voice equalizer");
+  section.setAttribute("aria-label", tr("Voice equalizer"));
   const head = group(section, "eqHead");
-  head.append(el("h4", "Equalizer · saved for this person"));
+  head.append(el("h4", tr("Equalizer · saved for this person")));
   const show = (bands) => {
     fields.forEach((draw, i) => draw(bands[i]));
     for (const [i, [, preset]] of eqPresets.entries())
@@ -217,9 +219,9 @@ function equalizer(root, id) {
     saveEq(id, bands);
     show(bands);
   };
-  const reset = button(head, "Reset", () => set([0, 0, 0]));
+  const reset = button(head, tr("Reset"), () => set([0, 0, 0]));
   reset.id = "eqReset";
-  reset.setAttribute("aria-label", "Reset equalizer");
+  reset.setAttribute("aria-label", tr("Reset equalizer"));
   const row = group(section, "eqBands");
   const fields = eqBands.map(([key, title], i) => {
     const l = el("label", title),
@@ -241,12 +243,12 @@ function equalizer(root, id) {
       r.value = value;
       n.textContent =
         (value > 0 ? "+" : value < 0 ? "−" : "") + Math.abs(value) + " dB";
-      r.setAttribute("aria-valuetext", value + " decibels");
+      r.setAttribute("aria-valuetext", tr("{0} decibels", value));
     };
   });
   const chips = group(section, "eqPresets");
   chips.setAttribute("role", "group");
-  chips.setAttribute("aria-label", "Equalizer presets");
+  chips.setAttribute("aria-label", tr("Equalizer presets"));
   for (const [title, bands] of eqPresets)
     button(chips, title, () => set([...bands]));
   show(eqOf(id));

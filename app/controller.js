@@ -78,7 +78,13 @@ if (typeof window !== "undefined")
       spots = new WeakMap();
     const names = ["a", "b", "x", "y", "lb", "rb", "lt", "", "back", "start"];
     const arrows = { 12: "up", 13: "down", 14: "left", 15: "right" };
-    const replies = ["On my way", "brb", "gg", "Ready", "One minute"];
+    const replies = [
+      tr("On my way"),
+      tr("brb"),
+      "gg",
+      tr("Ready"),
+      tr("One minute"),
+    ];
     // Hiding the window would leave a couch user without a way back.
     const reachable =
       ":is(button, input, select, textarea, a[href], summary, video, " +
@@ -294,15 +300,15 @@ if (typeof window !== "undefined")
         lead = /\S$/.test(t.value.slice(0, t.selectionStart)) ? " " : "";
       const size = t.value.length - (t.selectionEnd - t.selectionStart);
       if (size + lead.length + text.length > t.maxLength)
-        return notice("Message is too long");
+        return notice(tr("Message is too long"));
       t.setRangeText(lead + text, t.selectionStart, t.selectionEnd, "end");
       $("modal").close();
       focusTo($("compose").querySelector("button.primary"));
     }
     function quickReplies() {
-      const c = modal("Quick replies");
+      const c = modal(tr("Quick replies"));
       c.append(
-        el("p", "Adds the text to your message. Press Send to post it."),
+        el("p", tr("Adds the text to your message. Press Send to post it.")),
       );
       const grid = group(c, "grid replies");
       for (const text of replies) button(grid, text, () => insertReply(text));
@@ -315,13 +321,13 @@ if (typeof window !== "undefined")
       if (e === $("talk")) return talk("a");
       if (e === $("message")) return quickReplies();
       if (e.matches("select, [type=range]"))
-        return notice("Use left and right to change this.");
-      if (e.type === "color") return notice("Use a mouse to pick a color.");
+        return notice(tr("Use left and right to change this."));
+      if (e.type === "color") return notice(tr("Use a mouse to pick a color."));
       if (
         e.matches("textarea, input") &&
         !["checkbox", "radio", "file", "button", "submit"].includes(e.type)
       )
-        return notice("Use a keyboard to type here.");
+        return notice(tr("Use a keyboard to type here."));
       if (e.tagName === "VIDEO" && !e.onclick) {
         if (e.paused) e.play().catch(() => {});
         else e.pause();
@@ -347,7 +353,7 @@ if (typeof window !== "undefined")
     function toggleMic() {
       if (!me) return;
       if (mic) $("mic").click();
-      else notice("Join a voice room first.");
+      else notice(tr("Join a voice room first."));
     }
     function emoji() {
       if (!me || scope() !== document.body) return;
@@ -355,28 +361,30 @@ if (typeof window !== "undefined")
       focusTo($("content").querySelector(".cell, button"));
     }
     function help() {
-      const c = modal("Controller"),
+      const c = modal(tr("Controller")),
         list = el("dl", null, "padMap"),
         swap = prefs.controllerSwap;
       for (const [key, text] of [
-        ["D-pad or left stick", "Move"],
-        ["Left and right", "Change a slider or list"],
-        ["A", "Select. On the message box: quick replies"],
-        ["B", "Close, cancel a reply or go to the sidebar"],
-        [swap ? "Y" : "X", "Mute or unmute your mic"],
-        [swap ? "X" : "Y", "Emoji"],
-        ["LB and RB", "Previous and next channel, or item in a window"],
-        ["LT", "Hold to talk, in push-to-talk mode"],
-        ["Right stick", "Scroll"],
-        ["Start", "Settings"],
-        ["Select or View", "This list"],
+        [tr("D-pad or left stick"), tr("Move")],
+        [tr("Left and right"), tr("Change a slider or list")],
+        ["A", tr("Select. On the message box: quick replies")],
+        ["B", tr("Close, cancel a reply or go to the sidebar")],
+        [swap ? "Y" : "X", tr("Mute or unmute your mic")],
+        [swap ? "X" : "Y", tr("Emoji")],
+        ["LB and RB", tr("Previous and next channel, or item in a window")],
+        ["LT", tr("Hold to talk, in push-to-talk mode")],
+        [tr("Right stick"), tr("Scroll")],
+        [tr("Start"), tr("Settings")],
+        [tr("Select or View"), tr("This list")],
       ])
         list.append(el("dt", key), el("dd", text));
       c.append(
         list,
         el(
           "small",
-          "Sugar ignores the controller while another window is in use. Turn it off or swap A and B in Settings under Appearance.",
+          tr(
+            "Sugar ignores the controller while another window is in use. Turn it off or swap A and B in Settings under Appearance.",
+          ),
         ),
       );
     }
@@ -483,7 +491,7 @@ if (typeof window !== "undefined")
       const { down } = pad;
       if (!greeted) {
         greeted = true;
-        notice("Controller connected. Select shows the buttons.");
+        notice(tr("Controller connected. Select shows the buttons."));
       }
       if (fresh || performance.now() < settled) {
         // Buttons held from a game must be let go before they count here.

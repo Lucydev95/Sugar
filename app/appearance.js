@@ -5,8 +5,8 @@ function applyLook(d) {
   root.classList.toggle("compact", d.density === "compact" || d.gamingMode);
   root.classList.toggle("focusGame", d.gamingMode);
   $("gaming").title = d.gamingMode
-    ? "Gaming mode on · click to exit or manage camera"
-    : "Gaming tools";
+    ? tr("Gaming mode on · click to exit or manage camera")
+    : tr("Gaming tools");
 }
 applyLook(prefs);
 const appearanceFields = themeFields;

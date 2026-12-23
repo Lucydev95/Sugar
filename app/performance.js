@@ -187,7 +187,7 @@ function hdrPainter() {
       antialias: false,
       depth: false,
     });
-  if (!gl) throw Error("WebGL unavailable");
+  if (!gl) throw Error(tr("WebGL unavailable"));
   const program = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, hdrVertex],
@@ -200,7 +200,7 @@ function hdrPainter() {
   }
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw Error("Correction shader unavailable");
+    throw Error(tr("Correction shader unavailable"));
   gl.useProgram(program);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(
@@ -229,12 +229,12 @@ function hdrPainter() {
     gl.flush();
     try {
       while (true) {
-        if (gl.isContextLost()) throw Error("Graphics context lost");
+        if (gl.isContextLost()) throw Error(tr("Graphics context lost"));
         const state = gl.clientWaitSync(sync, 0, 0);
         if ([gl.ALREADY_SIGNALED, gl.CONDITION_SATISFIED].includes(state))
           return;
         if (state === gl.WAIT_FAILED || performance.now() - start > 2000)
-          throw Error("Graphics timeout");
+          throw Error(tr("Graphics timeout"));
         await new Promise((r) => setTimeout(r, 1));
       }
     } finally {
@@ -308,7 +308,7 @@ async function processCapture(stream, draft = prefs) {
     return correctStream(stream, draft.hdrStrength);
   } catch (e) {
     console.warn("HDR correction", e.message);
-    notice("HDR correction unavailable. Sharing without it.");
+    notice(tr("HDR correction unavailable. Sharing without it."));
     return stream;
   }
 }
@@ -398,7 +398,7 @@ async function correctFrame(j, frame) {
       if (j.ended) return;
       j.failed = true;
       console.warn("HDR correction", e.message);
-      notice("HDR correction stopped. Sharing continues without it.");
+      notice(tr("HDR correction stopped. Sharing continues without it."));
     }
   if (j.ended) return out?.close();
   out ??= frame.clone();
@@ -422,40 +422,44 @@ function sendCorrected(j, frame) {
 
 /* Controls */
 function performanceFields(root, model) {
-  toggle(root, "performanceMode", "GPU performance mode", model);
+  toggle(root, "performanceMode", tr("GPU performance mode"), model);
   root.append(
     el(
       "small",
-      "Leaves more of the GPU for your game. Streams at up to 1080p, 30 fps and 15 Mbps, and drops as low as 20 fps while the GPU is full.",
+      tr(
+        "Leaves more of the GPU for your game. Streams at up to 1080p, 30 fps and 15 Mbps, and drops as low as 20 fps while the GPU is full.",
+      ),
     ),
   );
   const row = group(root);
   selectField(
     row,
     "hdrMode",
-    "HDR correction",
+    tr("HDR correction"),
     [
-      ["auto", "Auto · older Windows HDR capture"],
-      ["on", "On"],
-      ["off", "Off"],
+      ["auto", tr("Auto · older Windows HDR capture")],
+      ["on", tr("On")],
+      ["off", tr("Off")],
     ],
     model,
   );
-  slider(row, "hdrStrength", "Correction strength", 100, model);
+  slider(row, "hdrStrength", tr("Correction strength"), 100, model);
   root.append(
     el(
       "small",
-      "Fixes washed-out colors when you share an HDR monitor. Newer Windows versions convert HDR themselves. Choose On if viewers still see gray colors.",
+      tr(
+        "Fixes washed-out colors when you share an HDR monitor. Newer Windows versions convert HDR themselves. Choose On if viewers still see gray colors.",
+      ),
     ),
   );
 }
 function hdrDialog() {
   const j = correction;
   if (!j) return;
-  const c = modal("HDR correction");
+  const c = modal(tr("HDR correction"));
   $("modal").className = "wide";
   const row = group(c, "hdrCompare"),
-    sides = ["Before", "After"].map((name) => {
+    sides = [tr("Before"), tr("After")].map((name) => {
       const fig = el("figure"),
         canvas = el("canvas");
       canvas.width = 480;
@@ -465,14 +469,14 @@ function hdrDialog() {
       return canvas.getContext("2d");
     });
   const model = { liveStrength: j.strength };
-  slider(c, "liveStrength", "Correction strength", 100, model, () => {
+  slider(c, "liveStrength", tr("Correction strength"), 100, model, () => {
     j.strength = prefs.hdrStrength = model.liveStrength;
     if (activeProfile) activeProfile.hdrStrength = j.strength;
   });
   c.append(
     el(
       "small",
-      "Changes apply right away. The preview follows screen updates.",
+      tr("Changes apply right away. The preview follows screen updates."),
     ),
   );
   let drawn = 0;
@@ -499,20 +503,21 @@ function performancePanel(panel) {
     info.append(
       el(
         "small",
-        "Performance mode · " +
-          activeProfile.fps +
-          " fps" +
-          (slower ? " · lowered from " + pace.base + " for your game" : "") +
-          (pace.load === null
-            ? " · GPU load unavailable, frame rate stays fixed"
+        tr(
+          "Performance mode · {0} fps{1}{2}",
+          activeProfile.fps,
+          slower ? tr(" · lowered from {0} for your game", pace.base) : "",
+          pace.load === null
+            ? tr(" · GPU load unavailable, frame rate stays fixed")
             : Number.isFinite(pace.load)
-              ? " · GPU " + Math.round(pace.load) + "%"
-              : ""),
+              ? tr(" · GPU {0}%", Math.round(pace.load))
+              : "",
+        ),
       ),
     );
   }
   if (correction && screenTrack() === correction.track && !correction.failed) {
-    const b = button(info, "HDR correction · Adjust", hdrDialog);
+    const b = button(info, tr("HDR correction · Adjust"), hdrDialog);
     b.id = "hdrAdjust";
   }
 }

@@ -6,20 +6,23 @@ let planned = null,
 const reminded = new Set(),
   myEventChanges = new Set();
 const eventAnswers = [
-  ["going", "Going"],
-  ["maybe", "Maybe"],
-  ["no", "Can't"],
+  ["going", tr("Going")],
+  ["maybe", tr("Maybe")],
+  ["no", tr("Can't")],
 ];
 const eventMinute = 60000,
   eventHour = 60 * eventMinute;
 const eventClock = (ms) =>
-  new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  new Date(ms).toLocaleTimeString(tr.locale, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
 function eventDay(ms) {
   const midnight = (t) => new Date(t).setHours(0, 0, 0, 0),
     days = Math.round((midnight(ms) - midnight(hostNow())) / (24 * eventHour));
-  if (days === 0) return "Today";
-  if (days === 1) return "Tomorrow";
-  return new Date(ms).toLocaleDateString([], {
+  if (days === 0) return tr("Today");
+  if (days === 1) return tr("Tomorrow");
+  return new Date(ms).toLocaleDateString(tr.locale, {
     weekday: "short",
     ...(days > 1 && days < 7 ? {} : { day: "numeric", month: "short" }),
   });
@@ -27,15 +30,18 @@ function eventDay(ms) {
 const eventDate = (ms) => eventDay(ms) + " " + eventClock(ms);
 // Fits beside the word Events.
 const eventShort = (ms) =>
-  eventDay(ms) === "Today"
+  eventDay(ms) === tr("Today")
     ? eventClock(ms)
     : ms - hostNow() < 6 * 24 * eventHour
-      ? new Date(ms).toLocaleDateString([], { weekday: "short" }) +
+      ? new Date(ms).toLocaleDateString(tr.locale, { weekday: "short" }) +
         " " +
         eventClock(ms)
-      : new Date(ms).toLocaleDateString([], { day: "numeric", month: "short" });
+      : new Date(ms).toLocaleDateString(tr.locale, {
+          day: "numeric",
+          month: "short",
+        });
 const eventFullDate = (ms) =>
-  new Date(ms).toLocaleString([], {
+  new Date(ms).toLocaleString(tr.locale, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -44,15 +50,20 @@ const eventFullDate = (ms) =>
     minute: "2-digit",
   });
 function eventLength(minutes) {
-  if (minutes % 1440 === 0) return countOf(minutes / 1440, "day");
-  if (minutes % 60 === 0) return countOf(minutes / 60, "hour");
-  return minutes > 60 ? (minutes / 60).toFixed(1) + " hours" : minutes + " min";
+  if (minutes % 1440 === 0)
+    return tr.count(minutes / 1440, "{0} day", "{0} days");
+  if (minutes % 60 === 0)
+    return tr.count(minutes / 60, "{0} hour", "{0} hours");
+  return minutes > 60
+    ? tr("{0} hours", (minutes / 60).toFixed(1))
+    : tr("{0} min", minutes);
 }
 function eventUntil(ms) {
   const n = Math.max(1, Math.round((ms - hostNow()) / eventMinute));
-  if (n < 60) return "in " + countOf(n, "minute");
-  if (n < 48 * 60) return "in " + countOf(Math.round(n / 60), "hour");
-  return "in " + countOf(Math.round(n / 1440), "day");
+  if (n < 60) return tr.count(n, "in {0} minute", "in {0} minutes");
+  if (n < 48 * 60)
+    return tr.count(Math.round(n / 60), "in {0} hour", "in {0} hours");
+  return tr.count(Math.round(n / 1440), "in {0} day", "in {0} days");
 }
 function readEvent(e) {
   const text = (s, max) => (typeof s === "string" ? s.slice(0, max) : "");
@@ -69,7 +80,7 @@ function readEvent(e) {
     {
       id: e.id,
       from: e.from,
-      name: text(e.name, 64) || "Someone",
+      name: text(e.name, 64) || tr("Someone"),
       title: text(e.title, 160),
       text: text(e.text, 2000),
       start: e.start,
@@ -114,18 +125,19 @@ function compareEvents(before) {
     old.delete(e.id);
     if (myEventChanges.has(e.id)) continue;
     if (!was) {
-      if (e.from !== me) tellEvent("New event: " + e.title, eventDate(e.start));
+      if (e.from !== me)
+        tellEvent(tr("New event: {0}", e.title), eventDate(e.start));
     } else if (
       attending(e) &&
       e.start !== was.start &&
       // A repeat moving on is no news.
       was.end > hostNow()
     )
-      tellEvent(e.title + " has a new time", eventDate(e.start));
+      tellEvent(tr("{0} has a new time", e.title), eventDate(e.start));
   }
   for (const e of old.values())
     if (attending(e) && e.end > hostNow() && !myEventChanges.has(e.id))
-      tellEvent("Event cancelled", e.title);
+      tellEvent(tr("Event cancelled"), e.title);
 }
 
 /* ---- Reminders ---- */
@@ -150,8 +162,8 @@ function scheduleReminders() {
         reminded.add(key + "/soon");
         notifySound("call");
         tellEvent(
-          e.title + " starts " + eventUntil(e.start),
-          e.voice ? "Meet in " + e.voice : eventDate(e.start),
+          tr("{0} starts {1}", e.title, eventUntil(e.start)),
+          e.voice ? tr("Meet in {0}", e.voice) : eventDate(e.start),
         );
       }
     } else wake.push(soon);
@@ -190,8 +202,8 @@ function startEvent(e) {
   const join = e.voice && !inEventVoice(e);
   notifySound("call");
   tellEvent(
-    e.title + " is starting",
-    e.voice ? "Meet in " + e.voice : "Now",
+    tr("{0} is starting", e.title),
+    e.voice ? tr("Meet in {0}", e.voice) : tr("Now"),
     join ? () => joinEvent(e) : openEvents,
     true,
   );
@@ -200,16 +212,16 @@ function startEvent(e) {
   card.event = e.id;
   card.setAttribute("role", "status");
   card.append(
-    el("small", "STARTING NOW"),
+    el("small", tr("STARTING NOW")),
     el("b", e.title),
-    el("span", e.voice ? "Meet in " + e.voice : "From " + e.name),
+    el("span", e.voice ? tr("Meet in {0}", e.voice) : tr("From {0}", e.name)),
   );
   const row = group(card, "eventButtons");
   if (join) {
-    const b = button(row, "Join voice", () => joinEvent(e), "volume-2");
+    const b = button(row, tr("Join voice"), () => joinEvent(e), "volume-2");
     b.className = "primary";
   }
-  button(row, "Dismiss", closeEventAlert);
+  button(row, tr("Dismiss"), closeEventAlert);
   cardRoot.prepend(card);
   placeInvites();
 }
@@ -220,28 +232,30 @@ function drawEvents() {
   $("eventsNext").textContent = !next
     ? ""
     : next.start <= hostNow()
-      ? "Now"
+      ? tr("Now")
       : eventShort(next.start);
   $("events").title = next
-    ? countOf(upcoming().length, "event") +
-      " · Next: " +
-      next.title +
-      ", " +
-      eventDate(next.start)
-    : "No events planned";
+    ? tr(
+        "{0} · Next: {1}, {2}",
+        tr.count(upcoming().length, "{0} event", "{0} events"),
+        next.title,
+        eventDate(next.start),
+      )
+    : tr("No events planned");
   $("events").classList.toggle("running", !!next && next.start <= hostNow());
   if ($("eventCards") && $("modal").open) listEvents();
 }
 function openEvents() {
   if (!me || !hostHas("events")) return;
-  const root = modal("Events");
+  const root = modal(tr("Events"));
   $("modal").className = "eventsDialog";
   dropCards("event");
   const list = el("div");
   list.id = "eventCards";
   root.append(list);
   if (roleOf(me) !== "Reader")
-    button(root, "Plan an event", () => editEvent(), "plus").id = "eventNew";
+    button(root, tr("Plan an event"), () => editEvent(), "plus").id =
+      "eventNew";
   listEvents();
 }
 function listEvents() {
@@ -259,8 +273,8 @@ function listEvents() {
       el(
         "p",
         roleOf(me) === "Reader"
-          ? "Nothing planned yet."
-          : "Nothing planned yet. Pick a time and see who can make it.",
+          ? tr("Nothing planned yet.")
+          : tr("Nothing planned yet. Pick a time and see who can make it."),
       ),
     );
   if (focus)
@@ -272,21 +286,20 @@ function listEvents() {
 }
 function eventRepeats(e) {
   if (e.repeat === "none") return "";
-  let text = e.repeat === "daily" ? "Every day" : "Every week";
+  let text = e.repeat === "daily" ? tr("Every day") : tr("Every week");
   const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
   if (e.zone && e.zone !== here)
     try {
-      const there = new Date(e.start).toLocaleTimeString([], {
+      const there = new Date(e.start).toLocaleTimeString(tr.locale, {
         hour: "2-digit",
         minute: "2-digit",
         timeZone: e.zone,
       });
-      text +=
-        " at " +
-        there +
-        " " +
-        e.zone.split("/").pop().replace(/_/g, " ") +
-        " time";
+      text += tr(
+        " at {0} {1} time",
+        there,
+        e.zone.split("/").pop().replace(/_/g, " "),
+      );
     } catch {}
   return text;
 }
@@ -300,34 +313,34 @@ function eventCard(e) {
   const badge = el("div", null, "eventDate");
   badge.setAttribute("aria-hidden", "true");
   badge.append(
-    el("small", date.toLocaleDateString([], { month: "short" })),
+    el("small", date.toLocaleDateString(tr.locale, { month: "short" })),
     el("b", String(date.getDate())),
-    el("small", date.toLocaleDateString([], { weekday: "short" })),
+    el("small", date.toLocaleDateString(tr.locale, { weekday: "short" })),
   );
   const body = el("div", null, "eventBody"),
     when = el(
       "span",
       running
-        ? "Happening now · until " + eventClock(e.end)
+        ? tr("Happening now · until {0}", eventClock(e.end))
         : eventDate(e.start) +
             (e.minutes ? " · " + eventLength(e.minutes) : "") +
             " · " +
             eventUntil(e.start),
       "eventWhen",
     );
-  if (running && !e.minutes) when.textContent = "Happening now";
+  if (running && !e.minutes) when.textContent = tr("Happening now");
   when.title = eventFullDate(e.start);
   body.append(el("b", e.title, "eventTitle"), when);
   const facts = [
     eventRepeats(e),
-    e.voice && "Meet in " + e.voice,
-    "By " + e.name,
+    e.voice && tr("Meet in {0}", e.voice),
+    tr("By {0}", e.name),
   ];
   body.append(el("small", facts.filter(Boolean).join(" · ")));
   if (e.text) body.append(el("p", e.text));
   const answers = el("div", null, "eventAnswers");
   answers.setAttribute("role", "group");
-  answers.setAttribute("aria-label", "Your answer for " + e.title);
+  answers.setAttribute("aria-label", tr("Your answer for {0}", e.title));
   for (const [key, title] of eventAnswers) {
     const n = e.answers.filter((a) => a.answer === key).length;
     const b = button(answers, title + (n ? " · " + n : ""), () =>
@@ -345,7 +358,7 @@ function eventCard(e) {
   for (const [key, title] of eventAnswers) {
     const names = e.answers
       .filter((a) => a.answer === key)
-      .map((a) => String(a.name || "Someone").slice(0, 32));
+      .map((a) => String(a.name || tr("Someone")).slice(0, 32));
     if (names.length)
       body.append(el("small", title + ": " + names.join(", "), "eventNames"));
   }
@@ -354,7 +367,7 @@ function eventCard(e) {
     (button(tools, title, fn, i).dataset.do = key);
   if (running && e.voice && !inEventVoice(e))
     tool(
-      "Join voice",
+      tr("Join voice"),
       "join",
       () => {
         $("modal").close();
@@ -363,27 +376,28 @@ function eventCard(e) {
       "volume-2",
     );
   if ((e.from === me && roleOf(me) !== "Reader") || manager()) {
-    tool("Edit", "edit", () => editEvent(e), "pencil");
-    tool("Cancel event", "cancel", () => cancelEvent(e), "x");
+    tool(tr("Edit"), "edit", () => editEvent(e), "pencil");
+    tool(tr("Cancel event"), "cancel", () => cancelEvent(e), "x");
   }
   if (tools.children.length) body.append(tools);
   card.append(badge, body);
   return card;
 }
 function cancelEvent(e) {
-  const root = modal("Cancel this event?");
+  const root = modal(tr("Cancel this event?"));
   root.append(
     el(
       "p",
-      "“" +
-        e.title +
-        "” disappears for everyone" +
-        (e.repeat === "none" ? "." : ", with all its repeats."),
+      tr(
+        "“{0}” disappears for everyone{1}",
+        e.title,
+        e.repeat === "none" ? "." : tr(", with all its repeats."),
+      ),
     ),
   );
   button(
     root,
-    "Cancel event",
+    tr("Cancel event"),
     () => {
       myEventChanges.add(e.id);
       api.send({ type: "schedule", op: "cancel", id: e.id });
@@ -391,7 +405,7 @@ function cancelEvent(e) {
     },
     "x",
   ).className = "danger";
-  button(root, "Keep it", openEvents);
+  button(root, tr("Keep it"), openEvents);
 }
 // Every change of this computer's clock in the next ten years. With it the host keeps
 // repeats at the same local time, without a time zone database.
@@ -428,8 +442,8 @@ const fieldTime = (ms) => {
 };
 function editEvent(e) {
   if (!e && roleOf(me) === "Reader")
-    return notice("Your role can't create events.");
-  const root = modal(e ? "Edit event" : "Plan an event"),
+    return notice(tr("Your role can't create events."));
+  const root = modal(e ? tr("Edit event") : tr("Plan an event")),
     form = el("form", null, "postForm");
   $("modal").className = "eventsDialog";
   root.append(form);
@@ -446,13 +460,13 @@ function editEvent(e) {
     s.value = String(value);
     return label(title, s, parent);
   };
-  const title = label("Name", el("input"));
+  const title = label(tr("Name"), el("input"));
   title.id = "eventTitle";
   title.maxLength = 80;
-  title.placeholder = "Raid night";
+  title.placeholder = tr("Raid night");
   title.value = e?.title || "";
   const pair = group(form),
-    start = label("Starts · your local time", el("input"), pair);
+    start = label(tr("Starts · your local time"), el("input"), pair);
   start.id = "eventStart";
   start.type = "datetime-local";
   start.required = true;
@@ -468,19 +482,19 @@ function editEvent(e) {
   if (e && !lengths.includes(e.minutes)) lengths.push(e.minutes);
   const minutes = choices(
       "eventMinutes",
-      "Length",
-      lengths.map((n) => [n, n ? eventLength(n) : "Not set"]),
+      tr("Length"),
+      lengths.map((n) => [n, n ? eventLength(n) : tr("Not set")]),
       e?.minutes || 0,
       pair,
     ),
     more = group(form),
     repeat = choices(
       "eventRepeat",
-      "Repeats",
+      tr("Repeats"),
       [
-        ["none", "Never"],
-        ["daily", "Every day"],
-        ["weekly", "Every week"],
+        ["none", tr("Never")],
+        ["daily", tr("Every day")],
+        ["weekly", tr("Every week")],
       ],
       e?.repeat || "none",
       more,
@@ -488,12 +502,12 @@ function editEvent(e) {
     rooms = meta.voice.filter((name) => serverAdmin.canJoin(name)),
     voice = choices(
       "eventVoice",
-      "Meet in",
-      [["", "No voice channel"], ...rooms.map((name) => [name, name])],
+      tr("Meet in"),
+      [["", tr("No voice channel")], ...rooms.map((name) => [name, name])],
       e?.voice || "",
       more,
     );
-  const text = label("Description · optional", el("textarea"));
+  const text = label(tr("Description · optional"), el("textarea"));
   text.id = "eventText";
   text.rows = 3;
   text.maxLength = 1000;
@@ -504,27 +518,35 @@ function editEvent(e) {
   repeat.onchange = () =>
     (hint.textContent =
       repeat.value === "none"
-        ? "Everyone sees the time in their own time zone. People who answer Going or Maybe get a reminder 10 minutes before and at the start."
-        : "Keeps the same local time when clocks change. Going and Maybe answers stay for the next date, Can't answers are cleared.");
+        ? tr(
+            "Everyone sees the time in their own time zone. People who answer Going or Maybe get a reminder 10 minutes before and at the start.",
+          )
+        : tr(
+            "Keeps the same local time when clocks change. Going and Maybe answers stay for the next date, Can't answers are cleared.",
+          ));
   repeat.onchange();
-  const go = el("button", e ? "Save changes" : "Create event", "primary");
+  const go = el(
+    "button",
+    e ? tr("Save changes") : tr("Create event"),
+    "primary",
+  );
   go.id = "eventSave";
   icon(go, "check");
   form.append(hint, problem, go);
   form.oninput = () => (problem.textContent = "");
-  button(form, "Back to events", openEvents);
+  button(form, tr("Back to events"), openEvents);
   form.onsubmit = (ev) => {
     ev.preventDefault();
     const at = new Date(start.value).getTime(),
       moved = !e || start.value !== shown;
     problem.textContent = !title.value.trim()
-      ? "Give the event a name."
+      ? tr("Give the event a name.")
       : !Number.isFinite(at)
-        ? "Choose a date and time."
+        ? tr("Choose a date and time.")
         : moved && at <= hostNow()
-          ? "Choose a time in the future."
+          ? tr("Choose a time in the future.")
           : repeat.value === "daily" && Number(minutes.value) > 1440
-            ? "An event has to end before it repeats."
+            ? tr("An event has to end before it repeats.")
             : "";
     if (problem.textContent) return;
     const m = {
@@ -561,7 +583,7 @@ function postsEvent(m) {
   if (m.type === "post" && m.from === me && m.id === postForm?.id)
     postForm.done();
   if (m.type === "error" && postForm?.open()) {
-    postForm.fail(String(m.message));
+    postForm.fail(tr.said(String(m.message)));
     return true;
   }
   if (m.type === "note") noteEvent(m);

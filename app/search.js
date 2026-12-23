@@ -19,20 +19,20 @@ function searchFields(root, change) {
     s.onchange = change;
     row.append(s);
   }
-  choice("findChannel", "Channel", [
-    ["", "Any channel"],
+  choice("findChannel", tr("Channel"), [
+    ["", tr("Any channel")],
     ...channels.map((c) => [c, "#" + c]),
   ]);
   const people = new Map();
   for (const m of posts) people.set(m.from, m.name);
   for (const u of users) people.set(u.id, u.name);
-  choice("findPerson", "Person", [
-    ["", "Anyone"],
+  choice("findPerson", tr("Person"), [
+    ["", tr("Anyone")],
     ...[...people].sort((a, b) => a[1].localeCompare(b[1])),
   ]);
   for (const [id, title] of [
-    ["findAfter", "From"],
-    ["findBefore", "To"],
+    ["findAfter", tr("From")],
+    ["findBefore", tr("To")],
   ]) {
     const l = el("label", title),
       d = el("input");
@@ -42,7 +42,10 @@ function searchFields(root, change) {
     l.append(d);
     row.append(l);
   }
-  toggle(row, "findLink", "Has a link", {}).addEventListener("change", change);
+  toggle(row, "findLink", tr("Has a link"), {}).addEventListener(
+    "change",
+    change,
+  );
   root.append(row);
 }
 function readSearch() {
@@ -109,7 +112,7 @@ function* privateMatches(f) {
       text: m.text,
       time: m.time,
       from: m.mine ? me : id,
-      title: (m.mine ? "You to " : "") + c.name,
+      title: m.mine ? tr("You to {0}", c.name) : c.name,
     })),
   );
   list.sort((a, b) => b.time - a.time);
@@ -172,12 +175,12 @@ const pastPosts = (() => {
     patience = setTimeout(() => {
       if (run?.busy) {
         run.busy = false;
-        run.error = "The host did not answer.";
+        run.error = tr("The host did not answer.");
         if ($("inboxResults") && $("modal").open) listInbox();
       }
       if (place?.busy) {
         place.busy = false;
-        place.state("The host did not answer. Try again.");
+        place.state(tr("The host did not answer. Try again."));
       }
     }, 15000);
     return seq;
@@ -237,13 +240,14 @@ const pastPosts = (() => {
     line.replaceChildren();
     if (!run) return false;
     if (!hostHas("search")) {
-      line.textContent =
-        "Only the messages loaded here were searched. The host needs a newer Sugar to search the full history.";
+      line.textContent = tr(
+        "Only the messages loaded here were searched. The host needs a newer Sugar to search the full history.",
+      );
       return false;
     }
     if (run.error) {
       line.textContent = run.error + " ";
-      button(line, "Try again", () => {
+      button(line, tr("Try again"), () => {
         next();
         listInbox();
       });
@@ -252,14 +256,15 @@ const pastPosts = (() => {
     if (!run.busy && run.cursor != null && total <= limit) next();
     if (!run.busy) {
       line.textContent =
-        run.cursor == null ? "The full history was searched." : "";
+        run.cursor == null ? tr("The full history was searched.") : "";
       return false;
     }
-    line.textContent =
-      "Searching older messages…" +
-      (run.reach
-        ? " Back to " + new Date(run.reach).toLocaleDateString() + "."
-        : "");
+    line.textContent = tr(
+      "Searching older messages…{0}",
+      run.reach
+        ? tr(" Back to {0}.", new Date(run.reach).toLocaleDateString(tr.locale))
+        : "",
+    );
     return true;
   }
   function answer(m) {
@@ -296,26 +301,28 @@ const pastPosts = (() => {
   function open(m, back) {
     if (!hostHas("search"))
       return notice(
-        "This message is older than the loaded history. The host needs a newer Sugar to open it.",
+        tr(
+          "This message is older than the loaded history. The host needs a newer Sugar to open it.",
+        ),
       );
     const key = keyOf(m),
-      root = modal("Message history");
+      root = modal(tr("Message history"));
     $("modal").className = "wide";
-    const older = button(root, "Show older", () => load("before")),
+    const older = button(root, tr("Show older"), () => load("before")),
       list = el("div"),
-      newer = button(root, "Show newer", () => load("after")),
-      status = el("p", "Opening…"),
+      newer = button(root, tr("Show newer"), () => load("after")),
+      status = el("p", tr("Opening…")),
       foot = el("div", null, "contextFoot");
     older.id = "contextOlder";
     newer.id = "contextNewer";
     older.hidden = newer.hidden = true;
     list.id = "contextPosts";
     list.tabIndex = 0;
-    list.setAttribute("aria-label", "Messages around the one you opened");
+    list.setAttribute("aria-label", tr("Messages around the one you opened"));
     status.setAttribute("role", "status");
     newer.before(list);
     root.append(status, foot);
-    if (back) button(foot, "Back to results", () => openInbox(back));
+    if (back) button(foot, tr("Back to results"), () => openInbox(back));
     const view = (place = {
       ends: { before: null, after: null },
       shown: new Set(),
@@ -334,7 +341,7 @@ const pastPosts = (() => {
     }
     function load(side) {
       if (view.busy) return;
-      view.state("Loading…");
+      view.state(tr("Loading…"));
       request({ channel: view.channel, [side]: view.ends[side] });
     }
     function draw(items, first) {
@@ -355,7 +362,7 @@ const pastPosts = (() => {
         "before" in view.last ? "before" : "after" in view.last ? "after" : "";
       if (m.wait === true) return request(view.last);
       if (position(m.seek) != null) {
-        view.state("Looking through older messages…");
+        view.state(tr("Looking through older messages…"));
         return request({ ...view.last, at: undefined, seek: m.seek });
       }
       const items = clean(m.posts);
@@ -370,7 +377,9 @@ const pastPosts = (() => {
         const target = items.find((p) => keyOf(p) === key);
         if (!target)
           return view.state(
-            "This message is no longer available. It was deleted, or its channel is closed to you.",
+            tr(
+              "This message is no longer available. It was deleted, or its channel is closed to you.",
+            ),
           );
         view.channel = target.channel;
         $("heading").textContent = "#" + target.channel;
@@ -380,7 +389,7 @@ const pastPosts = (() => {
         const at = [...list.children].find((a) => a.dataset.post === key);
         at.classList.add("contextTarget");
         at.scrollIntoView({ block: "center" });
-        button(foot, "Go to #" + target.channel, () => {
+        button(foot, tr("Go to #{0}", target.channel), () => {
           $("modal").close();
           select(target.channel);
         });
@@ -398,7 +407,7 @@ const pastPosts = (() => {
       el("b", m.name),
       el(
         "time",
-        new Date(m.time).toLocaleString([], {
+        new Date(m.time).toLocaleString(tr.locale, {
           dateStyle: "medium",
           timeStyle: "short",
         }),
@@ -415,7 +424,7 @@ const pastPosts = (() => {
       },
     });
     if (p.edited === true && !meta.changes[keyOf(p)]?.edited)
-      d.querySelector("time").append(" · edited");
+      d.querySelector("time").append(tr(" · edited"));
     d.firstElementChild.style.color =
       face.style.backgroundColor || "var(--aqua)";
     d.querySelector(".addReaction")?.remove();
@@ -433,8 +442,9 @@ const pastPosts = (() => {
   }
   return { changed, found, progress, answer, show, open, reset };
 })();
-$("search").title =
-  "Filter this channel. Press Enter to search its full history.";
+$("search").title = tr(
+  "Filter this channel. Press Enter to search its full history.",
+);
 $("search").addEventListener("keydown", (e) => {
   if (e.key !== "Enter" || !me) return;
   const inboxQuery = $("search").value;

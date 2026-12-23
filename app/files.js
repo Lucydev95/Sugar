@@ -24,11 +24,11 @@ function card(c, title, size) {
     status.textContent =
       Math.floor((100 * n) / (size || 1)) +
       "% · " +
-      size.toLocaleString() +
+      size.toLocaleString(tr.locale) +
       " B";
   }
   progress(0);
-  button(row, "", stop, "x").title = "Cancel or dismiss";
+  button(row, "", stop, "x").title = tr("Cancel or dismiss");
   function preview(blob) {
     const video = /^video\/(mp4|webm|ogg)$/.test(blob.type);
     if (!video && !/^image\/(webp|jpeg|png|gif)$/.test(blob.type)) return;
@@ -41,7 +41,7 @@ function card(c, title, size) {
 }
 function offer(p, file) {
   const c = p.pc.createDataChannel("sugar-file"),
-    ui = card(c, "To " + p.user.name + " · " + file.name, file.size);
+    ui = card(c, tr("To {0} · {1}", p.user.name, file.name), file.size);
   let pos = 0,
     done = false,
     busy = false;
@@ -51,13 +51,13 @@ function offer(p, file) {
       JSON.stringify({ name: file.name, size: file.size, type: file.type }),
     );
   c.onclose = () => {
-    if (!done) ui.status.textContent = "Declined or interrupted";
+    if (!done) ui.status.textContent = tr("Declined or interrupted");
   };
   c.onmessage = async ({ data }) => {
     if (busy || done) return;
     if (data === "saved" && pos === file.size) {
       done = true;
-      ui.status.textContent = "Saved by recipient";
+      ui.status.textContent = tr("Saved by recipient");
       c.close();
       return;
     }
@@ -92,7 +92,7 @@ function incomingFile(p, c) {
   c.onclose = () => {
     if (!done && token)
       api.transfer({ op: "cancel", id: token }).catch(() => {});
-    if (!done && ui) ui.status.textContent = "Transfer interrupted";
+    if (!done && ui) ui.status.textContent = tr("Transfer interrupted");
     accept?.remove();
   };
   c.onmessage = async ({ data }) => {
@@ -118,7 +118,7 @@ function incomingFile(p, c) {
         )
           throw Error();
         ui = card(c, p.user.name + " · " + meta.name, meta.size);
-        accept = button(ui.row, "Save file", async () => {
+        accept = button(ui.row, tr("Save file"), async () => {
           accept.disabled = true;
           try {
             token = await api.transfer({
@@ -146,7 +146,7 @@ function incomingFile(p, c) {
       if (data === "end" && bytes === meta.size) {
         if (!(await api.transfer({ op: "finish", id: token }))) throw Error();
         done = true;
-        ui.status.textContent = "Saved";
+        ui.status.textContent = tr("Saved");
         if (parts.length) ui.preview(new Blob(parts, { type: meta.type }));
         parts.length = 0;
         c.send("saved");
@@ -175,21 +175,23 @@ function incomingFile(p, c) {
 }
 function shareFiles(files) {
   if (!files.length || !me) return;
-  if (roleOf(me) === "Reader") return notice("Read-only role");
-  const root = modal("Send files");
+  if (roleOf(me) === "Reader") return notice(tr("Read-only role"));
+  const root = modal(tr("Send files"));
   root.append(
     el("p", files.map((f) => f.name).join(", ")),
     el(
       "small",
-      "Only the chosen peer receives this transfer. Keep both apps connected until saved.",
+      tr(
+        "Only the chosen peer receives this transfer. Keep both apps connected until saved.",
+      ),
     ),
   );
   const ready = [...peers.values()].filter((p) => p.dc?.readyState === "open");
-  if (!ready.length) root.append(el("p", "No connected recipients yet."));
+  if (!ready.length) root.append(el("p", tr("No connected recipients yet.")));
   for (const p of ready)
     button(
       root,
-      "Send to " + p.user.name,
+      tr("Send to {0}", p.user.name),
       () => {
         if (p.dc?.readyState === "open")
           for (const file of files) offer(p, file);

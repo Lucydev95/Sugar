@@ -76,21 +76,21 @@ function sendQueued() {
 function askToShare(id) {
   if (waitingInvite(id, "ask")) return;
   if (sendInvite(id, "ask"))
-    notice("Asked " + member(id).name + " to share their screen.");
-  else notice("Still connecting to " + (member(id)?.name || "them") + ".");
+    notice(tr("Asked {0} to share their screen.", member(id).name));
+  else notice(tr("Still connecting to {0}.", member(id)?.name || "them"));
 }
 function inviteState(id) {
-  if (peers.get(id)?.requested) return "Watching";
+  if (peers.get(id)?.requested) return tr("Watching");
   if (queuedInvites.has(id))
-    return openPeer(id) ? "Invited when you go live" : "Connecting…";
+    return openPeer(id) ? tr("Invited when you go live") : tr("Connecting…");
   const s = latestInvite(id, "watch");
   if (!s || Date.now() - s.time > inviteLife) return "";
   return {
-    sent: "Sending…",
-    got: "Invited",
-    yes: "Joining",
-    no: "Not now",
-    silent: "No reply · may need a newer Sugar",
+    sent: tr("Sending…"),
+    got: tr("Invited"),
+    yes: tr("Joining"),
+    no: tr("Not now"),
+    silent: tr("No reply · may need a newer Sugar"),
   }[s.state];
 }
 
@@ -150,11 +150,11 @@ function answered(name, s) {
   notice(
     s.action === "ask"
       ? s.state === "yes"
-        ? name + " is choosing what to share."
-        : name + " can't share right now."
+        ? tr("{0} is choosing what to share.", name)
+        : tr("{0} can't share right now.", name)
       : s.state === "yes"
-        ? name + " is joining your stream."
-        : name + " can't watch right now.",
+        ? tr("{0} is joining your stream.", name)
+        : tr("{0} can't watch right now.", name),
   );
 }
 
@@ -163,7 +163,7 @@ const cardRoot = el("div");
 cardRoot.id = "inviteCards";
 cardRoot.popover = "manual";
 cardRoot.setAttribute("role", "region");
-cardRoot.setAttribute("aria-label", "Invitations and events");
+cardRoot.setAttribute("aria-label", tr("Invitations and events"));
 document.body.append(cardRoot);
 // Everything outside an open dialog is out of reach, so the cards move into it.
 // The card of a starting event stands in the same stack.
@@ -225,10 +225,10 @@ function showCard(peer, m, wanted) {
     text = el("div", null, "inviteText"),
     row = el("div", null, "inviteActions");
   const title = !watch
-    ? name + " asks you to share your screen"
+    ? tr("{0} asks you to share your screen", name)
     : wanted
-      ? name + " started sharing"
-      : name + " invites you to watch";
+      ? tr("{0} started sharing", name)
+      : tr("{0} invites you to watch", name);
   text.append(el("b", title), el("small"));
   node.setAttribute("role", "group");
   node.setAttribute("aria-label", title);
@@ -236,7 +236,7 @@ function showCard(peer, m, wanted) {
   else node.append(portrait(member(peer.user.id) || peer.user));
   const main = button(
     row,
-    watch ? "Watch" : "Share…",
+    watch ? tr("Watch") : tr("Share…"),
     () => {
       answer("yes");
       if (watch) watchInvite(peer, m.stream);
@@ -245,19 +245,20 @@ function showCard(peer, m, wanted) {
     "monitor-up",
   );
   main.className = "primary";
-  button(row, "Not now", () => answer("no"));
-  const mute = button(row, "Mute", () => {
+  button(row, tr("Not now"), () => answer("no"));
+  const mute = button(row, tr("Mute"), () => {
     mutedInviters.add(peer.user.id);
     answer("no");
     for (const [id, c] of inviteCards) if (c.peer === peer) closeCard(id);
     notice(
-      "Invites from " +
-        name +
-        " are muted until you quit Sugar. Undo this in their profile.",
+      tr(
+        "Invites from {0} are muted until you quit Sugar. Undo this in their profile.",
+        name,
+      ),
     );
   });
   mute.className = "inviteMute";
-  mute.title = "Mute invites from " + name + " until you quit Sugar";
+  mute.title = tr("Mute invites from {0} until you quit Sugar", name);
   mute.setAttribute("aria-label", mute.title);
   node.append(text, row);
   node.onkeydown = (e) => {
@@ -321,7 +322,7 @@ function refreshCards() {
     setThumbnail(c.node.querySelector(".thumb"), preview?.image || "");
     setText(
       c.node.querySelector("small"),
-      m.game || preview?.game || "Sharing a screen",
+      m.game || preview?.game || tr("Sharing a screen"),
     );
   }
 }
@@ -359,7 +360,7 @@ function checkInvites() {
       if (!peer.watching) peer.watch(true);
     } else if (Date.now() > until) {
       watchSoon = null;
-      notice(peer.user.name + " is no longer sharing.");
+      notice(tr("{0} is no longer sharing.", peer.user.name));
     }
   }
   sendQueued();
@@ -380,17 +381,17 @@ function invitesChanged() {
   if (inviteList?.root.isConnected) inviteList.draw();
 }
 function openInviteList() {
-  const root = modal("Invite to watch"),
+  const root = modal(tr("Invite to watch")),
     list = el("div", null, "inviteList");
-  root.append(el("p", "They get a card with a Watch button."), list);
-  const everyone = button(root, "Invite everyone", () => {
+  root.append(el("p", tr("They get a card with a Watch button.")), list);
+  const everyone = button(root, tr("Invite everyone"), () => {
     for (const u of users) if (canInvite(u.id)) inviteToWatch(u.id);
     invitesChanged();
   });
   const rows = new Map();
   function draw() {
     if (!display) {
-      list.replaceChildren(el("p", "You are not sharing anymore."));
+      list.replaceChildren(el("p", tr("You are not sharing anymore.")));
       everyone.hidden = true;
       return;
     }
@@ -406,10 +407,10 @@ function openInviteList() {
         const row = el("div", null, "inviteRow");
         row.append(portrait(u), el("b", u.name), el("small"));
         row.lastChild.setAttribute("role", "status");
-        button(row, "Invite", () => {
+        button(row, tr("Invite"), () => {
           inviteToWatch(u.id);
           draw();
-        }).setAttribute("aria-label", "Invite " + u.name);
+        }).setAttribute("aria-label", tr("Invite {0}", u.name));
         rows.set(u.id, row);
         list.append(row);
       }
@@ -417,7 +418,8 @@ function openInviteList() {
       setText(row.querySelector("small"), inviteState(u.id));
       row.querySelector("button").disabled = !canInvite(u.id);
     }
-    if (!others.length) list.replaceChildren(el("p", "Nobody else is here."));
+    if (!others.length)
+      list.replaceChildren(el("p", tr("Nobody else is here.")));
     everyone.hidden = others.length < 2;
     everyone.disabled = !others.some((u) => canInvite(u.id));
   }
@@ -432,7 +434,7 @@ const canInvite = (id) =>
   !queuedInvites.has(id) &&
   !waitingInvite(id, "watch");
 // Sits in the panel of the running stream, which is redrawn around it.
-const inviteOpen = el("button", "Invite to watch");
+const inviteOpen = el("button", tr("Invite to watch"));
 inviteOpen.type = "button";
 inviteOpen.id = "inviteWatch";
 inviteOpen.onclick = openInviteList;
@@ -466,9 +468,13 @@ function inviteChooser(root) {
   box.hidden = !others.length;
   const title = () =>
     (head.textContent = chosen.size
-      ? "Invite to watch · " +
-        [...chosen.keys()].map((id) => member(id)?.name || "Offline").join(", ")
-      : "Invite members to watch");
+      ? tr(
+          "Invite to watch · {0}",
+          [...chosen.keys()]
+            .map((id) => member(id)?.name || tr("Offline"))
+            .join(", "),
+        )
+      : tr("Invite members to watch"));
   for (const u of others) {
     const line = el("label"),
       check = el("input");
@@ -506,7 +512,7 @@ function streamInviteActions(root, id) {
   if (peer?.sharing)
     button(
       root,
-      peer.watching ? "Watching their stream" : "Watch their stream",
+      peer.watching ? tr("Watching their stream") : tr("Watch their stream"),
       () => {
         $("modal").close();
         if (!peer.watching) peer.watch(true);
@@ -516,7 +522,7 @@ function streamInviteActions(root, id) {
   else {
     const ask = button(
       root,
-      "Ask to share their screen",
+      tr("Ask to share their screen"),
       () => {
         askToShare(id);
         ask.disabled = waitingInvite(id, "ask");
@@ -524,27 +530,27 @@ function streamInviteActions(root, id) {
       "monitor-up",
     );
     ask.disabled = waitingInvite(id, "ask");
-    if (ask.disabled) ask.title = "Asked a moment ago";
+    if (ask.disabled) ask.title = tr("Asked a moment ago");
     if (!presenceDirect()) {
       ask.disabled = true;
-      ask.title = "Unavailable while you are invisible";
+      ask.title = tr("Unavailable while you are invisible");
     }
   }
   const invite = button(
     root,
-    "Invite to watch",
+    tr("Invite to watch"),
     () => {
       if (!display) return pickSourceFor(id);
       inviteToWatch(id);
       $("modal").close();
-      notice("Invited " + name + " to your stream.");
+      notice(tr("Invited {0} to your stream.", name));
     },
     "user-plus",
   );
   invite.disabled = !!display && !canInvite(id);
   if (invite.disabled) invite.title = inviteState(id);
   if (mutedInviters.has(id))
-    button(root, "Allow invites again", (e) => {
+    button(root, tr("Allow invites again"), (e) => {
       mutedInviters.delete(id);
       e.currentTarget.remove();
     });

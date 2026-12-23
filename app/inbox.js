@@ -22,7 +22,7 @@ function insertMention(name) {
     box.value.length + tag.length - (box.selectionEnd - box.selectionStart) >
     box.maxLength
   )
-    return notice("Message is too long");
+    return notice(tr("Message is too long"));
   box.setRangeText(tag, box.selectionStart, box.selectionEnd, "end");
   $("modal").close();
   box.focus();
@@ -46,18 +46,18 @@ function updateInbox() {
 // Rows shown so far. New messages redraw the list without shrinking it.
 let inboxLimit = 40;
 function openInbox(start = {}) {
-  const root = modal("Server inbox");
+  const root = modal(tr("Server inbox"));
   $("modal").className = "wide";
   const query = el("input");
   query.type = "search";
   query.id = "inboxQuery";
   query.maxLength = 200;
-  query.placeholder = "Search messages, names and #channels";
+  query.placeholder = tr("Search messages, names and #channels");
   query.setAttribute("aria-label", query.placeholder);
   const filters = el("div", null, "inboxFilters");
   const mode = el("select");
   mode.id = "inboxMode";
-  mode.setAttribute("aria-label", "Show messages");
+  mode.setAttribute("aria-label", tr("Show messages"));
   for (const text of [
     "All messages",
     "Unread",
@@ -65,15 +65,16 @@ function openInbox(start = {}) {
     "Pinned",
     "Private messages",
   ])
-    mode.add(new Option(text, text));
+    mode.add(new Option(tr.said(text), text));
   const results = el("div");
   results.id = "inboxResults";
   filters.append(mode);
-  button(filters, "Mark all read", () => {
+  button(filters, tr("Mark all read"), () => {
     pendingPosts.clear();
     tabs();
   });
-  button(filters, "Bookmarks", openBookmarks, "bookmark").id = "inboxBookmarks";
+  button(filters, tr("Bookmarks"), openBookmarks, "bookmark").id =
+    "inboxBookmarks";
   root.append(query, filters);
   const state = el("small");
   state.id = "inboxState";
@@ -114,7 +115,11 @@ function listInbox() {
     for (const m of privateMatches(filter))
       row(
         "dm/" + m.id + "/" + m.n,
-        "Private · " + m.title + " · " + new Date(m.time).toLocaleString(),
+        tr(
+          "Private · {0} · {1}",
+          m.title,
+          new Date(m.time).toLocaleString(tr.locale),
+        ),
         m.text,
         () => directChat(m.id),
       );
@@ -126,7 +131,7 @@ function listInbox() {
       " · " +
       m.name +
       " · " +
-      new Date(m.time).toLocaleString();
+      new Date(m.time).toLocaleString(tr.locale);
     for (let i = posts.length - 1; i >= 0; i--) {
       const m = posts[i],
         key = keyOf(m),
@@ -149,19 +154,21 @@ function listInbox() {
   if (mode !== "All messages")
     $("inboxState").textContent =
       mode === "Private messages"
-        ? "Searched on this device only. Private chats never go to the host."
-        : "From the recent messages loaded here.";
+        ? tr(
+            "Searched on this device only. Private chats never go to the host.",
+          )
+        : tr("From the recent messages loaded here.");
   if (!total && !more)
     results.append(
       el(
         "p",
         mode === "Unread" && !filter.text
-          ? "You’re all caught up."
-          : "No matching messages.",
+          ? tr("You’re all caught up.")
+          : tr("No matching messages."),
       ),
     );
   if (total > limit)
-    button(results, "Show more", () => {
+    button(results, tr("Show more"), () => {
       inboxLimit += 40;
       listInbox();
       results.children[limit]?.focus();

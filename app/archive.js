@@ -5,6 +5,7 @@ const fs = require("node:fs"),
   crypto = require("node:crypto");
 const { pipeline } = require("node:stream/promises"),
   { promisify } = require("node:util");
+const tr = require("./lang");
 const magic = Buffer.from("SUGAR10!"),
   ext = ["json", "jsonl", "social", "admin", "extra", "voice"];
 // Older backups lack the administration data, or polls, events and voice messages.
@@ -165,9 +166,9 @@ async function restore(root, file, pass) {
 async function dialogAction(root, win, dialog, { id, pass }) {
   if (id) {
     const res = await dialog.showSaveDialog(win, {
-      title: "Save encrypted server backup",
+      title: tr("Save encrypted server backup"),
       defaultPath: id + ".sugarbackup",
-      filters: [{ name: "Sugar backup", extensions: ["sugarbackup"] }],
+      filters: [{ name: tr("Sugar backup"), extensions: ["sugarbackup"] }],
     });
     if (res.canceled) return false;
     // The save dialog already asked before replacing a file.
@@ -175,7 +176,7 @@ async function dialogAction(root, win, dialog, { id, pass }) {
   } else {
     const res = await dialog.showOpenDialog(win, {
       properties: ["openFile"],
-      filters: [{ name: "Sugar backup", extensions: ["sugarbackup"] }],
+      filters: [{ name: tr("Sugar backup"), extensions: ["sugarbackup"] }],
     });
     if (res.canceled) return false;
     await restore(root, res.filePaths[0], pass);

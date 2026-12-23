@@ -1,8 +1,8 @@
 "use strict";
 // One encoder per share. Peers that cannot decode it stay on the WebRTC video track.
 const vendorNames = {
-  cpu: "WebCodecs · software preferred",
-  gpu: "WebCodecs · GPU preferred",
+  cpu: tr("WebCodecs · software preferred"),
+  gpu: tr("WebCodecs · GPU preferred"),
   nvenc: "NVIDIA NVENC",
   amf: "AMD AMF",
   qsv: "Intel Quick Sync",
@@ -241,7 +241,7 @@ function resized(j, width, height) {
   resetEncoder();
   tried = failures;
   seenSize = { track: screenTrack(), width, height };
-  hardwareStatus = "Source resized · restarting";
+  hardwareStatus = tr("Source resized · restarting");
   resizeTimer = setTimeout(() => {
     resizeTimer = null;
     syncEncoder();
@@ -254,7 +254,7 @@ function failEncoder(j) {
   standardVideo();
   resetEncoder();
   tried = failures;
-  hardwareStatus = "Encoder unavailable · WebRTC fallback";
+  hardwareStatus = tr("Encoder unavailable · WebRTC fallback");
   syncEncoder();
 }
 function targets() {
@@ -286,7 +286,7 @@ async function syncEncoder() {
       width * height > 4096 * 2160)
   ) {
     seenSize = null;
-    hardwareStatus = "WebRTC automatic";
+    hardwareStatus = tr("WebRTC automatic");
     resizeTimer = setTimeout(() => {
       resizeTimer = null;
       syncEncoder();
@@ -307,8 +307,8 @@ async function syncEncoder() {
   if (!first) {
     hardwareStatus =
       activeProfile.encoder === "auto" && activeProfile.codec === "auto"
-        ? "WebRTC automatic"
-        : "Requested combination unavailable · WebRTC fallback";
+        ? tr("WebRTC automatic")
+        : tr("Requested combination unavailable · WebRTC fallback");
     streamPanel();
     return;
   }
@@ -321,8 +321,11 @@ async function syncEncoder() {
     submitted: 0,
     last: 0,
   });
-  hardwareStatus =
-    vendorNames[j.driver] + " · " + codecNames[j.codec] + " · starting";
+  hardwareStatus = tr(
+    "{0} · {1} · starting",
+    vendorNames[j.driver],
+    codecNames[j.codec],
+  );
   try {
     if (j.config) directStart(j);
     j.reader = new MediaStreamTrackProcessor({
@@ -346,13 +349,12 @@ async function syncEncoder() {
       }
       j.peak = 0;
       const fps = (j.frames * 1000) / (now - j.stamp);
-      hardwareStatus =
-        vendorNames[j.driver] +
-        " · " +
-        codecNames[j.codec] +
-        " · " +
-        fps.toFixed(1) +
-        " fps encoded";
+      hardwareStatus = tr(
+        "{0} · {1} · {2} fps encoded",
+        vendorNames[j.driver],
+        codecNames[j.codec],
+        fps.toFixed(1),
+      );
       j.stamp = now;
       j.frames = 0;
       streamPanel();
@@ -416,7 +418,7 @@ async function syncEncoder() {
           resized(j, f.displayWidth, f.displayHeight);
           continue;
         }
-        if (j.format !== format) throw Error("Source format changed");
+        if (j.format !== format) throw Error(tr("Source format changed"));
         const bytes = new Uint8Array(f.allocationSize(copy));
         await f.copyTo(bytes, copy);
         if (job !== j) break;

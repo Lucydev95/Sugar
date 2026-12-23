@@ -49,7 +49,7 @@ const noteAudio = (() => {
     clearTimeout(job.timer);
     job.timer = setTimeout(() => {
       if (++job.tries > 3)
-        return end(id, "The host did not answer. Try again.");
+        return end(id, tr("The host did not answer. Try again."));
       // The host skips answers while the connection is busy.
       for (let n = 0; n < job.asked; n++) if (!job.parts[n]) get(id, n);
       watch(id, job);
@@ -85,7 +85,7 @@ const noteAudio = (() => {
     try {
       job.parts[m.part] = Uint8Array.from(atob(m.data), (x) => x.charCodeAt(0));
     } catch {
-      return end(m.id, "This voice message is damaged.");
+      return end(m.id, tr("This voice message is damaged."));
     }
     job.count = m.parts;
     job.tries = 0;
@@ -109,7 +109,7 @@ const noteAudio = (() => {
     },
     busy: (id) => jobs.has(id),
     reset() {
-      for (const id of [...jobs.keys()]) end(id, "Disconnected");
+      for (const id of [...jobs.keys()]) end(id, tr("Disconnected"));
       loaded.clear();
       gone.clear();
     },
@@ -159,20 +159,23 @@ const notePlayer = (() => {
     w.classList.toggle("loading", state === "loading");
     play.disabled = missing;
     rate.hidden = missing;
-    if (state === "playing") setLabel(play, "Pause", "pause");
-    else setLabel(play, state === "loading" ? "Loading" : "Play", "play");
+    if (state === "playing") setLabel(play, tr("Pause"), "pause");
+    else
+      setLabel(play, state === "loading" ? tr("Loading") : tr("Play"), "play");
     wave.style.setProperty("--at", (at / seconds) * 100 + "%");
     wave.setAttribute("aria-valuenow", String(Math.round(at)));
     wave.setAttribute(
       "aria-valuetext",
-      noteTime(at) + " of " + noteTime(seconds),
+      tr("{0} of {1}", noteTime(at), noteTime(seconds)),
     );
     wave.setAttribute("aria-disabled", String(missing));
     const text = state || at ? noteTime(at) + " / " : "";
     time.textContent = text + noteTime(seconds);
     rate.textContent = speed + "×";
-    rate.setAttribute("aria-label", "Playback speed " + speed);
-    info.textContent = missing ? "No longer available" : failed.get(id) || "";
+    rate.setAttribute("aria-label", tr("Playback speed {0}", speed));
+    info.textContent = missing
+      ? tr("No longer available")
+      : failed.get(id) || "";
   }
   const refresh = (id = now?.id) => widgets(id).forEach(show);
   function follow() {
@@ -247,7 +250,7 @@ const notePlayer = (() => {
       if (!noteAudio.gone.has(note.id))
         failed.set(
           note.id,
-          e?.message || "This voice message can't be played.",
+          e?.message || tr("This voice message can't be played."),
         );
       refresh(note.id);
     }
@@ -295,17 +298,18 @@ const notePlayer = (() => {
     w.setAttribute("role", "group");
     w.setAttribute(
       "aria-label",
-      "Voice message" +
-        (who ? " from " + who : "") +
-        ", " +
+      tr(
+        "Voice message{0}, {1}",
+        who ? tr(" from {0}", who) : "",
         noteTime(note.seconds),
+      ),
     );
     const play = button(w, "", () => toggle(note));
     play.className = "voicePlay";
     const wave = el("div", null, "voiceWave");
     wave.tabIndex = 0;
     wave.setAttribute("role", "slider");
-    wave.setAttribute("aria-label", "Position");
+    wave.setAttribute("aria-label", tr("Position"));
     wave.setAttribute("aria-valuemin", "0");
     wave.setAttribute("aria-valuemax", String(Math.round(note.seconds)));
     for (const cls of ["voiceBars", "voiceBars heard"]) {
@@ -356,7 +360,7 @@ const notePlayer = (() => {
       everywhere(".voicePost").forEach(show);
     });
     rate.className = "voiceRate";
-    rate.title = "Playback speed";
+    rate.title = tr("Playback speed");
     const info = el("small", null, "voiceInfo");
     info.setAttribute("role", "status");
     w.append(info);
@@ -394,7 +398,7 @@ const noteRecorder = (() => {
   bar.id = "voiceNote";
   bar.hidden = true;
   bar.setAttribute("role", "group");
-  bar.setAttribute("aria-label", "Voice message");
+  bar.setAttribute("aria-label", tr("Voice message"));
   $("compose").after(bar);
   // Everything about the current recording. A new object replaces it.
   let job = null;
@@ -434,21 +438,21 @@ const noteRecorder = (() => {
   function discardButton() {
     const b = button(bar, "", cancel, "trash-2");
     b.id = "noteDiscard";
-    b.title = "Discard (Esc)";
-    b.setAttribute("aria-label", "Discard recording");
+    b.title = tr("Discard (Esc)");
+    b.setAttribute("aria-label", tr("Discard recording"));
     return b;
   }
   async function start() {
     if (job || !me || !hostHas("voice-notes")) return;
     if (!serverAdmin.canPost(channel))
-      return notice("Your role can't post in this channel.");
+      return notice(tr("Your role can't post in this channel."));
     const mine = (job = { id: "preview", channel, levels: [] });
     notePlayer.stop();
     $("compose").classList.add("recording");
     bar.replaceChildren();
     bar.hidden = false;
     discardButton().focus();
-    status("Opening your microphone…");
+    status(tr("Opening your microphone…"));
     try {
       await loadCleanup();
       const stream = await openInput(prefs, false);
@@ -494,7 +498,7 @@ const noteRecorder = (() => {
       console.warn("Voice message", e.message);
       if (job !== mine) return;
       close(true);
-      notice("Check microphone permission and audio devices in Settings.");
+      notice(tr("Check microphone permission and audio devices in Settings."));
     }
   }
   function drawRecording(mine) {
@@ -507,21 +511,21 @@ const noteRecorder = (() => {
     live.setAttribute("aria-hidden", "true");
     for (let i = 0; i < noteBars; i++) live.append(el("i"));
     bar.append(time, live);
-    const done = button(bar, "Stop", stop, "square");
+    const done = button(bar, tr("Stop"), stop, "square");
     done.id = "noteStop";
-    done.title = "Stop and listen before sending";
+    done.title = tr("Stop and listen before sending");
     done.focus();
     status(
       mic && !muted && !deaf
-        ? "Recording for #" + mine.channel + ". Your call can still hear you."
-        : "Recording for #" + mine.channel,
+        ? tr("Recording for #{0}. Your call can still hear you.", mine.channel)
+        : tr("Recording for #{0}", mine.channel),
     );
     mine.timer = setInterval(() => {
       const seconds = (performance.now() - mine.began) / 1000,
         left = longest - seconds;
       time.textContent =
         noteTime(seconds) +
-        (left < 30 ? " · " + Math.ceil(left) + " s left" : "");
+        (left < 30 ? tr(" · {0} s left", Math.ceil(left)) : "");
       mine.levels.push(Math.min(1, (mine.level || 0) * 5));
       mine.level = 0;
       const recent = mine.levels.slice(-noteBars);
@@ -568,8 +572,10 @@ const noteRecorder = (() => {
       close(true);
       return notice(
         blob.size > largest
-          ? "That recording is too large. Try a shorter one."
-          : "That was too short. Click the microphone, talk, then click Stop.",
+          ? tr("That recording is too large. Try a shorter one.")
+          : tr(
+              "That was too short. Click the microphone, talk, then click Stop.",
+            ),
       );
     }
     Object.assign(mine, {
@@ -591,14 +597,14 @@ const noteRecorder = (() => {
         blob: mine.blob,
       }),
     );
-    const go = button(bar, "Send", send, "send");
+    const go = button(bar, tr("Send"), send, "send");
     go.id = "noteSend";
     go.className = "primary";
     go.focus();
     status(
       mine.silent
-        ? "This sounds silent. Check your microphone in Settings."
-        : "Ready to send to #" + mine.channel,
+        ? tr("This sounds silent. Check your microphone in Settings.")
+        : tr("Ready to send to #{0}", mine.channel),
       mine.silent,
     );
   }
@@ -609,7 +615,7 @@ const noteRecorder = (() => {
     mine.sending = crypto.randomUUID();
     mine.next = 0;
     $("noteSend").disabled = true;
-    status("Sending…");
+    status(tr("Sending…"));
     mine.bytes = new Uint8Array(await mine.blob.arrayBuffer());
     if (job !== mine) return;
     api.send({
@@ -641,7 +647,7 @@ const noteRecorder = (() => {
     clearTimeout(mine.wait);
     mine.wait = setTimeout(() => {
       api.send({ type: "note", op: "cancel" });
-      fail(mine, "The host did not answer.");
+      fail(mine, tr("The host did not answer."));
     }, 20000);
   }
   function fail(mine, why) {
@@ -649,7 +655,10 @@ const noteRecorder = (() => {
     mine.sending = null;
     $("noteSend").disabled = false;
     $("noteSend").focus();
-    status(why.replace(/\.?$/, ". ") + "Your recording is still here.", true);
+    status(
+      tr("{0}Your recording is still here.", why.replace(/\.?$/, ". ")),
+      true,
+    );
   }
   function answer(m) {
     const mine = job;
@@ -658,12 +667,13 @@ const noteRecorder = (() => {
       push(mine);
       expect(mine);
       status(
-        "Sending… " +
+        tr(
+          "Sending… {0}%",
           Math.min(
             100,
             Math.round((((m.part + 1) * part) / mine.bytes.length) * 100),
-          ) +
-          "%",
+          ),
+        ),
       );
     } else if (m.op === "sent") {
       if (mine.channel === channel) clearReply();
@@ -671,7 +681,10 @@ const noteRecorder = (() => {
       close();
       if (!$("modal").open) $("message").focus();
     } else if (m.op === "failed")
-      fail(mine, typeof m.message === "string" ? m.message : "Not sent");
+      fail(
+        mine,
+        typeof m.message === "string" ? tr.said(m.message) : tr("Not sent"),
+      );
   }
   $("record").onclick = start;
   document.addEventListener("keydown", (e) => {
@@ -684,7 +697,11 @@ const noteRecorder = (() => {
     if (job?.channel !== from) return;
     job.channel = to;
     if (job.began && !job.sending)
-      status((job.blob ? "Ready to send to #" : "Recording for #") + to);
+      status(
+        job.blob
+          ? tr("Ready to send to #{0}", to)
+          : tr("Recording for #{0}", to),
+      );
   }
   return { start, stop, cancel, answer, close, renamed, state: () => job };
 })();

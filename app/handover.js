@@ -10,7 +10,7 @@ const handover = (() => {
     password,
     invite,
     asked = "";
-  const reasonOf = (e) => e.message.split("Error: ").pop();
+  const reasonOf = (e) => tr.said(e.message.split("Error: ").pop());
   const hosting = () => !!host && state?.hosting === me;
   const owner = () => state?.you === "owner";
   const away = () => !!state?.on && state.hosting !== state.owner;
@@ -31,7 +31,7 @@ const handover = (() => {
     if (!follow) return false;
     if (follow.closed != null) {
       leave();
-      notice((follow.closed || "The host") + " stopped the server.");
+      notice(tr("{0} stopped the server.", follow.closed || tr("The host")));
       return true;
     }
     if (me)
@@ -48,20 +48,24 @@ const handover = (() => {
     leave(true);
     password = secret;
     const c = modal(
-      follow.open ? "Your PC is taking over" : "Finding the server…",
+      follow.open ? tr("Your PC is taking over") : tr("Finding the server…"),
     );
     c.append(
       el(
         "p",
         follow.open
-          ? "The server opens here in a moment. Everyone else follows by themselves."
+          ? tr(
+              "The server opens here in a moment. Everyone else follows by themselves.",
+            )
           : follow.name
-            ? "The server is moving to " + follow.name + "'s PC."
-            : "The host is gone. Sugar is looking for the PC that takes over. This can take a minute.",
+            ? tr("The server is moving to {0}'s PC.", follow.name)
+            : tr(
+                "The host is gone. Sugar is looking for the PC that takes over. This can take a minute.",
+              ),
       ),
     );
     let pending = true;
-    button(c, "Cancel", () => $("modal").close());
+    button(c, tr("Cancel"), () => $("modal").close());
     cleanup = () => {
       if (!pending) return;
       pending = false;
@@ -81,7 +85,7 @@ const handover = (() => {
         back = null;
         api.stop();
         keepInvite(invite);
-        notice("Nobody is hosting this server right now. Try again later.");
+        notice(tr("Nobody is hosting this server right now. Try again later."));
       });
     return true;
   }
@@ -104,11 +108,14 @@ const handover = (() => {
     const zone = old.voice?.zone;
     let text = away()
       ? state.hosting === me
-        ? "Your PC hosts the server now."
-        : (state.hostingName || "Someone else") + " hosts the server now."
+        ? tr("Your PC hosts the server now.")
+        : tr(
+            "{0} hosts the server now.",
+            state.hostingName || tr("Someone else"),
+          )
       : hosting()
-        ? "Your PC hosts the server now."
-        : "You are back in the server.";
+        ? tr("Your PC hosts the server now.")
+        : tr("You are back in the server.");
     // Only a short break counts as the same call.
     if (
       zone &&
@@ -118,7 +125,7 @@ const handover = (() => {
     ) {
       $("zone").value = zone;
       joinVoice(old.voice.muted);
-      text += " You are back in " + zone + ".";
+      text += tr(" You are back in {0}.", zone);
     }
     notice(text);
   }
@@ -128,22 +135,22 @@ const handover = (() => {
     const b = $("handover");
     let text = "";
     if (me && state) {
-      if (state.you === "asked") text = "Can you stand in?";
-      else if (away() && owner()) text = "Take hosting back";
-      else if (away() && hosting()) text = "You are hosting";
-      else if (state.you === "ready") text = "You are a stand-in";
+      if (state.you === "asked") text = tr("Can you stand in?");
+      else if (away() && owner()) text = tr("Take hosting back");
+      else if (away() && hosting()) text = tr("You are hosting");
+      else if (state.you === "ready") text = tr("You are a stand-in");
     }
     b.hidden = !text;
     if (text) label("handover", text, "server");
     if (!me) return;
-    const who = away() ? state.hostingName || "a stand-in" : "";
+    const who = away() ? state.hostingName || tr("a stand-in") : "";
     $("status").textContent = hosting()
       ? who
-        ? "●  Hosting for " + (state.ownerName || "the owner")
-        : "●  Hosting locally"
+        ? tr("●  Hosting for {0}", state.ownerName || tr("the owner"))
+        : tr("●  Hosting locally")
       : who
-        ? "●  Hosted by " + who
-        : "●  Connected";
+        ? tr("●  Hosted by {0}", who)
+        : tr("●  Connected");
   }
   $("handover").onclick = () => {
     if (state?.you === "asked") return consent();
@@ -153,83 +160,95 @@ const handover = (() => {
   };
   const op = (name, more) => api.send({ type: "handover", op: name, ...more });
   function consent() {
-    const who = state.ownerName || "The owner",
-      c = modal("Stand in for " + who + "?");
+    const who = state.ownerName || tr("The owner"),
+      c = modal(tr("Stand in for {0}?", who));
     for (const text of [
-      who +
-        " would like your PC to keep this server running when their PC is off.",
-      "Your PC then keeps a copy of the whole server: messages, voice messages, members and the server's keys. It is stored on your disk without a password, and it stays up to date while you are connected.",
-      "When you take over, the server uses your internet connection, and it stops when you close Sugar and nobody else can take over. Members of this server can see your PC's address in your home network.",
-      "You can stop at any time. The copy is deleted then.",
+      tr(
+        "{0} would like your PC to keep this server running when their PC is off.",
+        who,
+      ),
+      tr(
+        "Your PC then keeps a copy of the whole server: messages, voice messages, members and the server's keys. It is stored on your disk without a password, and it stays up to date while you are connected.",
+      ),
+      tr(
+        "When you take over, the server uses your internet connection, and it stops when you close Sugar and nobody else can take over. Members of this server can see your PC's address in your home network.",
+      ),
+      tr("You can stop at any time. The copy is deleted then."),
     ])
       c.append(el("p", text));
-    button(c, "No thanks", () => {
+    button(c, tr("No thanks"), () => {
       op("decline");
       $("modal").close();
     });
-    const yes = button(c, "Yes, stand in", () => {
+    const yes = button(c, tr("Yes, stand in"), () => {
       op("accept");
       $("modal").close();
-      notice("Thanks. Your PC is copying the server now.");
+      notice(tr("Thanks. Your PC is copying the server now."));
     });
     yes.className = "primary";
     yes.id = "standIn";
   }
   function helping() {
-    const c = modal("You are a stand-in");
+    const c = modal(tr("You are a stand-in"));
     c.append(
       el(
         "p",
-        "Your PC keeps a copy of this server and takes over when " +
-          (state.ownerName || "the owner") +
-          "'s PC is gone. Keep Sugar open for that.",
+        tr(
+          "Your PC keeps a copy of this server and takes over when {0}'s PC is gone. Keep Sugar open for that.",
+          state.ownerName || tr("the owner"),
+        ),
       ),
     );
     danger(
-      button(c, "Stop and delete the copy", () => {
+      button(c, tr("Stop and delete the copy"), () => {
         op("decline");
         $("modal").close();
-        notice("You are no longer a stand-in. The copy is deleted.");
+        notice(tr("You are no longer a stand-in. The copy is deleted."));
       }),
     ).id = "standDown";
   }
   function takeBack() {
-    const c = modal("Take hosting back?");
+    const c = modal(tr("Take hosting back?"));
     c.append(
       el(
         "p",
-        (state.hostingName || "A stand-in") +
-          " is hosting right now. Everyone reconnects for a few seconds when the server moves to your PC. Calls continue after that, streams have to be started again.",
+        tr(
+          "{0} is hosting right now. Everyone reconnects for a few seconds when the server moves to your PC. Calls continue after that, streams have to be started again.",
+          state.hostingName || tr("A stand-in"),
+        ),
       ),
     );
-    button(c, "Not now", () => $("modal").close());
-    const b = button(c, "Take hosting back", () => {
+    button(c, tr("Not now"), () => $("modal").close());
+    const b = button(c, tr("Take hosting back"), () => {
       op("take");
       $("modal").close();
-      notice("Moving the server to your PC…");
+      notice(tr("Moving the server to your PC…"));
     });
     b.className = "primary";
     b.id = "takeBack";
   }
   function standing() {
-    const c = modal("Your PC is hosting"),
+    const c = modal(tr("Your PC is hosting")),
       to = next();
     c.append(
       el(
         "p",
-        "You are standing in for " +
-          (state.ownerName || "the owner") +
-          ". They can take hosting back at any time. " +
-          (to
-            ? "When you leave, " + to.name + " takes over."
-            : "Nobody else can take over right now, so the server stops when you leave."),
+        tr(
+          "You are standing in for {0}. They can take hosting back at any time. {1}",
+          state.ownerName || tr("the owner"),
+          to
+            ? tr("When you leave, {0} takes over.", to.name)
+            : tr(
+                "Nobody else can take over right now, so the server stops when you leave.",
+              ),
+        ),
       ),
     );
     if (to)
-      button(c, "Hand over to " + to.name + " now", () => {
+      button(c, tr("Hand over to {0} now", to.name), () => {
         op("give", { key: to.id });
         $("modal").close();
-        notice("Moving the server to " + to.name + "'s PC…");
+        notice(tr("Moving the server to {0}'s PC…", to.name));
       }).id = "handNow";
   }
 
@@ -237,26 +256,28 @@ const handover = (() => {
   function exit() {
     const to = next();
     if (!to) return false;
-    const c = modal("Leave the server?");
+    const c = modal(tr("Leave the server?"));
     c.append(
       el(
         "p",
-        to.name +
-          " can keep the server running. Everyone reconnects for a few seconds.",
+        tr(
+          "{0} can keep the server running. Everyone reconnects for a few seconds.",
+          to.name,
+        ),
       ),
     );
     const status = el("small");
     status.setAttribute("role", "status");
     const give = button(
       c,
-      "Hand over to " + to.name + " and leave",
+      tr("Hand over to {0} and leave", to.name),
       async () => {
         give.disabled = stop.disabled = true;
-        status.textContent = "Handing over…";
+        status.textContent = tr("Handing over…");
         try {
           await api.giveServer(to.id);
           leave();
-          notice(to.name + " hosts the server now.");
+          notice(tr("{0} hosts the server now.", to.name));
         } catch (e) {
           give.disabled = stop.disabled = false;
           status.textContent = reasonOf(e);
@@ -267,7 +288,7 @@ const handover = (() => {
     give.className = "primary";
     give.id = "giveAndLeave";
     const stop = danger(
-      button(c, "Stop the server for everyone", async () => {
+      button(c, tr("Stop the server for everyone"), async () => {
         give.disabled = stop.disabled = true;
         await api.closeServer().catch(() => {});
         leave();
@@ -283,7 +304,9 @@ const handover = (() => {
     root.append(
       el(
         "p",
-        "Choose up to three people whose PCs keep this server running when yours is off. They take over in this order, and you can take hosting back at any time.",
+        tr(
+          "Choose up to three people whose PCs keep this server running when yours is off. They take over in this order, and you can take hosting back at any time.",
+        ),
       ),
     );
     const list = el("div", null, "adminList");
@@ -292,9 +315,9 @@ const handover = (() => {
     const line = el("div", null, "handoverAdd"),
       who = el("select");
     who.id = "standInChoice";
-    who.setAttribute("aria-label", "Who can stand in");
+    who.setAttribute("aria-label", tr("Who can stand in"));
     line.append(who);
-    const add = button(line, "Ask them", () => {
+    const add = button(line, tr("Ask them"), () => {
       if (!who.value) return;
       op("add", { key: who.value });
       add.disabled = true;
@@ -303,14 +326,18 @@ const handover = (() => {
     const hint = el("small");
     root.append(line, hint);
     root.append(
-      el("h4", "Before you choose someone"),
+      el("h4", tr("Before you choose someone")),
       el(
         "p",
-        "A stand-in gets the server's keys and every message, also from channels that are closed to their role. Private messages are not included. Choose only people you would trust with your own PC.",
+        tr(
+          "A stand-in gets the server's keys and every message, also from channels that are closed to their role. Private messages are not included. Choose only people you would trust with your own PC.",
+        ),
       ),
       el(
         "p",
-        "If you remove someone, their copy is deleted the next time they connect. Internet invites made before that stop working after a restart, so send new ones. Someone who changed their Sugar could still keep what they had.",
+        tr(
+          "If you remove someone, their copy is deleted the next time they connect. Internet invites made before that stop working after a restart, so send new ones. Someone who changed their Sugar could still keep what they had.",
+        ),
       ),
     );
     let drawn = "";
@@ -326,8 +353,10 @@ const handover = (() => {
           el(
             "p",
             now.available
-              ? "Nobody yet. The server stops when you leave."
-              : "This server can't be handed over. That works for servers without an encrypted history that are hosted in the Sugar app.",
+              ? tr("Nobody yet. The server stops when you leave.")
+              : tr(
+                  "This server can't be handed over. That works for servers without an encrypted history that are hosted in the Sugar app.",
+                ),
           ),
         );
       helpers.forEach((h, i) => {
@@ -337,17 +366,20 @@ const handover = (() => {
           tools = el("div", null, "adminTools");
         row.dataset.standin = h.id;
         info.append(
-          el("b", i + 1 + ". " + (h.name || "Someone")),
+          el("b", i + 1 + ". " + (h.name || tr("Someone"))),
           el("small", describe(h, now)),
         );
-        if (i) button(tools, "Move to top", () => op("first", { key: h.id }));
+        if (i)
+          button(tools, tr("Move to top"), () => op("first", { key: h.id }));
         if (hosting() && h.online && h.copied)
-          button(tools, "Hand over now", () => {
+          button(tools, tr("Hand over now"), () => {
             op("give", { key: h.id });
-            notice("Moving the server to " + h.name + "'s PC…");
+            notice(tr("Moving the server to {0}'s PC…", h.name));
           });
         if (h.id !== now.hosting)
-          danger(button(tools, "Remove", () => op("remove", { key: h.id })));
+          danger(
+            button(tools, tr("Remove"), () => op("remove", { key: h.id })),
+          );
         bar.append(info, tools);
         row.append(bar);
         list.append(row);
@@ -363,25 +395,27 @@ const handover = (() => {
       add.disabled = false;
       hint.textContent =
         now.available && !free.length && helpers.length < 3
-          ? "People show up here while they are online with the newest Sugar."
+          ? tr(
+              "People show up here while they are online with the newest Sugar.",
+            )
           : "";
     };
   }
   function describe(h, now) {
-    if (h.id === now.hosting) return "Hosting right now";
-    if (!h.ready) return "Waiting for their answer";
-    if (!h.online) return "Ready, but offline";
+    if (h.id === now.hosting) return tr("Hosting right now");
+    if (!h.ready) return tr("Waiting for their answer");
+    if (!h.online) return tr("Ready, but offline");
     return h.current
-      ? "Ready · copy up to date"
+      ? tr("Ready · copy up to date")
       : h.copied
-        ? "Ready · copying the latest changes"
-        : "Copying the server…";
+        ? tr("Ready · copying the latest changes")
+        : tr("Copying the server…");
   }
 
   /* ---- Start screen ---- */
   function copies(list) {
     if (!list?.length) return;
-    $("saved").append(el("h4", "You stand in for"));
+    $("saved").append(el("h4", tr("You stand in for")));
     for (const c of list)
       button(
         $("saved"),
@@ -392,9 +426,10 @@ const handover = (() => {
   }
   async function reopen(copy) {
     if ($("start").disabled) return;
-    if (!$("nickname").value.trim()) return notice("Enter your display name");
-    const c = modal("Looking for " + copy.title + "…");
-    const text = el("p", "Checking who is hosting it.");
+    if (!$("nickname").value.trim())
+      return notice(tr("Enter your display name"));
+    const c = modal(tr("Looking for {0}…", copy.title));
+    const text = el("p", tr("Checking who is hosting it."));
     c.append(text);
     const shown = () => $("modal").open && text.isConnected;
     let target;
@@ -409,11 +444,11 @@ const handover = (() => {
       $("modal").close();
       return enter(target);
     }
-    text.textContent =
-      "Nobody is hosting it right now. Your PC can host it until " +
-      (copy.owner || "the owner") +
-      " is back.";
-    const go = button(c, "Host it on this PC", async () => {
+    text.textContent = tr(
+      "Nobody is hosting it right now. Your PC can host it until {0} is back.",
+      copy.owner || tr("the owner"),
+    );
+    const go = button(c, tr("Host it on this PC"), async () => {
       go.disabled = true;
       try {
         const own = await api.follow({ id: copy.id, explicit: true });
@@ -427,7 +462,7 @@ const handover = (() => {
     go.className = "primary";
     go.id = "hostCopy";
     danger(
-      button(c, "Delete my copy", () => {
+      button(c, tr("Delete my copy"), () => {
         api.forgetCopy(copy.id).then(saved);
         $("modal").close();
       }),

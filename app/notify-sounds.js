@@ -3,18 +3,18 @@
 // They never touch the call's context or mix, so friends, recordings, clips and
 // streams can't pick them up.
 const notifyKinds = {
-  message: { title: "New message", key: "soundMessage", rank: 2, gap: 4000 },
-  mention: { title: "Mention", key: "soundMention", rank: 4, gap: 2000 },
-  dm: { title: "Direct message", key: "soundDm", rank: 3, gap: 2000 },
-  join: { title: "Someone joins voice", key: "soundJoin", rank: 1, gap: 2000 },
+  message: { title: tr("New message"), key: "soundMessage", rank: 2, gap: 4000 },
+  mention: { title: tr("Mention"), key: "soundMention", rank: 4, gap: 2000 },
+  dm: { title: tr("Direct message"), key: "soundDm", rank: 3, gap: 2000 },
+  join: { title: tr("Someone joins voice"), key: "soundJoin", rank: 1, gap: 2000 },
   leave: {
-    title: "Someone leaves voice",
+    title: tr("Someone leaves voice"),
     key: "soundLeave",
     rank: 1,
     gap: 2000,
   },
   call: {
-    title: "Party, invitation or event",
+    title: tr("Party, invitation or event"),
     key: "soundCall",
     rank: 3,
     gap: 2000,
@@ -23,11 +23,11 @@ const notifyKinds = {
 // Each note: start, pitch, how long it rings, strength, then optional details.
 const builtInSounds = {
   drop: {
-    title: "Drop",
+    title: tr("Drop"),
     notes: [[0, 430, 0.2, 1, { to: 1080, slide: 0.07 }]],
   },
   bell: {
-    title: "Bell",
+    title: tr("Bell"),
     notes: [
       [0, 1047, 1.1, 0.7],
       [0, 2094, 0.6, 0.25],
@@ -36,7 +36,7 @@ const builtInSounds = {
     ],
   },
   glass: {
-    title: "Glass",
+    title: tr("Glass"),
     trim: 0.7,
     notes: [
       [0, 1568, 0.35, 0.5],
@@ -46,14 +46,14 @@ const builtInSounds = {
     ],
   },
   soft: {
-    title: "Soft",
+    title: tr("Soft"),
     notes: [
       [0, 349, 0.6, 0.7, { rise: 0.05 }],
       [0.05, 523, 0.55, 0.4, { rise: 0.06 }],
     ],
   },
   pulse: {
-    title: "Pulse",
+    title: tr("Pulse"),
     notes: [
       [0, 392, 0.13, 1, { wave: "triangle" }],
       [0, 196, 0.13, 0.5],
@@ -62,7 +62,7 @@ const builtInSounds = {
     ],
   },
   arcade: {
-    title: "Arcade",
+    title: tr("Arcade"),
     trim: 0.6,
     notes: [
       [0, 523, 0.08, 1, { wave: "square" }],
@@ -71,7 +71,7 @@ const builtInSounds = {
     ],
   },
   rise: {
-    title: "Rise",
+    title: tr("Rise"),
     trim: 0.8,
     notes: [
       [0, 440, 0.16, 0.8],
@@ -80,7 +80,7 @@ const builtInSounds = {
     ],
   },
   fall: {
-    title: "Fall",
+    title: tr("Fall"),
     trim: 0.8,
     notes: [
       [0, 659, 0.16, 0.8],
@@ -249,8 +249,8 @@ async function soundLength(blob) {
 // Throws an Error whose message can be shown as it is.
 async function readSound(blob) {
   if (blob.size > soundLimits.bytes)
-    throw Error("That file is over 1 MB. Choose a smaller one.");
-  const long = "That sound is too long. Choose one of up to 5 seconds.";
+    throw Error(tr("That file is over 1 MB. Choose a smaller one."));
+  const long = tr("That sound is too long. Choose one of up to 5 seconds.");
   let buffer, seconds;
   try {
     // Check before decoding, since a small file can hold hours of audio.
@@ -260,10 +260,10 @@ async function readSound(blob) {
         await blob.arrayBuffer(),
       );
   } catch {
-    throw Error("Sugar can't play that file. Try a WAV, MP3 or OGG sound.");
+    throw Error(tr("Sugar can't play that file. Try a WAV, MP3 or OGG sound."));
   }
   if (!buffer || buffer.duration > soundLimits.seconds + 0.1) throw Error(long);
-  if (!levelSound(buffer)) throw Error("That file is silent. Choose another.");
+  if (!levelSound(buffer)) throw Error(tr("That file is silent. Choose another."));
   return buffer;
 }
 
@@ -446,11 +446,11 @@ function notificationFields(c, d, info) {
     [...ownSounds, ...added]
       .filter(([id]) => !removed.has(id))
       .sort(([, x], [, y]) => x.name.localeCompare(y.name));
-  c.append(el("h4", "Sounds"));
+  c.append(el("h4", tr("Sounds")));
   const switches = group(c, "pair switches");
-  toggle(switches, "notifySounds", "Notification sounds", d);
-  toggle(switches, "quietDeaf", "Quiet while deafened", d);
-  slider(c, "notifyVolume", "Notification volume", 100, d);
+  toggle(switches, "notifySounds", tr("Notification sounds"), d);
+  toggle(switches, "quietDeaf", tr("Quiet while deafened"), d);
+  slider(c, "notifyVolume", tr("Notification volume"), 100, d);
   const rows = group(c, "soundRows");
   for (const [kind, { title, key }] of Object.entries(notifyKinds)) {
     const row = group(rows, "soundRow");
@@ -458,19 +458,18 @@ function notificationFields(c, d, info) {
     selects.set(kind, pick);
     pick.addEventListener("change", sync);
     const listen = button(row, "", () => preview(d[key]), "play");
-    listen.title = "Play the sound for: " + title;
+    listen.title = tr("Play the sound for: {0}", title);
     listen.setAttribute("aria-label", listen.title);
     previews.set(kind, listen);
   }
   c.append(
     el(
       "small",
-      "Only you hear these. Several at once become one sound. While you are deafened, only mentions and direct messages play unless you turn that off." +
-        (api.windows
-          ? " They pause while you share all computer audio."
+      tr("Only you hear these. Several at once become one sound. While you are deafened, only mentions and direct messages play unless you turn that off.{0}", api.windows
+          ? tr(" They pause while you share all computer audio.")
           : ""),
     ),
-    el("h4", "Your sounds"),
+    el("h4", tr("Your sounds")),
   );
   const list = group(c, "ownSounds"),
     file = el("input");
@@ -478,22 +477,22 @@ function notificationFields(c, d, info) {
   file.accept = "audio/*";
   file.hidden = true;
   file.id = "soundFile";
-  const add = button(c, "Add a sound", () => file.click(), "plus");
+  const add = button(c, tr("Add a sound"), () => file.click(), "plus");
   add.id = "addSound";
   c.append(
     file,
     el(
       "small",
-      "Up to 5 seconds and 1 MB. Kept on this device. Pick it in the list next to any event.",
+      tr("Up to 5 seconds and 1 MB. Kept on this device. Pick it in the list next to any event."),
     ),
   );
   function options() {
     for (const [kind, pick] of selects) {
       const { key } = notifyKinds[kind];
-      pick.replaceChildren(new Option("Off", "off"));
+      pick.replaceChildren(new Option(tr("Off"), "off"));
       const groups = [
-        ["Built in", Object.entries(builtInSounds)],
-        ["Your sounds", library()],
+        [tr("Built in"), Object.entries(builtInSounds)],
+        [tr("Your sounds"), library()],
       ];
       for (const [name, items] of groups) {
         if (!items.length) continue;
@@ -505,7 +504,7 @@ function notificationFields(c, d, info) {
       pick.value = d[key];
       if (pick.value) continue;
       // Leave the draft alone until the library has been read.
-      if (!loaded) pick.append(new Option("Your sound", d[key], true, true));
+      if (!loaded) pick.append(new Option(tr("Your sound"), d[key], true, true));
       else pick.value = d[key] = defaults[key];
     }
     list.replaceChildren();
@@ -513,7 +512,7 @@ function notificationFields(c, d, info) {
       const row = group(list, "ownSound");
       row.append(el("span", sound.name));
       const listen = button(row, "", () => preview(id), "play");
-      listen.title = "Play " + sound.name;
+      listen.title = tr("Play {0}", sound.name);
       const drop = button(
         row,
         "",
@@ -524,11 +523,11 @@ function notificationFields(c, d, info) {
             if (d[key] === id) d[key] = defaults[key];
           options();
           add.focus();
-          info.textContent = sound.name + " removed. Save to apply.";
+          info.textContent = tr("{0} removed. Save to apply.", sound.name);
         },
         "x",
       );
-      drop.title = "Delete " + sound.name;
+      drop.title = tr("Delete {0}", sound.name);
       for (const b of [listen, drop]) b.setAttribute("aria-label", b.title);
     }
     sync();
@@ -540,10 +539,10 @@ function notificationFields(c, d, info) {
     }
     $("notifyVolume").disabled = $("quietDeaf").disabled = !d.notifySounds;
     add.disabled = library().length >= soundLimits.count;
-    add.title = add.disabled ? "Delete a sound to add another" : "";
+    add.title = add.disabled ? tr("Delete a sound to add another") : "";
   }
   async function preview(id) {
-    info.textContent = d.notifyVolume ? "" : "Notification volume is zero.";
+    info.textContent = d.notifyVolume ? "" : tr("Notification volume is zero.");
     if (!d.notifyVolume) return;
     try {
       const own = added.get(id) || ownSounds.get(id);
@@ -552,7 +551,7 @@ function notificationFields(c, d, info) {
         await soundPlayer.play(buffer, d.notifyVolume, d.output);
     } catch (e) {
       info.textContent = soundBuffers.has(id)
-        ? "That output is unavailable. Try a different device."
+        ? tr("That output is unavailable. Try a different device.")
         : e.message;
     }
   }
@@ -561,7 +560,7 @@ function notificationFields(c, d, info) {
     file.value = "";
     if (!f || add.disabled) return;
     add.disabled = true;
-    info.textContent = "Checking the sound…";
+    info.textContent = tr("Checking the sound…");
     try {
       const buffer = await readSound(f),
         id = "own-" + crypto.randomUUID(),
@@ -571,13 +570,13 @@ function notificationFields(c, d, info) {
           )
             .slice(0, 40)
             .join("")
-            .trim() || "Sound";
+            .trim() || tr("Sound");
       if (!c.isConnected) return;
       soundBuffers.set(id, Promise.resolve(buffer));
       // Copy it now, so moving the file before Save changes nothing.
       added.set(id, { name, blob: new Blob([await f.arrayBuffer()]) });
       options();
-      info.textContent = name + " added. Pick it next to an event, then save.";
+      info.textContent = tr("{0} added. Pick it next to an event, then save.", name);
     } catch (e) {
       info.textContent = e.message;
     } finally {
@@ -594,7 +593,7 @@ function notificationFields(c, d, info) {
     })
     .catch(() => {
       add.disabled = true;
-      list.append(el("p", "Your own sounds can't be read right now."));
+      list.append(el("p", tr("Your own sounds can't be read right now.")));
     });
   return {
     refresh: options,
@@ -607,7 +606,7 @@ function notificationFields(c, d, info) {
       if (!added.size && !removed.size) return;
       for (const id of removed) soundBuffers.delete(id);
       storeOwnSounds(added, removed).catch(() =>
-        notice("Your sounds could not be saved. They work until Sugar closes."),
+        notice(tr("Your sounds could not be saved. They work until Sugar closes.")),
       );
     },
   };

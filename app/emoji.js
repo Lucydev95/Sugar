@@ -4,7 +4,7 @@ const artBudget = 6e6,
   // Characters of the data URL the host stores. It refuses 87000 or more.
   artKinds = {
     emoji: { title: "Emoji", side: 112, limit: 45000 },
-    sticker: { title: "Sticker", side: 240, limit: 86900 },
+    sticker: { title: tr("Sticker"), side: 240, limit: 86900 },
     gif: { title: "GIF", side: 300, limit: 86900 },
   },
   builtinArt = ["gg", "hype", "wow", "brb", "win", "hello", "love", "oops"],
@@ -255,7 +255,7 @@ const reactorsOf = (who) =>
     : [];
 const personName = (id) =>
   id === me
-    ? "You"
+    ? tr("You")
     : member(id)?.name ||
       posts.findLast((p) => p.from === id)?.name ||
       book?.[id]?.name ||
@@ -264,16 +264,14 @@ function whoReacted(value, ids) {
   const names = ids
       .map(personName)
       .filter(Boolean)
-      .sort((a, b) => (b === "You") - (a === "You"))
+      .sort((a, b) => (b === tr("You")) - (a === tr("You")))
       .slice(0, 12),
     more = ids.length - names.length;
-  if (more) names.push(more + (more > 1 ? " others" : " other"));
-  const last = names.pop();
-  return (
-    (names.length ? names.join(", ") + " and " : "") +
-    last +
-    " reacted with " +
-    (bareName(value) ? value : nameOfEmoji(value))
+  if (more) names.push(tr.count(more, "{0} other", "{0} others"));
+  return tr(
+    "{0} reacted with {1}",
+    tr.list(names),
+    bareName(value) ? value : nameOfEmoji(value),
   );
 }
 const reactionTip = el("div");
@@ -329,7 +327,7 @@ function drawReactions(root, key, reactions, send, view = mainView) {
   const reader = roleOf(me) === "Reader",
     row = el("div", null, "reactions");
   row.setAttribute("role", "group");
-  row.setAttribute("aria-label", "Reactions");
+  row.setAttribute("aria-label", tr("Reactions"));
   for (const [value, ids] of all) {
     const name = bareName(value),
       art = name && artOf(name),
@@ -371,7 +369,7 @@ function drawReactions(root, key, reactions, send, view = mainView) {
   if (!reader && all.length < maxReactions) {
     const add = button(row, "", () => pickReaction(send, view), "smile");
     add.className = "reaction addReaction";
-    add.title = "Add a reaction";
+    add.title = tr("Add a reaction");
     add.setAttribute("aria-label", add.title);
   }
   root.append(row);
@@ -379,12 +377,12 @@ function drawReactions(root, key, reactions, send, view = mainView) {
 function pickReaction(send, view = mainView) {
   if (hostHas("emoji"))
     return openEmojis({
-      title: "Add a reaction",
+      title: tr("Add a reaction"),
       reaction: true,
       pick: send,
       view,
     });
-  const root = view.modal("React"),
+  const root = view.modal(tr("React")),
     grid = el("div", null, "grid emoji");
   root.append(grid);
   for (const v of firstReactions)
@@ -393,7 +391,10 @@ function pickReaction(send, view = mainView) {
       view.close();
     });
   root.append(
-    el("small", "The host needs a newer Sugar version for other reactions."),
+    el(
+      "small",
+      tr("The host needs a newer Sugar version for other reactions."),
+    ),
   );
 }
 
@@ -506,7 +507,7 @@ function insertText(box, text, from = box.selectionStart) {
     box.value.length - (box.selectionEnd - from) + text.length >
     box.maxLength
   )
-    return notice("Message is too long");
+    return notice(tr("Message is too long"));
   box.setRangeText(text, from, box.selectionEnd, "end");
   box.dispatchEvent(new Event("input", { bubbles: true }));
 }
@@ -534,17 +535,23 @@ function openEmojis({
   search.type = "search";
   search.id = "emojiSearch";
   search.placeholder = reaction
-    ? "Search emojis"
-    : "Search emojis, stickers and GIFs";
+    ? tr("Search emojis")
+    : tr("Search emojis, stickers and GIFs");
   search.setAttribute("aria-label", search.placeholder);
   head.prepend(search);
   function drawTone() {
     skin.textContent = tonedEmoji("✋");
-    skin.title =
-      "Skin tone · " +
-      ["default", "light", "medium light", "medium", "medium dark", "dark"][
-        skinTone
-      ];
+    skin.title = tr(
+      "Skin tone · {0}",
+      [
+        tr("default"),
+        tr("light"),
+        tr("medium light"),
+        tr("medium"),
+        tr("medium dark"),
+        tr("dark"),
+      ][skinTone],
+    );
     skin.setAttribute("aria-label", skin.title);
   }
   drawTone();
@@ -558,7 +565,7 @@ function openEmojis({
   tabRow.setAttribute("role", "tablist");
   tabRow.hidden = names.length < 2;
   const tabButtons = names.map((name) => {
-    const b = button(tabRow, name, () => show(name));
+    const b = button(tabRow, tr.said(name), () => show(name));
     b.setAttribute("role", "tab");
     return b;
   });
@@ -632,7 +639,7 @@ function openEmojis({
     if (jumpMark instanceof Node) jump.append(jumpMark);
     else jump.textContent = jumpMark;
     jump.title = name;
-    jump.setAttribute("aria-label", "Go to " + name);
+    jump.setAttribute("aria-label", tr("Go to {0}", name));
   }
   function draw() {
     if (tab === "Manage") return jumps.replaceChildren();
@@ -648,9 +655,11 @@ function openEmojis({
           ["GIFs & stickers", found.filter(big)],
         ];
       if (tab !== "Emoji") parts.reverse();
-      for (const [name, items] of parts) section(name, items);
+      for (const [name, items] of parts) section(tr.said(name), items);
       if (!found.length)
-        list.append(el("p", unicodeEmojis ? "Nothing found." : "Loading…"));
+        list.append(
+          el("p", unicodeEmojis ? tr("Nothing found.") : tr("Loading…")),
+        );
     } else if (tab === "Emoji") {
       const all = allUnicode(),
         known = (v) =>
@@ -662,27 +671,27 @@ function openEmojis({
               };
       const own = customEmojis(true);
       section(
-        "Recently used",
+        tr("Recently used"),
         recentEmojis(reaction)
           .map(known)
           .filter((e) => !e.art || e.art.kind === "emoji"),
         "🕘",
       );
       section(
-        "This server",
+        tr("This server"),
         own,
         own[0] && artImage(own[0].names[0], own[0].art, "chipArt"),
       );
       for (const g of unicodeEmojis || [])
-        section(g.title, g.items, g.items[0].value);
+        section(tr.said(g.title), g.items, g.items[0].value);
     } else {
       const items = customEmojis().filter((e) => e.art.kind !== "emoji");
       section(
-        "Stickers",
+        tr("Stickers"),
         items.filter((e) => e.art.kind === "sticker"),
       );
       section(
-        "GIFs",
+        tr("GIFs"),
         items.filter((e) => e.art.kind === "gif"),
       );
     }
@@ -699,8 +708,10 @@ function openEmojis({
         el(
           "small",
           reaction
-            ? "Pick one emoji."
-            : "Shift+click adds several. Type : and two letters in a message to find emojis faster.",
+            ? tr("Pick one emoji.")
+            : tr(
+                "Shift+click adds several. Type : and two letters in a message to find emojis faster.",
+              ),
         ),
       );
     const e = b.emoji;
@@ -796,15 +807,15 @@ const emojiPicker = (view = mainView) =>
   openEmojis({ title: "Emoji", pick: intoMessage(view), view });
 const artPicker = (view = mainView) =>
   openEmojis({
-    title: "Emojis, stickers & GIFs",
+    title: tr("Emojis, stickers & GIFs"),
     tab: "GIFs & stickers",
     pick: intoMessage(view),
     view,
   });
 $("smile").onclick = () => emojiPicker();
 $("library").onclick = () => artPicker();
-$("smile").title = "Emojis";
-$("smile").setAttribute("aria-label", "Emojis");
+$("smile").title = tr("Emojis");
+$("smile").setAttribute("aria-label", tr("Emojis"));
 
 /* ---- Making small animated pictures ---- */
 // Splits a still WebP into the parts an animation frame needs.
@@ -870,7 +881,7 @@ function animatedWebp(width, height, frames) {
   return new Blob([riff, ...out], { type: "image/webp" });
 }
 async function readFrames(file, side, stopped) {
-  if (file.size > 20e6) throw Error("Choose a picture under 20 MB.");
+  if (file.size > 20e6) throw Error(tr("Choose a picture under 20 MB."));
   const data = await file.arrayBuffer(),
     b = new Uint8Array(data),
     text = String.fromCharCode(...b.subarray(0, 12));
@@ -882,7 +893,7 @@ async function readFrames(file, side, stopped) {
         ? "image/webp"
         : file.type;
   const unknown = () =>
-    Error("This picture could not be read. Try a GIF, WebP, PNG or JPEG.");
+    Error(tr("This picture could not be read. Try a GIF, WebP, PNG or JPEG."));
   if (!type || !(await ImageDecoder.isTypeSupported(type).catch(() => false)))
     throw unknown();
   const decoder = new ImageDecoder({ data, type, preferAnimation: true });
@@ -897,7 +908,7 @@ async function readFrames(file, side, stopped) {
     const count = decoder.tracks.selectedTrack?.frameCount;
     if (!count) throw unknown();
     if (count > 1500)
-      throw Error("This animation is too long. Try a shorter one.");
+      throw Error(tr("This animation is too long. Try a shorter one."));
     let canvas,
       width,
       height,
@@ -917,7 +928,7 @@ async function readFrames(file, side, stopped) {
       end = start + Math.max(20, (image.duration || 100000) / 1000);
       if (w * h > 40e6) {
         image.close();
-        throw Error("This picture is too large.");
+        throw Error(tr("This picture is too large."));
       }
       if (frames.length && start - frames.at(-1).start < gap) {
         image.close();
@@ -1052,7 +1063,7 @@ async function encodeArt(source, limit, stopped) {
       reduced: scale < 1 || chosen.length < source.frames.length * 0.7,
     };
   }
-  throw Error("This animation is too long or detailed. Try a shorter one.");
+  throw Error(tr("This animation is too long or detailed. Try a shorter one."));
 }
 
 /* ---- Managing ---- */
@@ -1067,7 +1078,7 @@ function manageEmojis(root) {
   if (!root.childElementCount) {
     root.append(group(root, "artStorage"));
     if (roleOf(me) !== "Reader") uploadForm(group(root, "artUpload"));
-    root.append(el("h4", "Added to this server"), group(root, "artList"));
+    root.append(el("h4", tr("Added to this server")), group(root, "artList"));
   }
   drawStorage(root.querySelector(".artStorage"));
   drawArtList(root.querySelector(".artList"));
@@ -1078,7 +1089,7 @@ function drawStorage(root) {
     bar = el("div", null, "artMeter"),
     count = Object.keys(meta.assets || {}).length;
   bar.setAttribute("role", "meter");
-  bar.setAttribute("aria-label", "Shared storage used");
+  bar.setAttribute("aria-label", tr("Shared storage used"));
   bar.setAttribute("aria-valuemin", 0);
   bar.setAttribute("aria-valuemax", 100);
   bar.setAttribute("aria-valuenow", Math.round(share));
@@ -1088,10 +1099,11 @@ function drawStorage(root) {
   root.replaceChildren(
     el(
       "small",
-      artSize(used) +
-        " of 6 MB shared storage used · " +
-        count +
-        (count === 1 ? " item" : " items"),
+      tr(
+        "{0} of 6 MB shared storage used · {1}",
+        artSize(used),
+        tr.count(count, "{0} item", "{0} items"),
+      ),
     ),
     bar,
   );
@@ -1105,24 +1117,25 @@ function uploadForm(root) {
     info = el("small");
   let turn = 0,
     ready = null;
-  name.placeholder = "Short name";
-  name.setAttribute("aria-label", "Short name");
+  name.placeholder = tr("Short name");
+  name.setAttribute("aria-label", tr("Short name"));
   name.maxLength = 28;
   for (const [k, { title }] of Object.entries(artKinds))
     kind.add(new Option(title, k));
-  kind.setAttribute("aria-label", "Kind");
+  kind.setAttribute("aria-label", tr("Kind"));
   file.type = "file";
   file.id = "newArt";
   file.accept = "image/gif,image/webp,image/png,image/apng,image/*";
-  file.setAttribute("aria-label", "Choose a picture to add");
+  file.setAttribute("aria-label", tr("Choose a picture to add"));
   row.append(name, kind);
   info.setAttribute("role", "status");
-  info.textContent =
-    "Animated GIF, WebP and APNG files stay animated. Sugar shrinks them to fit.";
-  root.prepend(el("h4", "Add a picture"));
+  info.textContent = tr(
+    "Animated GIF, WebP and APNG files stay animated. Sugar shrinks them to fit.",
+  );
+  root.prepend(el("h4", tr("Add a picture")));
   root.append(file, view, info);
   view.hidden = true;
-  const add = button(root, "Add to server", send, "plus");
+  const add = button(root, tr("Add to server"), send, "plus");
   add.className = "primary";
   add.disabled = true;
   async function prepare() {
@@ -1140,7 +1153,7 @@ function uploadForm(root) {
         .replace(/[^a-z0-9_-]+/g, "_")
         .replace(/^_+|_+$/g, "")
         .slice(0, 28);
-    info.textContent = "Preparing…";
+    info.textContent = tr("Preparing…");
     const { side, limit } = artKinds[kind.value];
     try {
       const source = await readFrames(picked, side, stopped);
@@ -1160,7 +1173,7 @@ function uploadForm(root) {
     const line = el("p");
     // An emoji is shown the way it looks in a message and on its own.
     if (ready.kind === "emoji")
-      line.append("In a message ", artImage("preview", art), " ");
+      line.append(tr("In a message "), artImage("preview", art), " ");
     const large = el("p", null, ready.kind === "emoji" ? "jumbo" : "");
     large.append(artImage("preview", art));
     view.replaceChildren(large, ...(ready.kind === "emoji" ? [line] : []));
@@ -1173,9 +1186,9 @@ function uploadForm(root) {
       "×" +
       ready.height +
       (ready.frames > 1
-        ? " · " + ready.frames + " frames, " + ready.fps + " per second"
-        : " · still picture") +
-      (ready.reduced ? " · reduced to fit" : "");
+        ? tr(" · {0} frames, {1} per second", ready.frames, ready.fps)
+        : tr(" · still picture")) +
+      (ready.reduced ? tr(" · reduced to fit") : "");
   }
   file.onchange = kind.onchange = prepare;
   name.oninput = () => name.setCustomValidity("");
@@ -1191,22 +1204,23 @@ function uploadForm(root) {
     }
     if (!ready) return;
     if (artUsed() + ready.src.length + 200 > artBudget)
-      return (info.textContent =
-        "Not enough shared storage. Delete something first.");
+      return (info.textContent = tr(
+        "Not enough shared storage. Delete something first.",
+      ));
     api.send({ type: "asset", key, kind: ready.kind, value: ready.src });
     turn++;
     ready = null;
     add.disabled = true;
     name.value = file.value = "";
     view.hidden = true;
-    info.textContent = "Sent :" + key + ": to the server.";
+    info.textContent = tr("Sent :{0}: to the server.", key);
   }
 }
 function nameProblem(key) {
   if (!/^[a-z0-9_-]{1,28}$/.test(key))
-    return "Use up to 28 letters a-z, numbers, dashes or underscores.";
+    return tr("Use up to 28 letters a-z, numbers, dashes or underscores.");
   if (Object.hasOwn(meta.assets || {}, key) || builtinArt.includes(key))
-    return "This name is already used.";
+    return tr("This name is already used.");
   return "";
 }
 function drawArtList(root) {
@@ -1214,7 +1228,7 @@ function drawArtList(root) {
   if (root.querySelector("input")) return;
   const names = artNames().filter((n) => !artOf(n).builtin);
   root.replaceChildren();
-  if (!names.length) root.append(el("p", "Nothing added yet."));
+  if (!names.length) root.append(el("p", tr("Nothing added yet.")));
   for (const name of names) {
     const art = artOf(name),
       row = el("div", null, "artRow"),
@@ -1229,10 +1243,13 @@ function drawArtList(root) {
           artSize(art.src.length) +
           " · " +
           (mine
-            ? "Added by you"
+            ? tr("Added by you")
             : art.by
-              ? "Added by " + (member(art.by)?.name || art.adder || "someone")
-              : "Added before names were recorded"),
+              ? tr(
+                  "Added by {0}",
+                  member(art.by)?.name || art.adder || "someone",
+                )
+              : tr("Added before names were recorded")),
       ),
     );
     row.append(artImage(name, art, "rowArt"), text);
@@ -1245,11 +1262,11 @@ function drawArtList(root) {
       b.setAttribute("aria-label", title + " :" + name + ":");
       return b;
     };
-    tool("Rename", "pencil", () => {
+    tool(tr("Rename"), "pencil", () => {
       const field = el("input");
       field.value = name;
       field.maxLength = 28;
-      field.setAttribute("aria-label", "New name for :" + name + ":");
+      field.setAttribute("aria-label", tr("New name for :{0}:", name));
       field.oninput = () => field.setCustomValidity("");
       const finish = (save) => {
         const key = field.value.trim().toLowerCase();
@@ -1272,18 +1289,21 @@ function drawArtList(root) {
       };
       text.replaceChildren(
         field,
-        el("small", "Older messages with :" + name + ": will show it as text."),
+        el(
+          "small",
+          tr("Older messages with :{0}: will show it as text.", name),
+        ),
       );
       for (const b of row.querySelectorAll("button")) b.remove();
-      button(row, "Save", () => finish(true));
-      button(row, "Cancel", () => finish(false));
+      button(row, tr("Save"), () => finish(true));
+      button(row, tr("Cancel"), () => finish(false));
       field.select();
     });
     let sure = false;
-    const remove = tool("Delete", "x", () => {
+    const remove = tool(tr("Delete"), "x", () => {
       if (sure) return api.send({ type: "assetDelete", key: name });
       sure = true;
-      remove.replaceChildren("Delete for everyone?");
+      remove.replaceChildren(tr("Delete for everyone?"));
       remove.classList.add("danger");
       setTimeout(() => {
         if (!remove.isConnected) return;
@@ -1298,7 +1318,7 @@ function drawArtList(root) {
     root.append(
       el(
         "small",
-        "The host needs a newer Sugar version to rename or delete these.",
+        tr("The host needs a newer Sugar version to rename or delete these."),
       ),
     );
 }
@@ -1308,7 +1328,7 @@ const emojiMenu = el("div");
 emojiMenu.id = "emojiSuggest";
 emojiMenu.popover = "manual";
 emojiMenu.setAttribute("role", "listbox");
-emojiMenu.setAttribute("aria-label", "Emoji suggestions");
+emojiMenu.setAttribute("aria-label", tr("Emoji suggestions"));
 document.body.append(emojiMenu);
 let emojiTyping = null;
 const suggestable =

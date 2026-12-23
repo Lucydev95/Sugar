@@ -74,37 +74,38 @@ const themeLogic = (() => {
   // A theme from a friend is untrusted. Unknown keys are refused, not ignored.
   function check(v) {
     if (!plain(v) || v.sugarTheme !== 1)
-      throw Error("That is not a Sugar theme.");
+      throw Error(tr("That is not a Sugar theme."));
     const known = ["sugarTheme", "name", ...keys];
     if (Object.keys(v).some((k) => !known.includes(k)))
       throw Error(
-        "This theme has parts Sugar does not know. It was not added.",
+        tr("This theme has parts Sugar does not know. It was not added."),
       );
     const theme = { name: cleanName(v.name) };
-    if (!theme.name) throw Error("This theme has no name.");
+    if (!theme.name) throw Error(tr("This theme has no name."));
     for (const k of optional) theme[k] = "";
     Object.assign(theme, { radius: 100, fontSize: 14, glass: 29, oled: false });
     for (const k of keys) if (Object.hasOwn(v, k)) theme[k] = v[k];
     if (!colorsOf(theme))
-      throw Error("This theme has a color Sugar cannot read.");
+      throw Error(tr("This theme has a color Sugar cannot read."));
     for (const k in numbers) {
       if (!Number.isFinite(theme[k]))
-        throw Error("This theme has a number Sugar cannot read.");
+        throw Error(tr("This theme has a number Sugar cannot read."));
       theme[k] = clamp(theme[k], numbers[k]);
     }
     if (typeof theme.oled !== "boolean")
-      throw Error("This theme has a setting Sugar cannot read.");
+      throw Error(tr("This theme has a setting Sugar cannot read."));
     return theme;
   }
   function parse(text) {
     if (typeof text !== "string" || !text.trim())
-      throw Error("Paste a theme first.");
-    if (text.length > longest) throw Error("That is too long to be a theme.");
+      throw Error(tr("Paste a theme first."));
+    if (text.length > longest)
+      throw Error(tr("That is too long to be a theme."));
     let v;
     try {
       v = JSON.parse(text);
     } catch {
-      throw Error("That is not a Sugar theme.");
+      throw Error(tr("That is not a Sugar theme."));
     }
     return check(v);
   }
@@ -358,7 +359,9 @@ const wallpaper = (() => {
           else delete localStorage[slot()];
         } catch {
           throw Error(
-            "Sugar has no space left on this device for your picture. Remove your picture from another server, or use a built-in wallpaper.",
+            tr(
+              "Sugar has no space left on this device for your picture. Remove your picture from another server, or use a built-in wallpaper.",
+            ),
           );
         }
       draft = undefined;
@@ -367,11 +370,11 @@ const wallpaper = (() => {
 })();
 
 const builtInThemes = [
-  ["Lagoon", "#54e8d5", "#0b2038"],
-  ["Glacier", "#79caff", "#112944"],
-  ["Reef", "#6cf5af", "#062f30"],
-  ["Evil", "#ff4056", "#120e13"],
-  ["Ember", "#ffbb78", "#302327"],
+  [tr("Lagoon"), "#54e8d5", "#0b2038"],
+  [tr("Glacier"), "#79caff", "#112944"],
+  [tr("Reef"), "#6cf5af", "#062f30"],
+  [tr("Evil"), "#ff4056", "#120e13"],
+  [tr("Ember"), "#ffbb78", "#302327"],
 ];
 // Turns any color expression into [r, g, b, alpha] the way the page shows it.
 function readColor(probe, value) {
@@ -434,12 +437,12 @@ function themeFields(c, d) {
     inputs[id] = i;
     if (!t.optional.includes(id)) return root.append(l);
     const cell = group(root, "autoColor"),
-      auto = button(cell, "Auto", () => {
+      auto = button(cell, tr("Auto"), () => {
         d[id] = "";
         changed();
       });
     cell.prepend(l);
-    auto.setAttribute("aria-label", "Automatic " + title.toLowerCase());
+    auto.setAttribute("aria-label", tr("Automatic {0}", title.toLowerCase()));
     i.auto = auto;
   }
 
@@ -450,28 +453,31 @@ function themeFields(c, d) {
   const side = group(stage, "lookSide"),
     talk = group(stage, "lookChat");
   side.append(
-    el("b", "Campfire"),
+    el("b", tr("Campfire")),
     el("span", "# hangout", "on"),
     el("span", "# plans"),
-    el("small", "Quiet text"),
+    el("small", tr("Quiet text")),
   );
   const line = group(talk, "lookLine"),
     words = el("div");
   words.append(
     el("b", "Juno"),
     el("small", "20:14"),
-    el("p", "This is how messages look."),
+    el("p", tr("This is how messages look.")),
   );
   line.append(avatar("Juno"), words);
   const foot = group(talk, "lookFoot");
-  foot.append(el("span", "Write here", "field"), el("span", "Button", "go"));
+  foot.append(
+    el("span", tr("Write here"), "field"),
+    el("span", tr("Button"), "go"),
+  );
   const warning = el("small", "");
   warning.id = "contrastNote";
   warning.setAttribute("role", "status");
   c.append(warning, probe);
 
   /* themes */
-  c.append(el("h4", "Theme"));
+  c.append(el("h4", tr("Theme")));
   const palettes = group(c, "palettes"),
     mine = group(c, "palettes");
   mine.id = "myThemes";
@@ -511,59 +517,59 @@ function themeFields(c, d) {
     changed();
   }
   const main = group(c);
-  colorField(main, "accent", "Accent");
-  colorField(main, "baseColor", "Panel tint");
-  inputs.oled = toggle(c, "oled", "OLED black · pure black, no glass", d);
+  colorField(main, "accent", tr("Accent"));
+  colorField(main, "baseColor", tr("Panel tint"));
+  inputs.oled = toggle(c, "oled", tr("OLED black · pure black, no glass"), d);
 
-  const more = section("Colors, corners and text size", "lookColors"),
+  const more = section(tr("Colors, corners and text size"), "lookColors"),
     extra = group(more, "pair");
   for (const [id, title] of [
-    ["backColor", "Background"],
-    ["panelColor", "Panels"],
-    ["chatColor", "Message area"],
-    ["textColor", "Text"],
-    ["mutedColor", "Quiet text"],
+    ["backColor", tr("Background")],
+    ["panelColor", tr("Panels")],
+    ["chatColor", tr("Message area")],
+    ["textColor", tr("Text")],
+    ["mutedColor", tr("Quiet text")],
   ])
     colorField(extra, id, title);
-  note(more, "Auto works a color out from the accent and panel tint.");
+  note(more, tr("Auto works a color out from the accent and panel tint."));
   const sizes = group(more);
-  range(sizes, "radius", "Corner roundness", "%");
-  range(sizes, "fontSize", "Text size", " px");
+  range(sizes, "radius", tr("Corner roundness"), "%");
+  range(sizes, "fontSize", tr("Text size"), " px");
 
   /* save and share */
-  const keep = section("Save and share themes", "lookShare"),
-    nameLabel = el("label", "Theme name"),
+  const keep = section(tr("Save and share themes"), "lookShare"),
+    nameLabel = el("label", tr("Theme name")),
     name = el("input");
   name.id = "themeName";
   name.maxLength = 32;
-  name.placeholder = "Midnight tide";
+  name.placeholder = tr("Midnight tide");
   nameLabel.append(name);
   keep.append(nameLabel);
   const keepRow = group(keep, "lookRow"),
-    save = button(keepRow, "Save theme", saveTheme),
-    rename = button(keepRow, "Rename", renameTheme),
-    remove = button(keepRow, "Delete", deleteTheme);
+    save = button(keepRow, tr("Save theme"), saveTheme),
+    rename = button(keepRow, tr("Rename"), renameTheme),
+    remove = button(keepRow, tr("Delete"), deleteTheme);
   save.id = "themeSave";
   rename.id = "themeRename";
   remove.id = "themeDelete";
   const paste = el("textarea"),
-    pasteLabel = el("label", "Theme from a friend"),
+    pasteLabel = el("label", tr("Theme from a friend")),
     file = el("input");
   paste.id = "themeText";
   paste.rows = 2;
   paste.maxLength = t.longest + 1;
-  paste.placeholder = "Paste theme text here";
+  paste.placeholder = tr("Paste theme text here");
   pasteLabel.append(paste);
   file.type = "file";
   file.id = "themeFile";
   file.accept = ".json,application/json";
   file.hidden = true;
   const give = group(keep, "lookRow");
-  button(give, "Copy theme text", async () => {
+  button(give, tr("Copy theme text"), async () => {
     await api.copy(JSON.stringify(shared()));
-    said("Theme text copied. Send it to a friend.");
+    said(tr("Theme text copied. Send it to a friend."));
   }).id = "themeCopy";
-  button(give, "Save as file", () => {
+  button(give, tr("Save as file"), () => {
     const link = el("a");
     link.href = URL.createObjectURL(
       new Blob([JSON.stringify(shared(), null, 2)], {
@@ -579,19 +585,20 @@ function themeFields(c, d) {
   }).id = "themeExport";
   keep.append(pasteLabel);
   const take = group(keep, "lookRow");
-  button(take, "Add theme", () => addTheme(paste.value)).id = "themeAdd";
-  button(take, "Open a file", () => file.click());
+  button(take, tr("Add theme"), () => addTheme(paste.value)).id = "themeAdd";
+  button(take, tr("Open a file"), () => file.click());
   keep.append(file);
   const status = note(keep, "");
   status.id = "themeNote";
   status.setAttribute("role", "status");
   const said = (text) => (status.textContent = text);
-  const shared = () => t.pick(d, name.value || chosen || "My theme");
+  const shared = () => t.pick(d, name.value || chosen || tr("My theme"));
   file.onchange = async () => {
     const f = file.files[0];
     file.value = "";
     if (!f) return;
-    if (f.size > t.longest * 4) return said("That is too long to be a theme.");
+    if (f.size > t.longest * 4)
+      return said(tr("That is too long to be a theme."));
     addTheme(await f.text().catch(() => ""));
   };
   function store(next) {
@@ -600,7 +607,7 @@ function themeFields(c, d) {
         next.map((theme) => ({ sugarTheme: 1, ...theme })),
       );
     } catch {
-      said("Sugar has no space left on this device. Delete a theme first.");
+      said(tr("Sugar has no space left on this device. Delete a theme first."));
       return false;
     }
     themes = next;
@@ -614,9 +621,9 @@ function themeFields(c, d) {
     );
   function wanted() {
     const v = t.cleanName(name.value);
-    if (!v) said("Give the theme a name first.");
+    if (!v) said(tr("Give the theme a name first."));
     else if (reserved(v))
-      said("A built-in theme uses that name. Pick another.");
+      said(tr("A built-in theme uses that name. Pick another."));
     else return v;
     name.focus();
   }
@@ -625,7 +632,7 @@ function themeFields(c, d) {
     if (!v) return;
     const old = t.find(themes, v);
     if (!old && themes.length >= t.limit)
-      return said("You have " + t.limit + " themes. Delete one first.");
+      return said(tr("You have {0} themes. Delete one first.", t.limit));
     const theme = t.check(t.pick(d, v));
     if (
       !store(
@@ -636,8 +643,10 @@ function themeFields(c, d) {
     chosen = theme.name;
     changed();
     said(
-      (old ? "Theme replaced. " : "Theme saved. ") +
-        "Save settings to keep using it.",
+      tr(
+        "{0}Save settings to keep using it.",
+        old ? tr("Theme replaced. ") : tr("Theme saved. "),
+      ),
     );
   }
   function renameTheme() {
@@ -646,28 +655,28 @@ function themeFields(c, d) {
       other = v && t.find(themes, v);
     if (!v || !old) return;
     if (other && other !== old)
-      return said("You already have a theme with that name.");
+      return said(tr("You already have a theme with that name."));
     const theme = { ...old, name: v };
     if (!store(themes.map((x) => (x === old ? theme : x)))) return;
     chosen = v;
     changed();
-    said("Theme renamed.");
+    said(tr("Theme renamed."));
   }
   function deleteTheme() {
     if (!remove.sure) {
       remove.sure = true;
-      remove.textContent = "Really delete?";
+      remove.textContent = tr("Really delete?");
       return;
     }
     if (!store(themes.filter((x) => x.name !== chosen))) return;
     chosen = name.value = "";
     changed();
-    said("Theme deleted.");
+    said(tr("Theme deleted."));
     name.focus();
   }
   const unsure = () => {
     remove.sure = false;
-    remove.textContent = "Delete";
+    remove.textContent = tr("Delete");
   };
   remove.onblur = unsure;
   function addTheme(text) {
@@ -678,7 +687,7 @@ function themeFields(c, d) {
       return said(e.message);
     }
     if (themes.length >= t.limit)
-      return said("You have " + t.limit + " themes. Delete one first.");
+      return said(tr("You have {0} themes. Delete one first.", t.limit));
     theme.name = t.freeName(theme.name, [
       ...themes.map((x) => x.name),
       ...builtInThemes.map(([n]) => n),
@@ -686,56 +695,56 @@ function themeFields(c, d) {
     if (!store([...themes, theme])) return;
     paste.value = "";
     use(theme);
-    said("Added “" + theme.name + "”. Save settings to keep using it.");
+    said(tr("Added “{0}”. Save settings to keep using it.", theme.name));
   }
   name.oninput = buttons;
   function buttons() {
     unsure();
     const custom = !!t.find(themes, chosen);
     save.textContent = t.find(themes, t.cleanName(name.value))
-      ? "Replace theme"
-      : "Save theme";
+      ? tr("Replace theme")
+      : tr("Save theme");
     rename.disabled = remove.disabled = !custom;
   }
 
   /* glass and layout */
-  c.append(el("h4", "Glass and layout"));
+  c.append(el("h4", tr("Glass and layout")));
   // One column: a controller can only leave a slider up or down.
   const layout = group(c, "lookLayout");
-  range(layout, "glass", "Panel transparency", "%");
+  range(layout, "glass", tr("Panel transparency"), "%");
   selectField(
     layout,
     "density",
-    "Spacing",
+    tr("Spacing"),
     [
-      ["compact", "Compact"],
-      ["spacious", "Spacious"],
+      ["compact", tr("Compact")],
+      ["spacious", tr("Spacious")],
     ],
     d,
   );
   layoutFields(c);
 
   /* wallpaper */
-  const wall = section("Server wallpaper", "lookWallpaper"),
+  const wall = section(tr("Server wallpaper"), "lookWallpaper"),
     area = group(wall);
   selectField(
     area,
     "wallpaperArea",
-    "Show wallpaper",
+    tr("Show wallpaper"),
     [
-      ["room", "Behind the whole room"],
-      ["feed", "Behind messages only"],
-      ["off", "Hidden"],
+      ["room", tr("Behind the whole room")],
+      ["feed", tr("Behind messages only")],
+      ["off", tr("Hidden")],
     ],
     d,
   );
   const tune = group(wall);
-  range(tune, "wallpaperDim", "Dim", "%");
-  range(tune, "wallpaperBlur", "Blur", " px");
+  range(tune, "wallpaperDim", tr("Dim"), "%");
+  range(tune, "wallpaperBlur", tr("Blur"), " px");
   const plain = note(wall, "");
   const here = el("div");
   wall.append(here);
-  here.append(el("h4", "Wallpaper for this server"));
+  here.append(el("h4", tr("Wallpaper for this server")));
   const choices = group(here, "walls"),
     pictureNote = el("small"),
     pictureFile = el("input");
@@ -755,17 +764,17 @@ function themeFields(c, d) {
     if (value) b.dataset.wall = value;
     return b;
   }
-  const servers = wallChoice("Server", "");
+  const servers = wallChoice(tr("Server"), "");
   for (const v of wallpaper.builtIn)
-    wallChoice(v[0].toUpperCase() + v.slice(1), v);
-  const upload = wallChoice("My picture", "file");
+    wallChoice(tr.said(v[0].toUpperCase() + v.slice(1)), v);
+  const upload = wallChoice(tr("My picture"), "file");
   delete upload.dataset.wall;
   upload.id = "wallpaperPick";
   upload.onclick = () => pictureFile.click();
   here.append(pictureFile, pictureNote);
   if (!me) {
     here.replaceChildren(
-      el("small", "Join or host a server to pick a wallpaper for it."),
+      el("small", tr("Join or host a server to pick a wallpaper for it.")),
     );
   }
   pictureFile.onchange = async () => {
@@ -773,7 +782,7 @@ function themeFields(c, d) {
       server = me;
     pictureFile.value = "";
     if (!f) return;
-    pictureNote.textContent = "Processing…";
+    pictureNote.textContent = tr("Processing…");
     try {
       const data = await picture(f, 1280, 720).catch(() =>
         picture(f, 960, 540),
@@ -781,57 +790,62 @@ function themeFields(c, d) {
       if (!here.isConnected || !$("modal").open || me !== server) return;
       wallpaper.choose(data);
       changed();
-      pictureNote.textContent =
-        "Only you see this picture. It stays on this device.";
+      pictureNote.textContent = tr(
+        "Only you see this picture. It stays on this device.",
+      );
     } catch (e) {
       pictureNote.textContent =
         e.name === "InvalidStateError"
-          ? "Sugar cannot open that picture. Try another one."
+          ? tr("Sugar cannot open that picture. Try another one.")
           : e.message;
     }
   };
 
   /* accessibility */
-  const access = section("Accessibility", "lookAccess");
+  const access = section(tr("Accessibility"), "lookAccess");
   selectField(
     group(access),
     "reduceMotion",
-    "Reduce motion",
+    tr("Reduce motion"),
     [
-      ["system", "Follow system"],
-      ["on", "On · no animations"],
-      ["off", "Off · always animate"],
+      ["system", tr("Follow system")],
+      ["on", tr("On · no animations")],
+      ["off", tr("Off · always animate")],
     ],
     d,
   );
   const aids = group(access, "pair switches");
   for (const [id, title] of [
-    ["highContrast", "High contrast"],
-    ["largerText", "Larger text"],
-    ["reduceTransparency", "Reduce transparency"],
-    ["focusAlways", "Always outline the focused control"],
-    ["stateCues", "Mark states without color"],
+    ["highContrast", tr("High contrast")],
+    ["largerText", tr("Larger text")],
+    ["reduceTransparency", tr("Reduce transparency")],
+    ["focusAlways", tr("Always outline the focused control")],
+    ["stateCues", tr("Mark states without color")],
   ])
     toggle(aids, id, title, d);
   note(
     access,
-    "Marks add words, lines and underlines for who is talking, muted, unread and selected.",
+    tr(
+      "Marks add words, lines and underlines for who is talking, muted, unread and selected.",
+    ),
   );
 
   /* gaming */
-  c.append(el("h4", "Gaming and controller"));
+  c.append(el("h4", tr("Gaming and controller")));
   toggle(
     c,
     "gamingMode",
-    "Gaming mode · hide member sidebar and minimize effects",
+    tr("Gaming mode · hide member sidebar and minimize effects"),
     d,
   );
   const pad = group(c, "pair switches");
-  toggle(pad, "controller", "Navigate with a controller", d);
-  toggle(pad, "controllerSwap", "Swap A and B · Nintendo layout", d);
+  toggle(pad, "controller", tr("Navigate with a controller"), d);
+  toggle(pad, "controllerSwap", tr("Swap A and B · Nintendo layout"), d);
   note(
     c,
-    "Your look is saved on this device. Gaming mode keeps the voice controls and streams visible.",
+    tr(
+      "Your look is saved on this device. Gaming mode keeps the voice controls and streams visible.",
+    ),
   );
 
   function warn() {
@@ -844,25 +858,26 @@ function themeFields(c, d) {
       side = over("var(--glass)"),
       weak = [];
     for (const [color, title] of [
-      ["var(--text)", "Text"],
-      ["var(--muted)", "Quiet text"],
-      ["var(--aqua)", "Accent text"],
+      ["var(--text)", tr("Text")],
+      ["var(--muted)", tr("Quiet text")],
+      ["var(--aqua)", tr("Accent text")],
     ]) {
       const ink = readColor(probe, color).slice(0, 3),
         bad = [
-          [side, "the panels"],
-          [chat, "the message area"],
+          [side, tr("the panels")],
+          [chat, tr("the message area")],
         ].filter(([bg]) => t.contrast(ink, bg) < 4.5);
       if (bad.length)
         weak.push(
-          title +
-            " is hard to read on " +
-            bad.map((x) => x[1]).join(" and ") +
-            ".",
+          tr(
+            "{0} is hard to read on {1}.",
+            title,
+            tr.list(bad.map((x) => x[1])),
+          ),
         );
     }
     warning.textContent = weak.length
-      ? weak.join(" ") + " Try a lighter or darker color."
+      ? tr("{0} Try a lighter or darker color.", weak.join(" "))
       : "";
   }
   // Shows the draft everywhere: the app behind, the preview and the fields.
@@ -915,12 +930,12 @@ function themeFields(c, d) {
         b.style.backgroundImage = src ? 'url("' + src + '")' : "";
       }
     const reason =
-      (d.oled && "OLED black") ||
-      (d.highContrast && "high contrast") ||
-      (d.reduceTransparency && "reduced transparency") ||
-      (d.gamingMode && "gaming mode");
+      (d.oled && tr("OLED black")) ||
+      (d.highContrast && tr("high contrast")) ||
+      (d.reduceTransparency && tr("reduced transparency")) ||
+      (d.gamingMode && tr("gaming mode"));
     plain.textContent = reason
-      ? "Wallpaper is off while " + reason + " is on."
+      ? tr("Wallpaper is off while {0} is on.", reason)
       : "";
     plain.hidden = !reason;
     inputs.glass.disabled = !!reason;

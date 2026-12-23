@@ -72,7 +72,7 @@ const recovery = (() => {
     } else {
       leave();
       notice(
-        "Your room stopped working several times. Host it again to retry.",
+        tr("Your room stopped working several times. Host it again to retry."),
       );
     }
     return true;
@@ -90,13 +90,13 @@ const recovery = (() => {
     const copy = id && copies?.find((c) => c.id === id);
     const room = id && (servers.find((server) => server.id === id) || copy);
     if ((id && !room) || me || $("start").disabled || $("modal").open) return;
-    const c = modal("Sugar closed unexpectedly");
+    const c = modal(tr("Sugar closed unexpectedly"));
     if (!id && !invite) {
       c.append(
-        el("p", "You were in " + title + ". Paste its invite to join again."),
+        el("p", tr("You were in {0}. Paste its invite to join again.", title)),
       );
-      button(c, "Not now", () => $("modal").close());
-      const paste = button(c, "Join a server", () => {
+      button(c, tr("Not now"), () => $("modal").close());
+      const paste = button(c, tr("Join a server"), () => {
         $("modal").close();
         mode(true);
         $("url").focus();
@@ -105,25 +105,29 @@ const recovery = (() => {
       return;
     }
     c.append(
-      el("p", "Reopen " + title + "?"),
+      el("p", tr("Reopen {0}?", title)),
       el(
         "small",
         id
           ? copy
-            ? "Sugar first checks whether someone else hosts it by now."
-            : "This hosts the room again with its saved history."
-          : "This joins the room again. Your microphone and camera start off.",
+            ? tr("Sugar first checks whether someone else hosts it by now.")
+            : tr("This hosts the room again with its saved history.")
+          : tr(
+              "This joins the room again. Your microphone and camera start off.",
+            ),
       ),
     );
     if (withRelay)
       c.append(
         el(
           "small",
-          "“Require relay” was on, but Sugar forgets your relay when it closes. Others can see your IP address until you set it up again in Settings, under Network & updates.",
+          tr(
+            "“Require relay” was on, but Sugar forgets your relay when it closes. Others can see your IP address until you set it up again in Settings, under Network & updates.",
+          ),
         ),
       );
-    button(c, "Not now", () => $("modal").close());
-    const open = button(c, "Reopen", () => {
+    button(c, tr("Not now"), () => $("modal").close());
+    const open = button(c, tr("Reopen"), () => {
       $("modal").close();
       if (!id) {
         mode(true);
@@ -145,7 +149,9 @@ const recovery = (() => {
     } else if (offer) await ask(offer);
     if (gpuOff)
       noticeSeen(
-        "Graphics acceleration is off because the graphics driver kept failing. You can turn it on again in Settings, under Startup.",
+        tr(
+          "Graphics acceleration is off because the graphics driver kept failing. You can turn it on again in Settings, under Startup.",
+        ),
       );
   }
   // Joining is only possible from here on. See "start" in client.js.
@@ -169,13 +175,15 @@ function startupFields(root) {
   const login = toggle(
       switches,
       "loginStart",
-      "Start Sugar when I sign in",
+      tr("Start Sugar when I sign in"),
       model,
     ),
-    hidden = toggle(switches, "loginHidden", "Start in the tray", model);
+    hidden = toggle(switches, "loginHidden", tr("Start in the tray"), model);
   const note = el(
     "small",
-    "Sugar opens in the background and does not join a room. If your desktop has no tray, it starts minimized.",
+    tr(
+      "Sugar opens in the background and does not join a room. If your desktop has no tray, it starts minimized.",
+    ),
   );
   root.append(note);
   const sync = () => (hidden.disabled = !before || !login.checked);
@@ -193,33 +201,41 @@ function startupFields(root) {
         login.disabled = false;
         sync();
         if (state.error)
-          note.textContent =
-            "Sugar could not read the current startup setting.";
+          note.textContent = tr(
+            "Sugar could not read the current startup setting.",
+          );
         else if (state.locked)
-          note.textContent =
-            "Windows blocks this. Allow Sugar in Windows Settings, under Apps and Startup, then try again.";
-      } else note.textContent = "This system does not support this setting.";
+          note.textContent = tr(
+            "Windows blocks this. Allow Sugar in Windows Settings, under Apps and Startup, then try again.",
+          );
+      } else
+        note.textContent = tr("This system does not support this setting.");
       if (gpuOff) graphics();
     })
     .catch(() => {
-      note.textContent = "Sugar could not read the current startup setting.";
+      note.textContent = tr(
+        "Sugar could not read the current startup setting.",
+      );
     });
   function graphics() {
     const text = el(
       "small",
-      "Graphics acceleration is off because the graphics driver kept failing. Streams and animations use more processor time without it.",
+      tr(
+        "Graphics acceleration is off because the graphics driver kept failing. Streams and animations use more processor time without it.",
+      ),
     );
-    root.append(el("h4", "Graphics"), text);
-    const on = button(root, "Turn on at the next start", async () => {
+    root.append(el("h4", tr("Graphics")), text);
+    const on = button(root, tr("Turn on at the next start"), async () => {
       on.disabled = true;
       try {
         await api.graphicsOn();
         on.remove();
-        text.textContent =
-          "Graphics acceleration turns on the next time Sugar starts.";
+        text.textContent = tr(
+          "Graphics acceleration turns on the next time Sugar starts.",
+        );
       } catch {
         on.disabled = false;
-        text.textContent = "Sugar could not save this. Try again.";
+        text.textContent = tr("Sugar could not save this. Try again.");
       }
     });
     on.id = "graphicsOn";
@@ -240,8 +256,10 @@ function startupFields(root) {
     } catch {
       throw Error(
         api.windows
-          ? "Windows did not save the startup setting. Try again."
-          : "Sugar could not save the startup setting. Check that you can write to the autostart folder in your home folder.",
+          ? tr("Windows did not save the startup setting. Try again.")
+          : tr(
+              "Sugar could not save the startup setting. Check that you can write to the autostart folder in your home folder.",
+            ),
       );
     }
   };

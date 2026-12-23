@@ -83,6 +83,7 @@ contextBridge.exposeInMainWorld("bridge", {
       "report",
       "saveReport",
       "openPage",
+      "language",
       "mailReport",
     ].map((k) => [k, (v) => ipc.invoke(k, v)]),
   ),

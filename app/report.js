@@ -6,6 +6,8 @@ const fs = require("node:fs"),
   path = require("node:path"),
   { isIPv6 } = require("node:net");
 
+const tr = require("./lang");
+
 /* second layer: remove anything private from finished text */
 const quote = (s) => s.replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
 const letter = "[\\p{L}\\p{N}]";
@@ -422,7 +424,7 @@ function install(handle, { app, win, room, titles }) {
     if (!text) throw Error("Make a report first");
     const { filePath, canceled } =
       await require("electron").dialog.showSaveDialog(win, {
-        title: "Save diagnostic report",
+        title: tr("Save diagnostic report"),
         defaultPath: "Sugar-report.txt",
         filters: [{ name: "Text", extensions: ["txt"] }],
       });

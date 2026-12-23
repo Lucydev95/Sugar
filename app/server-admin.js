@@ -5,10 +5,10 @@ const serverAdmin = (() => {
   const ranks = ["Reader", "Member", "Moderator", "Owner"];
   const rank = (role) => ranks.indexOf(role);
   const audience = {
-    Reader: "Everyone",
-    Member: "Members and up",
-    Moderator: "Moderators and up",
-    Owner: "Only the owner",
+    Reader: tr("Everyone"),
+    Member: tr("Members and up"),
+    Moderator: tr("Moderators and up"),
+    Owner: tr("Only the owner"),
   };
   const pick = (levels) => levels.map((r) => [r, audience[r]]);
   const isOwner = () => roleOf(me) === "Owner";
@@ -32,7 +32,7 @@ const serverAdmin = (() => {
   const firstChannel = () =>
     channels.includes("general") ? "general" : channels[0];
   const locked = (name) =>
-    notice(audience[rule("voice", name).join] + " can join " + name + ".");
+    notice(tr("{0} can join {1}.", audience[rule("voice", name).join], name));
   function lock(node, text) {
     const mark = el("span", null, "lockMark");
     mark.title = text;
@@ -46,20 +46,21 @@ const serverAdmin = (() => {
     lock(
       node,
       view === "Reader"
-        ? "Who can post: " + audience[send]
-        : "Who can read: " +
-            audience[view] +
-            ". Who can post: " +
+        ? tr("Who can post: {0}", audience[send])
+        : tr(
+            "Who can read: {0}. Who can post: {1}",
+            audience[view],
             audience[send],
+          ),
     );
   }
   function markVoice(node, name) {
     const { join } = rule("voice", name);
     if (join === "Reader") return;
-    lock(node, "Who can join: " + audience[join]);
+    lock(node, tr("Who can join: {0}", audience[join]));
     if (canJoin(name)) return;
     node.classList.add("locked");
-    node.title = "Locked. Who can join: " + audience[join];
+    node.title = tr("Locked. Who can join: {0}", audience[join]);
     node.setAttribute("aria-disabled", "true");
   }
   // Match the message box to what this role may do in the open channel.
@@ -81,12 +82,12 @@ const serverAdmin = (() => {
       b.disabled = !open;
     $("pins").disabled = !channel;
     box.placeholder = open
-      ? "Message #" + channel
+      ? tr("Message #{0}", channel)
       : !channel
-        ? "No channel is open to you"
+        ? tr("No channel is open to you")
         : roleOf(me) === "Reader"
-          ? "Your role can read here, but not post"
-          : "Who can post here: " + audience[rule("text", channel).send];
+          ? tr("Your role can read here, but not post")
+          : tr("Who can post here: {0}", audience[rule("text", channel).send]);
   }
 
   /* ---- Text helpers ---- */
@@ -94,7 +95,7 @@ const serverAdmin = (() => {
     if (node.textContent !== text) node.textContent = text;
   };
   const date = (ms) =>
-    new Date(ms).toLocaleString([], {
+    new Date(ms).toLocaleString(tr.locale, {
       year: "numeric",
       month: "short",
       day: "numeric",
@@ -102,7 +103,7 @@ const serverAdmin = (() => {
       minute: "2-digit",
     });
   function bytes(n) {
-    if (!Number.isFinite(n)) return "Not available";
+    if (!Number.isFinite(n)) return tr("Not available");
     const units = ["B", "KB", "MB", "GB", "TB"];
     let i = 0;
     while (n >= 999.5 && i < 4) {
@@ -117,10 +118,10 @@ const serverAdmin = (() => {
       h = Math.floor(s / 3600) % 24,
       m = Math.floor(s / 60) % 60;
     if (d) return d + " d " + h + " h";
-    if (h) return h + " h " + m + " min";
-    return m ? m + " min" : s + " s";
+    if (h) return tr("{0} h {1} min", h, m);
+    return m ? tr("{0} min", m) : s + " s";
   }
-  const reasonOf = (e) => e.message.split("Error: ").pop();
+  const reasonOf = (e) => tr.said(e.message.split("Error: ").pop());
 
   /* ---- Building blocks ---- */
   function field(root, title, node, id) {
@@ -188,7 +189,7 @@ const serverAdmin = (() => {
   }
   function listOf(root, empty) {
     const list = el("div", null, "adminList"),
-      none = el("p", "Loading…");
+      none = el("p", tr("Loading…"));
     root.append(list, none);
     return (items, make) => {
       sync(list, items, make);
@@ -224,7 +225,7 @@ const serverAdmin = (() => {
         act();
       }),
     );
-    button(pair, "Cancel", close).focus();
+    button(pair, tr("Cancel"), close).focus();
   }
 
   /* ---- Live settings window ---- */
@@ -257,26 +258,27 @@ const serverAdmin = (() => {
     if (!manager()) return manageRoom();
     const role = roleOf(me),
       owner = role === "Owner",
-      root = modal("Server settings");
+      root = modal(tr("Server settings"));
     $("modal").className = "wide serverSettings";
     const bar = el("div", null, "tabs");
     bar.setAttribute("role", "tablist");
-    bar.setAttribute("aria-label", "Server settings");
+    bar.setAttribute("aria-label", tr("Server settings"));
     root.append(bar);
     const info = el("small", "", "info");
     info.setAttribute("role", "status");
     const tabs = [];
     let current;
     for (const [id, title, build] of [
-      ["overview", "Overview", overview],
-      ["channels", "Channels", channelTab],
-      ["members", "Members", memberTab],
-      ["bans", "Bans", banTab],
-      ["invites", "Invites", inviteTab],
-      ["activity", "Activity", activityTab],
-      owner && ["look", "Look", lookTab],
-      owner && hostHas("handover") && ["handover", "Handover", handover.tab],
-      host && !handover.acting() && ["backups", "Backups", backupTab],
+      ["overview", tr("Overview"), overview],
+      ["channels", tr("Channels"), channelTab],
+      ["members", tr("Members"), memberTab],
+      ["bans", tr("Bans"), banTab],
+      ["invites", tr("Invites"), inviteTab],
+      ["activity", tr("Activity"), activityTab],
+      owner && ["look", tr("Look"), lookTab],
+      owner &&
+        hostHas("handover") && ["handover", tr("Handover"), handover.tab],
+      host && !handover.acting() && ["backups", tr("Backups"), backupTab],
     ].filter(Boolean)) {
       const panel = el("div", null, "options adminPanel");
       panel.id = "admin-" + id;
@@ -343,12 +345,12 @@ const serverAdmin = (() => {
     const tiles = el("dl", null, "adminTiles");
     const values = {};
     for (const [key, title] of [
-      ["connected", "People connected"],
-      ["uptime", "Server running for"],
-      ["storage", "Saved on disk"],
-      ["in", "Coming in now"],
-      ["out", "Going out now"],
-      ["load", "Memory and processor"],
+      ["connected", tr("People connected")],
+      ["uptime", tr("Server running for")],
+      ["storage", tr("Saved on disk")],
+      ["in", tr("Coming in now")],
+      ["out", tr("Going out now")],
+      ["load", tr("Memory and processor")],
     ]) {
       const box = el("div");
       const value = el("dd", "…"),
@@ -367,7 +369,12 @@ const serverAdmin = (() => {
       head = el("tr"),
       body = el("tbody"),
       top = el("thead");
-    for (const title of ["Member", "Connected", "From them", "To them"]) {
+    for (const title of [
+      "Member",
+      tr("Connected"),
+      tr("From them"),
+      tr("To them"),
+    ]) {
       const th = el("th", title);
       th.scope = "col";
       head.append(th);
@@ -378,9 +385,11 @@ const serverAdmin = (() => {
       tiles,
       el(
         "small",
-        "This counts only traffic passing through this server. Calls, streams and files usually go directly between people and are not included, except when a direct connection fails and the server passes them on.",
+        tr(
+          "This counts only traffic passing through this server. Calls, streams and files usually go directly between people and are not included, except when a direct connection fails and the server passes them on.",
+        ),
       ),
-      el("h4", "Traffic by member"),
+      el("h4", tr("Traffic by member")),
       table,
     );
     return () => {
@@ -388,14 +397,17 @@ const serverAdmin = (() => {
       if (!s) return;
       values.connected(String(s.connected));
       values.uptime(duration(s.uptime));
-      values.storage(bytes(s.storage), "History and settings");
-      values.in(bytes(s.rateIn) + "/s", bytes(s.bytesIn) + " in total");
-      values.out(bytes(s.rateOut) + "/s", bytes(s.bytesOut) + " in total");
+      values.storage(bytes(s.storage), tr("History and settings"));
+      values.in(bytes(s.rateIn) + "/s", tr("{0} in total", bytes(s.bytesIn)));
+      values.out(
+        bytes(s.rateOut) + "/s",
+        tr("{0} in total", bytes(s.bytesOut)),
+      );
       values.load(
         bytes(s.memory ?? NaN),
         Number.isFinite(s.cpu)
-          ? s.cpu.toFixed(1) + "% processor"
-          : "Processor use not available",
+          ? tr("{0}% processor", s.cpu.toFixed(1))
+          : tr("Processor use not available"),
       );
       sync(body, s.peers, () => {
         const node = el("tr"),
@@ -406,7 +418,7 @@ const serverAdmin = (() => {
         return {
           node,
           update(p) {
-            setText(name, p.name + (p.id === me ? " (you)" : ""));
+            setText(name, p.name + (p.id === me ? tr(" (you)") : ""));
             setText(cells[1], duration((Date.now() - p.since) / 1000));
             setText(cells[2], bytes(p.bytesIn));
             setText(cells[3], bytes(p.bytesOut));
@@ -424,9 +436,9 @@ const serverAdmin = (() => {
       meta[kind].includes(value);
     input.setCustomValidity(
       bad
-        ? "Use a new short name with letters, numbers or dashes."
+        ? tr("Use a new short name with letters, numbers or dashes.")
         : meta[kind].length >= 64 && !input.renaming
-          ? "This server has the maximum number of channels."
+          ? tr("This server has the maximum number of channels.")
           : "",
     );
     return input.reportValidity() ? value : null;
@@ -442,12 +454,12 @@ const serverAdmin = (() => {
   }
   function renameForm(root, kind, key, done, cancel) {
     const form = el("form", null, "adminForm"),
-      input = nameInput("renameChannel", "New name for " + key);
+      input = nameInput("renameChannel", tr("New name for {0}", key));
     input.renaming = true;
     input.value = key;
     form.append(input);
-    submit(form, "Save name");
-    button(form, "Cancel", cancel);
+    submit(form, tr("Save name"));
+    button(form, tr("Cancel"), cancel);
     form.onsubmit = (e) => {
       e.preventDefault();
       if (input.value.trim() === key) return done();
@@ -462,45 +474,49 @@ const serverAdmin = (() => {
   }
   const deleteQuestion = (kind, key) =>
     kind === "text"
-      ? "Delete #" +
-        key +
-        "? Its messages and pins are removed for everyone. This can't be undone."
-      : "Delete " +
-        key +
-        "? Anyone in it moves to another voice room." +
-        (meta.afk?.zone === key
-          ? " It is the AFK room, so inactive people are no longer moved."
-          : "");
+      ? tr(
+          "Delete #{0}? Its messages and pins are removed for everyone. This can't be undone.",
+          key,
+        )
+      : tr(
+          "Delete {0}? Anyone in it moves to another voice room.{1}",
+          key,
+          meta.afk?.zone === key
+            ? tr(" It is the AFK room, so inactive people are no longer moved.")
+            : "",
+        );
   // The same two actions from the right-click menu of a channel.
   function renameChannel(kind, key) {
     const close = () => $("modal").close(),
-      root = modal("Rename " + (kind === "text" ? "#" : "") + key);
+      root = modal(tr("Rename {0}{1}", kind === "text" ? "#" : "", key));
     renameForm(root, kind, key, close, close);
   }
   function deleteChannel(kind, key) {
     const close = () => $("modal").close(),
-      root = modal(kind === "text" ? "Delete channel" : "Delete voice room"),
+      root = modal(
+        kind === "text" ? tr("Delete channel") : tr("Delete voice room"),
+      ),
       pair = el("div", null, "adminTools");
     root.append(el("p", deleteQuestion(kind, key)), pair);
     danger(
-      button(pair, "Delete " + (kind === "text" ? "#" : "") + key, () => {
+      button(pair, tr("Delete {0}{1}", kind === "text" ? "#" : "", key), () => {
         close();
         send({ type: "deleteChannel", kind, key }, true);
       }),
     );
-    button(pair, "Cancel", close).focus();
+    button(pair, tr("Cancel"), close).focus();
   }
   function channelTab(root, owner) {
     const add = el("form", null, "adminForm"),
-      name = nameInput("newChannel", "New channel name"),
+      name = nameInput("newChannel", tr("New channel name")),
       type = choice([
-        ["text", "Text"],
-        ["voice", "Voice"],
+        ["text", tr("Text")],
+        ["voice", tr("Voice")],
       ]);
     type.id = "newKind";
-    type.setAttribute("aria-label", "Channel type");
+    type.setAttribute("aria-label", tr("Channel type"));
     add.append(name, type);
-    submit(add, "Create channel", "plus").id = "createChannel";
+    submit(add, tr("Create channel"), "plus").id = "createChannel";
     add.onsubmit = (e) => {
       e.preventDefault();
       const value = checkName(name, type.value);
@@ -511,7 +527,9 @@ const serverAdmin = (() => {
     root.append(add);
     const lists = {};
     for (const kind of ["text", "voice"]) {
-      root.append(el("h4", kind === "text" ? "Text channels" : "Voice rooms"));
+      root.append(
+        el("h4", kind === "text" ? tr("Text channels") : tr("Voice rooms")),
+      );
       lists[kind] = el("div", null, "adminList");
       root.append(lists[kind]);
     }
@@ -520,8 +538,10 @@ const serverAdmin = (() => {
         el(
           "small",
           canDelete()
-            ? "Only the owner can change who can use a channel."
-            : "Only the owner can delete channels or change who can use them.",
+            ? tr("Only the owner can change who can use a channel.")
+            : tr(
+                "Only the owner can delete channels or change who can use them.",
+              ),
         ),
       );
     root.append(musicHint());
@@ -532,7 +552,7 @@ const serverAdmin = (() => {
         key = item.name;
       row.node.dataset.channel = kind + "/" + key;
       row.title.textContent = (kind === "text" ? "#" : "") + key;
-      const rename = button(row.tools, "Rename", () =>
+      const rename = button(row.tools, tr("Rename"), () =>
         renameForm(
           row.extra,
           kind,
@@ -545,11 +565,11 @@ const serverAdmin = (() => {
           },
         ),
       );
-      rename.setAttribute("aria-label", "Rename " + key);
+      rename.setAttribute("aria-label", tr("Rename {0}", key));
       const selects = {};
       let remove, music;
       if (kind === "voice") {
-        music = toggle(row.node, "music-" + key, "Music quality (stereo)", {
+        music = toggle(row.node, "music-" + key, tr("Music quality (stereo)"), {
           ["music-" + key]: musicRoom(key),
         });
         music.dataset.music = key;
@@ -559,29 +579,29 @@ const serverAdmin = (() => {
         row.node.insertBefore(music.parentNode, row.extra);
       }
       if (canDelete()) {
-        remove = button(row.tools, "Delete", () =>
+        remove = button(row.tools, tr("Delete"), () =>
           confirmIn(
             row.extra,
             deleteQuestion(kind, key),
-            "Delete channel",
+            tr("Delete channel"),
             () => send({ type: "deleteChannel", kind, key }),
             remove,
           ),
         );
-        remove.setAttribute("aria-label", "Delete " + key);
+        remove.setAttribute("aria-label", tr("Delete {0}", key));
       }
       if (owner) {
         const perms = el("div", null, "adminPerms");
         for (const [id, title, levels] of kind === "text"
           ? [
-              ["view", "Who can read", ranks],
-              ["send", "Who can post", ranks.slice(1)],
+              ["view", tr("Who can read"), ranks],
+              ["send", tr("Who can post"), ranks.slice(1)],
             ]
-          : [["join", "Who can join", ranks]]) {
+          : [["join", tr("Who can join"), ranks]]) {
           const l = el("label", title),
             s = (selects[id] = choice(pick(levels)));
           s.name = id;
-          s.setAttribute("aria-label", title + " in " + key);
+          s.setAttribute("aria-label", tr("{0} in {1}", title, key));
           l.append(s);
           perms.append(l);
           s.onchange = () => {
@@ -614,14 +634,20 @@ const serverAdmin = (() => {
             setText(
               row.detail,
               kind === "text"
-                ? "Read: " + audience[r.view] + " · Post: " + audience[r.send]
-                : "Join: " + audience[r.join],
+                ? tr(
+                    "Read: {0} · Post: {1}",
+                    audience[r.view],
+                    audience[r.send],
+                  )
+                : tr("Join: {0}", audience[r.join]),
             );
           row.detail.hidden = owner;
           if (remove) {
             remove.disabled = meta[kind].length < 2;
             remove.title = remove.disabled
-              ? "Keep at least one " + kind + " channel"
+              ? kind === "text"
+                ? tr("Keep at least one text channel")
+                : tr("Keep at least one voice channel")
               : "";
           }
         },
@@ -639,18 +665,25 @@ const serverAdmin = (() => {
     };
   }
   function afkForm(root) {
-    root.append(el("h4", "AFK room"));
+    root.append(el("h4", tr("AFK room")));
     const form = el("form", null, "adminForm labelled"),
-      zone = field(form, "Move inactive people to", el("select"), "afkZone"),
-      minutes = field(form, "After minutes", number(1, 120), "afkMinutes");
+      zone = field(
+        form,
+        tr("Move inactive people to"),
+        el("select"),
+        "afkZone",
+      ),
+      minutes = field(form, tr("After minutes"), number(1, 120), "afkMinutes");
     root.append(
       form,
       el(
         "small",
-        "People in other voice rooms who don't speak or use Sugar for this long are moved here with their mic muted. Nobody is moved while sharing a screen.",
+        tr(
+          "People in other voice rooms who don't speak or use Sugar for this long are moved here with their mic muted. Nobody is moved while sharing a screen.",
+        ),
       ),
     );
-    submit(form, "Save").id = "saveAfk";
+    submit(form, tr("Save")).id = "saveAfk";
     let names, saved;
     let dirty = false;
     form.oninput = () => (dirty = true);
@@ -667,7 +700,7 @@ const serverAdmin = (() => {
       if (names !== list) {
         names = list;
         zone.replaceChildren(
-          new Option("Nowhere · off", ""),
+          new Option(tr("Nowhere · off"), ""),
           ...meta.voice.map((x) => new Option(x, x)),
         );
         zone.value = meta.voice.includes(value) ? value : "";
@@ -692,29 +725,31 @@ const serverAdmin = (() => {
   };
   function removal(kind, id, name, back) {
     const ban = kind === "ban",
-      root = modal((ban ? "Ban " : "Kick ") + name + "?");
+      root = modal(ban ? tr("Ban {0}?", name) : tr("Kick {0}?", name));
     const form = el("form", null, "adminDialog");
     root.append(form);
     form.append(
       el(
         "p",
         ban
-          ? "They are disconnected and can't join again until the ban ends."
-          : "They are disconnected now, but can come back with a working invite. Ban them to keep them out.",
+          ? tr("They are disconnected and can't join again until the ban ends.")
+          : tr(
+              "They are disconnected now, but can come back with a working invite. Ban them to keep them out.",
+            ),
       ),
     );
     const time =
       ban &&
       field(
         form,
-        "How long",
+        tr("How long"),
         choice(
           [
-            [3600, "1 hour"],
-            [86400, "1 day"],
-            [604800, "7 days"],
-            [2592000, "30 days"],
-            [0, "Permanent"],
+            [3600, tr("1 hour")],
+            [86400, tr("1 day")],
+            [604800, tr("7 days")],
+            [2592000, tr("30 days")],
+            [0, tr("Permanent")],
           ],
           "86400",
         ),
@@ -722,16 +757,16 @@ const serverAdmin = (() => {
       );
     const reason = field(
       form,
-      "Reason · optional",
+      tr("Reason · optional"),
       el("input"),
       "removeReason",
     );
     reason.maxLength = 200;
-    reason.placeholder = name + " will see this";
+    reason.placeholder = tr("{0} will see this", name);
     let reset;
     if (ban) {
       if (isOwner()) {
-        const l = el("label", "Also reset invite links", "switch");
+        const l = el("label", tr("Also reset invite links"), "switch");
         reset = el("input");
         reset.type = "checkbox";
         reset.id = "banReset";
@@ -741,17 +776,23 @@ const serverAdmin = (() => {
       form.append(
         el(
           "small",
-          "A ban covers this person's current Sugar profile. Someone can make a new profile, so an old invite link would let them back in. " +
-            (reset
-              ? "Resetting stops every link shared so far. Current members stay."
-              : "Ask the owner to reset the invite links if that is a concern."),
+          tr(
+            "A ban covers this person's current Sugar profile. Someone can make a new profile, so an old invite link would let them back in. {0}",
+            reset
+              ? tr(
+                  "Resetting stops every link shared so far. Current members stay.",
+                )
+              : tr(
+                  "Ask the owner to reset the invite links if that is a concern.",
+                ),
+          ),
         ),
       );
     }
     const pair = el("div", null, "adminTools");
     form.append(pair);
-    danger(submit(pair, ban ? "Ban" : "Kick")).id = "confirmRemoval";
-    button(pair, "Cancel", () => (back ? back() : openPerson(id)));
+    danger(submit(pair, ban ? tr("Ban") : tr("Kick"))).id = "confirmRemoval";
+    button(pair, tr("Cancel"), () => (back ? back() : openPerson(id)));
     form.onsubmit = (e) => {
       e.preventDefault();
       const message = { type: kind, key: id, reason: reason.value.trim() };
@@ -767,18 +808,19 @@ const serverAdmin = (() => {
   }
   function personActions(root, id, name) {
     if (!removable(id)) return;
-    root.append(el("h4", "Moderation"));
-    danger(button(root, "Kick", () => removal("kick", id, name))).id = "kick";
-    danger(button(root, "Ban", () => removal("ban", id, name))).id = "ban";
+    root.append(el("h4", tr("Moderation")));
+    danger(button(root, tr("Kick"), () => removal("kick", id, name))).id =
+      "kick";
+    danger(button(root, tr("Ban"), () => removal("ban", id, name))).id = "ban";
   }
   function memberTab(root, owner) {
     const find = el("input");
     find.type = "search";
     find.id = "findMember";
-    find.placeholder = "Find a member";
+    find.placeholder = tr("Find a member");
     find.setAttribute("aria-label", find.placeholder);
     root.append(find);
-    const draw = listOf(root, "No matching members."),
+    const draw = listOf(root, tr("No matching members.")),
       more = el("small");
     root.append(more);
     const back = () => open("members");
@@ -789,15 +831,15 @@ const serverAdmin = (() => {
       row.line.prepend(face);
       let role;
       if (owner) {
-        role = choice(ranks.slice(0, 3).map((r) => [r, r]));
-        role.setAttribute("aria-label", "Role of " + m.name);
+        role = choice(ranks.slice(0, 3).map((r) => [r, tr.said(r)]));
+        role.setAttribute("aria-label", tr("Role of {0}", m.name));
         role.onchange = () =>
           send({ type: "role", key: m.id, value: role.value });
         row.tools.append(role);
       }
       const act = (kind) =>
         danger(
-          button(row.tools, kind === "kick" ? "Kick" : "Ban", () =>
+          button(row.tools, kind === "kick" ? tr("Kick") : tr("Ban"), () =>
             removal(kind, m.id, m.name, back),
           ),
         );
@@ -812,24 +854,21 @@ const serverAdmin = (() => {
           if (look !== drawn) {
             drawn = look;
             face.replaceChildren(portrait(u));
-            for (const [b, verb] of [
-              [kick, "Kick "],
-              [ban, "Ban "],
-            ])
-              b.setAttribute("aria-label", verb + m.name);
+            kick.setAttribute("aria-label", tr("Kick {0}", m.name));
+            ban.setAttribute("aria-label", tr("Ban {0}", m.name));
           }
-          setText(row.title, m.name + (m.id === me ? " (you)" : ""));
+          setText(row.title, m.name + (m.id === me ? tr(" (you)") : ""));
           const now = m.invisible ? m.role : roleOf(m.id);
           setText(
             row.detail,
             now +
               " · " +
               (m.invisible
-                ? "Invisible, only shown here"
+                ? tr("Invisible, only shown here")
                 : m.online
-                  ? "Online"
-                  : "Last seen " + date(m.last)) +
-              (m.first ? " · Joined " + date(m.first) : ""),
+                  ? tr("Online")
+                  : tr("Last seen {0}", date(m.last))) +
+              (m.first ? tr(" · Joined {0}", date(m.first)) : ""),
           );
           if (role) {
             role.hidden = m.id === me || now === "Owner";
@@ -856,7 +895,7 @@ const serverAdmin = (() => {
       setText(
         more,
         found.length > 100
-          ? "Showing 100 of " + found.length + ". Search to find others."
+          ? tr("Showing 100 of {0}. Search to find others.", found.length)
           : "",
       );
     };
@@ -864,7 +903,7 @@ const serverAdmin = (() => {
     return update;
   }
   function banTab(root) {
-    const draw = listOf(root, "Nobody is banned.");
+    const draw = listOf(root, tr("Nobody is banned."));
     return () =>
       state &&
       draw(state.bans, (b) => {
@@ -872,42 +911,57 @@ const serverAdmin = (() => {
           why = el("small");
         row.node.dataset.ban = b.id;
         row.info.append(why);
-        button(row.tools, "Unban", () => send({ type: "unban", key: b.id }));
+        button(row.tools, tr("Unban"), () =>
+          send({ type: "unban", key: b.id }),
+        );
         return {
           node: row.node,
           update(b) {
-            setText(row.title, b.name || "Unknown");
+            setText(row.title, b.name || tr("Unknown"));
             setText(
               row.detail,
-              (b.until ? "Until " + date(b.until) : "Permanent") +
-                " · Banned by " +
-                (b.byName || "the host") +
-                " on " +
+              tr(
+                "{0} · Banned by {1} on {2}",
+                b.until ? tr("Until {0}", date(b.until)) : tr("Permanent"),
+                b.byName || tr("the host"),
                 date(b.time),
+              ),
             );
-            setText(why, b.reason ? "Reason: " + b.reason : "No reason given");
+            setText(
+              why,
+              b.reason ? tr("Reason: {0}", b.reason) : tr("No reason given"),
+            );
           },
         };
       });
   }
   function inviteTab(root, owner) {
     if (host)
-      button(root, "Create an invite", () => $("invite").click(), "user-plus");
+      button(
+        root,
+        tr("Create an invite"),
+        () => $("invite").click(),
+        "user-plus",
+      );
     root.append(
       el(
         "small",
-        "People who already joined stay members when a link ends or is revoked.",
+        tr(
+          "People who already joined stay members when a link ends or is revoked.",
+        ),
       ),
     );
-    const draw = listOf(root, "No active invite links.");
+    const draw = listOf(root, tr("No active invite links."));
     if (owner) {
       const box = el("div", null, "adminExtra");
       const reset = danger(
-        button(root, "Reset all invite links", () =>
+        button(root, tr("Reset all invite links"), () =>
           confirmIn(
             box,
-            "Every invite link shared so far stops working, including the server's main link. Current members stay and can still reconnect. Anyone new, and anyone you removed, needs a new link from you.",
-            "Reset all links",
+            tr(
+              "Every invite link shared so far stops working, including the server's main link. Current members stay and can still reconnect. Anyone new, and anyone you removed, needs a new link from you.",
+            ),
+            tr("Reset all links"),
             () => send({ type: "resetLinks" }),
             reset,
           ),
@@ -921,22 +975,27 @@ const serverAdmin = (() => {
       draw(state.invites, (i) => {
         const row = rowOf();
         row.node.dataset.invite = i.id;
-        button(row.tools, "Revoke", () =>
+        button(row.tools, tr("Revoke"), () =>
           send({ type: "revokeInvite", key: i.id }),
-        ).setAttribute("aria-label", "Revoke " + (i.label || "unnamed link"));
+        ).setAttribute(
+          "aria-label",
+          tr("Revoke {0}", i.label || tr("unnamed link")),
+        );
         return {
           node: row.node,
           update(i) {
-            setText(row.title, i.label || "Unnamed link");
+            setText(row.title, i.label || tr("Unnamed link"));
             setText(
               row.detail,
-              (i.kind === "internet" ? "Internet" : "Direct") +
+              (i.kind === "internet" ? tr("Internet") : tr("Direct")) +
                 " · " +
                 (i.max
-                  ? "Used " + i.uses + " of " + i.max
-                  : "Used " + i.uses + (i.uses === 1 ? " time" : " times")) +
+                  ? tr("Used {0} of {1}", i.uses, i.max)
+                  : tr.count(i.uses, "Used {0} time", "Used {0} times")) +
                 " · " +
-                (i.expires ? "Expires " + date(i.expires) : "No expiry"),
+                (i.expires
+                  ? tr("Expires {0}", date(i.expires))
+                  : tr("No expiry")),
             );
           },
         };
@@ -946,172 +1005,167 @@ const serverAdmin = (() => {
   /* ---- Activity ---- */
   function sentence(e) {
     const own = e.actor === me || (e.actor === "host" && host),
-      who = own ? "You" : e.actor === "host" ? "The host" : e.actorName,
-      name = e.targetName || "someone",
+      who = own ? tr("You") : e.actor === "host" ? tr("The host") : e.actorName,
+      name = e.targetName || tr("someone"),
       more = String(e.detail || ""),
       [kind] = String(e.target || "").split("/"),
       place = kind === "text" ? "#" + name : name,
       named = e.targetName ? " “" + e.targetName + "”" : "";
     switch (e.action) {
       case "kick":
-        return who + " kicked " + name + "." + (more && " Reason: " + more);
+        return tr(
+          "{0} kicked {1}.{2}",
+          who,
+          name,
+          more && tr(" Reason: {0}", more),
+        );
       case "ban": {
         const [, time, , reason] = /^([^:]*)(: ([^]*))?$/.exec(more) || [];
         const seconds = /^(\d+) s$/.exec(time || "")?.[1];
-        return (
-          who +
-          " banned " +
-          name +
-          (seconds
-            ? " for " + span(Number(seconds))
+        return tr(
+          "{0} banned {1}{2}.{3}",
+          who,
+          name,
+          seconds
+            ? tr(" for {0}", span(Number(seconds)))
             : time === "Permanent"
-              ? " permanently"
-              : "") +
-          "." +
-          (reason ? " Reason: " + reason : "")
+              ? tr(" permanently")
+              : "",
+          reason ? tr(" Reason: {0}", reason) : "",
         );
       }
       case "unban":
-        return who + " unbanned " + name + ".";
+        return tr("{0} unbanned {1}.", who, name);
       case "role":
-        return who + " made " + name + " a " + more.toLowerCase() + ".";
+        return tr(
+          "{0} made {1} a {2}.",
+          who,
+          name,
+          tr.said(more).toLowerCase(),
+        );
       case "channel.create":
-        return who + " created " + place + ".";
+        return tr("{0} created {1}.", who, place);
       case "channel.rename":
-        return (
-          who +
-          " renamed " +
-          place +
-          " to " +
-          (kind === "text" ? "#" : "") +
-          more +
-          "."
+        return tr(
+          "{0} renamed {1} to {2}{3}.",
+          who,
+          place,
+          kind === "text" ? "#" : "",
+          more,
         );
       case "channel.delete":
-        return who + " deleted " + place + ".";
+        return tr("{0} deleted {1}.", who, place);
       case "perms": {
         const level = (key) =>
           audience[new RegExp(key + " (\\w+)").exec(more)?.[1]];
         const rules = [
-          ["view", "Read"],
-          ["send", "Post"],
-          ["join", "Join"],
+          ["view", tr("Read")],
+          ["send", tr("Post")],
+          ["join", tr("Join")],
         ]
           .filter(([key]) => level(key))
           .map(([key, title]) => title + ": " + level(key).toLowerCase() + ".");
-        return [who + " changed who can use " + place + ".", ...rules].join(
+        return [tr("{0} changed who can use {1}.", who, place), ...rules].join(
           " ",
         );
       }
       case "music":
-        return (
-          who +
-          " turned music quality " +
-          more.toLowerCase() +
-          " in " +
-          name +
-          "."
-        );
+        return more === "Off"
+          ? tr("{0} turned music quality off in {1}.", who, name)
+          : tr("{0} turned music quality on in {1}.", who, name);
       case "afk":
         return more === "Off"
-          ? who + " turned off the AFK room."
-          : who + " set " + name + " as the AFK room after " + more + ".";
+          ? tr("{0} turned off the AFK room.", who)
+          : tr("{0} set {1} as the AFK room after {2}.", who, name, more);
       case "invite.create": {
         const [, type, max, life] =
           /^(\w+), max uses (\d+), lifetime (\d+) s$/.exec(more) || [];
         return (
-          who +
-          " created " +
-          (type === "internet" ? "an internet" : "a direct") +
-          " invite link" +
-          named +
-          "." +
+          (type === "internet"
+            ? tr("{0} created an internet invite link{1}.", who, named)
+            : tr("{0} created a direct invite link{1}.", who, named)) +
           (Number(max)
-            ? " Up to " + max + (max === "1" ? " use." : " uses.")
+            ? " " + tr.count(Number(max), "Up to {0} use.", "Up to {0} uses.")
             : "") +
-          (Number(life) ? " Expires after " + span(Number(life)) + "." : "")
+          (Number(life) ? tr(" Expires after {0}.", span(Number(life))) : "")
         );
       }
       case "invite.revoke":
-        return (
-          who + " revoked the invite link" + (named || " with no name") + "."
+        return tr(
+          "{0} revoked the invite link{1}.",
+          who,
+          named || tr(" with no name"),
         );
       case "handover.add":
-        return who + " asked " + name + " to be a stand-in host.";
+        return tr("{0} asked {1} to be a stand-in host.", who, name);
       case "handover.accept":
-        return name + " is now a stand-in host.";
+        return tr("{0} is now a stand-in host.", name);
       case "handover.decline":
-        return name + " does not want to be a stand-in host.";
+        return tr("{0} does not want to be a stand-in host.", name);
       case "handover.remove":
-        return who + " removed " + name + " as a stand-in host.";
+        return tr("{0} removed {1} as a stand-in host.", who, name);
       case "handover.first":
-        return who + " made " + name + " the first stand-in host.";
+        return tr("{0} made {1} the first stand-in host.", who, name);
       case "links.reset":
-        return who + " reset all invite links.";
+        return tr("{0} reset all invite links.", who);
       case "message.delete":
-        return (
-          who +
-          " deleted a message from " +
-          name +
-          (more ? " in #" + more : "") +
-          "."
+        return tr(
+          "{0} deleted a message from {1}{2}.",
+          who,
+          name,
+          more ? tr(" in #{0}", more) : "",
         );
       case "poll.close":
-        return (
-          who +
-          " closed a poll from " +
-          name +
-          (more ? " in #" + more : "") +
-          "."
+        return tr(
+          "{0} closed a poll from {1}{2}.",
+          who,
+          name,
+          more ? tr(" in #{0}", more) : "",
         );
       case "event.edit":
       case "event.cancel":
-        return (
-          who +
-          (e.action === "event.edit" ? " changed" : " cancelled") +
-          " the event “" +
-          more +
-          "” from " +
-          name +
-          "."
-        );
+        return e.action === "event.edit"
+          ? tr("{0} changed the event “{1}” from {2}.", who, more, name)
+          : tr("{0} cancelled the event “{1}” from {2}.", who, more, name);
       case "emoji.delete":
-        return (
-          who + " deleted :" + name + ":" + (more && " added by " + more) + "."
+        return tr(
+          "{0} deleted :{1}:{2}.",
+          who,
+          name,
+          more && tr(" added by {0}", more),
         );
       case "emoji.rename":
-        return who + " renamed :" + name + ": to :" + more + ":.";
+        return tr("{0} renamed :{1}: to :{2}:.", who, name, more);
       case "theme":
-        return who + " changed the server " + (e.targetName || "look") + ".";
+        return tr(
+          "{0} changed the server {1}.",
+          who,
+          tr.said(e.targetName || "look"),
+        );
       case "member.join":
-        return name + " joined the server." + (more && " " + via(more));
+        return tr("{0} joined the server.{1}", name, more && " " + via(more));
     }
     return who + " · " + e.action;
   }
   const span = (s) => {
-    const [n, unit] =
-      s % 86400 === 0
-        ? [s / 86400, "day"]
-        : s % 3600 === 0
-          ? [s / 3600, "hour"]
-          : [Math.round(s / 60), "minute"];
-    return n + " " + unit + (n === 1 ? "" : "s");
+    if (s % 86400 === 0) return tr.count(s / 86400, "{0} day", "{0} days");
+    if (s % 3600 === 0) return tr.count(s / 3600, "{0} hour", "{0} hours");
+    return tr.count(Math.round(s / 60), "{0} minute", "{0} minutes");
   };
   const via = (text) =>
     text.startsWith("Invite")
-      ? "Used " +
-        (text.slice(7)
-          ? "the link “" + text.slice(7) + "”."
-          : "an unnamed link.")
-      : "Used the main link.";
+      ? text.slice(7)
+        ? tr("Used the link “{0}”.", text.slice(7))
+        : tr("Used an unnamed link.")
+      : tr("Used the main link.");
   function activityTab(root) {
     root.append(
       el(
         "small",
-        "The latest 200 changes. Only moderators and the owner see this.",
+        tr("The latest 200 changes. Only moderators and the owner see this."),
       ),
     );
-    const draw = listOf(root, "Nothing has happened yet.");
+    const draw = listOf(root, tr("Nothing has happened yet."));
     return () => {
       if (!state) return;
       const same = new Map();
@@ -1139,19 +1193,30 @@ const serverAdmin = (() => {
 
   function lookTab(root) {
     for (const key of ["icon", "background"]) {
-      upload(root, "server-" + key, "Server " + key, async (f) =>
-        api.send({
-          type: "theme",
-          key,
-          value: await picture(
-            f,
-            ...(key === "icon" ? [100, 100] : [960, 540]),
-          ),
-        }),
+      upload(
+        root,
+        "server-" + key,
+        key === "icon" ? tr("Server icon") : tr("Server background"),
+        async (f) =>
+          api.send({
+            type: "theme",
+            key,
+            value: await picture(
+              f,
+              ...(key === "icon" ? [100, 100] : [960, 540]),
+            ),
+          }),
       );
-      $("server-" + key).setAttribute("aria-label", "Choose server " + key);
-      button(root, "Clear " + key, () =>
-        api.send({ type: "theme", key, value: "" }),
+      $("server-" + key).setAttribute(
+        "aria-label",
+        key === "icon"
+          ? tr("Choose server icon")
+          : tr("Choose server background"),
+      );
+      button(
+        root,
+        key === "icon" ? tr("Clear icon") : tr("Clear background"),
+        () => api.send({ type: "theme", key, value: "" }),
       );
     }
   }
@@ -1161,7 +1226,9 @@ const serverAdmin = (() => {
     root.append(
       el(
         "p",
-        "Encrypted copies of this server: its keys, messages, roles and settings. Anyone with a copy and its password can host this server, so keep both private.",
+        tr(
+          "Encrypted copies of this server: its keys, messages, roles and settings. Anyone with a copy and its password can host this server, so keep both private.",
+        ),
       ),
     );
     let plan = null,
@@ -1173,31 +1240,31 @@ const serverAdmin = (() => {
       enabled = toggle(
         form,
         "backupEnabled",
-        "Back up automatically while Sugar is open",
+        tr("Back up automatically while Sugar is open"),
         model,
       ),
       pair = group(form),
       hours = field(
         pair,
-        "Hours between backups",
+        tr("Hours between backups"),
         number(1, 720),
         "backupHours",
       ),
-      keep = field(pair, "Copies to keep", number(1, 100), "backupKeep");
+      keep = field(pair, tr("Copies to keep"), number(1, 100), "backupKeep");
     hours.value = 24;
     keep.value = 7;
     const folder = el("div", null, "adminLine"),
       where = el("div", null, "adminInfo"),
-      dir = el("small", "No folder chosen");
+      dir = el("small", tr("No folder chosen"));
     dir.id = "backupDir";
-    where.append(el("b", "Folder"), dir);
+    where.append(el("b", tr("Folder")), dir);
     folder.append(where);
-    const chooser = button(folder, "Choose folder", async () => {
+    const chooser = button(folder, tr("Choose folder"), async () => {
       await work(async () => {
         const next = await api.chooseBackupDir(plan?.id);
         if (next) {
           plan = next;
-          say("Folder chosen.");
+          say(tr("Folder chosen."));
         }
       });
     });
@@ -1205,22 +1272,22 @@ const serverAdmin = (() => {
     const pass = passwordBox(
         form,
         "backupPass",
-        "Backup password · 10+ characters",
+        tr("Backup password · 10+ characters"),
       ),
       note = el("small");
     note.id = "backupNote";
     form.append(note);
-    const last = el("p", "Loading…");
+    const last = el("p", tr("Loading…"));
     last.id = "backupLast";
     const pairs = el("div", null, "adminTools");
-    const save = submit(pairs, "Save backup settings");
+    const save = submit(pairs, tr("Save backup settings"));
     save.id = "saveBackup";
     save.classList.add("primary");
-    const now = button(pairs, "Back up now", () =>
+    const now = button(pairs, tr("Back up now"), () =>
       work(async () => {
-        say("Backing up…");
+        say(tr("Backing up…"));
         plan = await api.backupNow(plan.id);
-        say("Backup saved.");
+        say(tr("Backup saved."));
       }),
     );
     now.id = "backupNow";
@@ -1246,9 +1313,12 @@ const serverAdmin = (() => {
     }
     form.onsubmit = (e) => {
       e.preventDefault();
-      if (!plan?.dir) return say("Choose a backup folder first.", true);
+      if (!plan?.dir) return say(tr("Choose a backup folder first."), true);
       if (pass.value && pass.value.length < 10)
-        return say("Use at least 10 characters for the backup password.", true);
+        return say(
+          tr("Use at least 10 characters for the backup password."),
+          true,
+        );
       work(async () => {
         const next = {
           id: plan.id,
@@ -1260,7 +1330,7 @@ const serverAdmin = (() => {
         plan = await api.setBackupPlan(next);
         pass.value = "";
         dirty = false;
-        say("Backup settings saved.");
+        say(tr("Backup settings saved."));
       });
     };
     function draw() {
@@ -1269,28 +1339,35 @@ const serverAdmin = (() => {
         hours.value = plan.hours;
         keep.value = plan.keep;
       }
-      setText(dir, plan?.dir || "No folder chosen");
+      setText(dir, plan?.dir || tr("No folder chosen"));
       dir.title = plan?.dir || "";
       now.disabled = busy || !plan?.dir;
       pass.placeholder = plan?.remembered
-        ? "Saved · leave empty to keep it"
+        ? tr("Saved · leave empty to keep it")
         : "";
       setText(
         note,
-        "If you lose this password, the backups can't be opened. " +
-          (!plan
+        tr(
+          "If you lose this password, the backups can't be opened. {0}",
+          !plan
             ? ""
             : plan.remembered
-              ? "It is stored in this computer's protected storage."
-              : "This computer can't store it securely, so enter it again each time you open Sugar. Automatic backups pause until you do."),
+              ? tr("It is stored in this computer's protected storage.")
+              : tr(
+                  "This computer can't store it securely, so enter it again each time you open Sugar. Automatic backups pause until you do.",
+                ),
+        ),
       );
       setText(
         last,
         (plan?.last
-          ? "Last backup: " +
-            date(plan.last) +
-            (plan.lastFile ? " · " + plan.lastFile : "")
-          : "No backup yet.") + (plan?.error ? "\n" + plan.error : ""),
+          ? tr(
+              "Last backup: {0}{1}",
+              date(plan.last),
+              plan.lastFile ? " · " + plan.lastFile : "",
+            )
+          : tr("No backup yet.")) +
+          (plan?.error ? "\n" + tr.said(plan.error) : ""),
       );
     }
     async function load() {
@@ -1301,7 +1378,8 @@ const serverAdmin = (() => {
         loaded = true;
         draw();
       } catch (e) {
-        if (!loaded) setText(last, "Backups are not available. " + reasonOf(e));
+        if (!loaded)
+          setText(last, tr("Backups are not available. {0}", reasonOf(e)));
       }
     }
     return () => void load();
@@ -1365,12 +1443,12 @@ const serverAdmin = (() => {
     const s = $("template"),
       value = s.value,
       saved = savedTemplates();
-    s.replaceChildren(new Option("Standard", ""));
+    s.replaceChildren(new Option(tr("Standard"), ""));
     for (const name of Object.keys(builtin))
-      s.add(new Option(name, "builtin/" + name));
+      s.add(new Option(tr.said(name), "builtin/" + name));
     if (saved.length) {
       const own = el("optgroup");
-      own.label = "Saved";
+      own.label = tr("Saved");
       for (const { name } of saved)
         own.append(new Option(name, "saved/" + name));
       s.append(own);
@@ -1398,22 +1476,24 @@ const serverAdmin = (() => {
     };
   }
   function templateForm(root) {
-    root.append(el("h4", "Save as template"));
+    root.append(el("h4", tr("Save as template")));
     const form = el("form", null, "adminForm"),
       name = el("input"),
       list = el("div", null, "adminList");
     name.id = "templateName";
     name.maxLength = 40;
     name.required = true;
-    name.placeholder = "Template name";
+    name.placeholder = tr("Template name");
     name.setAttribute("aria-label", name.placeholder);
     form.append(name);
-    submit(form, "Save template").id = "saveTemplate";
+    submit(form, tr("Save template")).id = "saveTemplate";
     root.append(
       form,
       el(
         "small",
-        "Saves the channels, permissions, music quality and AFK room on this device for new servers. Messages, members and keys are never included.",
+        tr(
+          "Saves the channels, permissions, music quality and AFK room on this device for new servers. Messages, members and keys are never included.",
+        ),
       ),
       list,
     );
@@ -1446,10 +1526,13 @@ const serverAdmin = (() => {
       try {
         storeTemplates([...others, next]);
       } catch {
-        return view.say("Could not save the template on this device.", true);
+        return view.say(
+          tr("Could not save the template on this device."),
+          true,
+        );
       }
       name.value = "";
-      view.say(replaced ? "Template replaced." : "Template saved.");
+      view.say(replaced ? tr("Template replaced.") : tr("Template saved."));
       update();
     };
     const update = () =>
@@ -1460,17 +1543,17 @@ const serverAdmin = (() => {
           const row = rowOf();
           row.node.dataset.template = t.name;
           row.title.textContent = t.name;
-          button(row.tools, "Delete", () => {
+          button(row.tools, tr("Delete"), () => {
             storeTemplates(savedTemplates().filter((x) => x.name !== t.name));
             update();
-            view.say("Template deleted.");
-          }).setAttribute("aria-label", "Delete template " + t.name);
+            view.say(tr("Template deleted."));
+          }).setAttribute("aria-label", tr("Delete template {0}", t.name));
           return {
             node: row.node,
             update: (t) =>
               setText(
                 row.detail,
-                t.text.length + " text · " + t.voice.length + " voice",
+                tr("{0} text · {1} voice", t.text.length, t.voice.length),
               ),
           };
         },
@@ -1483,14 +1566,14 @@ const serverAdmin = (() => {
     const box = el("div", null, "inviteOptions"),
       uses = el("select"),
       name = el("input");
-    root.append(el("h4", "Link options"), box);
-    field(box, "Expires after", lifetime, "lifetime");
+    root.append(el("h4", tr("Link options")), box);
+    field(box, tr("Expires after"), lifetime, "lifetime");
     for (const n of [0, 1, 5, 10, 25, 100])
-      uses.add(new Option(n ? String(n) : "Unlimited", n));
-    field(box, "Maximum uses", uses, "maxUses");
-    field(box, "Name · optional", name, "inviteName");
+      uses.add(new Option(n ? String(n) : tr("Unlimited"), n));
+    field(box, tr("Maximum uses"), uses, "maxUses");
+    field(box, tr("Name · optional"), name, "inviteName");
     name.maxLength = 40;
-    name.placeholder = "Only shown in server settings";
+    name.placeholder = tr("Only shown in server settings");
     return { uses, name };
   }
 
@@ -1501,31 +1584,35 @@ const serverAdmin = (() => {
       banned = m.type === "banned" || m.banned === true;
     leave();
     mode(true);
-    const root = modal(banned ? "You are banned" : "You were removed");
-    const where = title || "this server";
+    const root = modal(banned ? tr("You are banned") : tr("You were removed"));
+    const where = title || tr("this server");
     root.append(
       el(
         "p",
         banned
-          ? (joined ? "A moderator banned you from " : "You can't join ") +
-              where +
-              (joined ? "." : " because you are banned.")
-          : "A moderator removed you from " +
-              where +
-              ". You can come back with a working invite.",
+          ? joined
+            ? tr("A moderator banned you from {0}.", where)
+            : tr("You can't join {0} because you are banned.", where)
+          : tr(
+              "A moderator removed you from {0}. You can come back with a working invite.",
+              where,
+            ),
       ),
-      el("p", m.reason ? "Reason: " + m.reason : "No reason was given."),
+      el(
+        "p",
+        m.reason ? tr("Reason: {0}", m.reason) : tr("No reason was given."),
+      ),
     );
     if (banned)
       root.append(
         el(
           "p",
           m.until
-            ? "The ban ends " + date(m.until) + "."
-            : "The ban is permanent.",
+            ? tr("The ban ends {0}.", date(m.until))
+            : tr("The ban is permanent."),
         ),
       );
-    button(root, "Close", () => $("modal").close());
+    button(root, tr("Close"), () => $("modal").close());
   }
   function changed({ op, kind, from, to }) {
     if (kind === "text") findMoved(from, op === "delete" ? null : to);
@@ -1568,7 +1655,7 @@ const serverAdmin = (() => {
     if (channel === from) {
       if (gone) {
         select(firstChannel(), true);
-        notice("#" + from + " was deleted.");
+        notice(tr("#{0} was deleted.", from));
       } else {
         channel = to;
         showChannel(to);
@@ -1581,7 +1668,9 @@ const serverAdmin = (() => {
     if (!mic) return;
     if (zone === null) {
       hangup();
-      return notice("You left voice because that room is closed to your role.");
+      return notice(
+        tr("You left voice because that room is closed to your role."),
+      );
     }
     const same = $("zone").value === zone;
     if (![...$("zone").options].some((o) => o.value === zone))
@@ -1590,7 +1679,7 @@ const serverAdmin = (() => {
     roster();
     updateMedia();
     roomTypeChanged();
-    if (!same) notice("You were moved to " + zone + ".");
+    if (!same) notice(tr("You were moved to {0}.", zone));
   }
   function history(next) {
     // Channels already on screen keep their unread marks. Older messages in a
@@ -1622,14 +1711,14 @@ const serverAdmin = (() => {
       const lost = channel;
       if (lost && $("message").value) drafts.set(lost, $("message").value);
       select(firstChannel(), true);
-      if (lost) notice("#" + lost + " is no longer open to you.");
+      if (lost) notice(tr("#{0} is no longer open to you.", lost));
     }
     composer();
     channelMenu.check();
     if (!view) return;
     if (view.role !== roleOf(me)) {
       $("modal").close();
-      notice("Your role changed.");
+      notice(tr("Your role changed."));
     } else view.refresh();
   }
   function event(m) {
@@ -1649,7 +1738,7 @@ const serverAdmin = (() => {
       waiting = null;
       if (!view) return false;
       view.revert();
-      view.say(m.message, true);
+      view.say(tr.said(m.message), true);
     } else return false;
     return true;
   }
@@ -1706,10 +1795,10 @@ const serverAdmin = (() => {
     $("zone").value = afk.zone;
     $("zone").onchange();
     if ($("mic").getAttribute("aria-pressed") !== "true") $("mic").click();
-    awayText =
-      "You were inactive, so you moved to " +
-      afk.zone +
-      " and your mic is muted.";
+    awayText = tr(
+      "You were inactive, so you moved to {0} and your mic is muted.",
+      afk.zone,
+    );
     notice(awayText);
   }
   duringCall(250, watchAway, () => {

@@ -12,7 +12,7 @@ async function bindGamingKeys() {
       key: mic && prefs.mode === "Hold" ? prefs.globalTalk : "",
       board: !!mic && prefs.boardKeys,
     })
-    .catch(() => ["Gaming shortcuts unavailable"]);
+    .catch(() => [tr("Gaming shortcuts unavailable")]);
   if (errors.length) notice(errors.join(", "));
 }
 let globalHold = false;
@@ -21,7 +21,7 @@ api.onTalk((down) => {
   globalHold = !!down;
   if (down) serverAdmin.present();
   if (!mic || prefs.mode !== "Hold" || !prefs.globalTalk) return;
-  if (down === null) notice("Global talk key unavailable");
+  if (down === null) notice(tr("Global talk key unavailable"));
   holding = globalHold;
   applyVoice();
 });
@@ -51,7 +51,7 @@ const library = new Promise((resolve, reject) => {
     cursor.onerror = () => reject(cursor.error);
   };
 });
-library.catch(() => notice("Sound library unavailable"));
+library.catch(() => notice(tr("Sound library unavailable")));
 async function saveClip(name, blob) {
   const db = await library;
   return new Promise((resolve, reject) => {
@@ -70,21 +70,23 @@ async function playClip(b) {
       b instanceof Blob ? await ac.decodeAudioData(await b.arrayBuffer()) : b;
     if (context === ac) play(buffer);
   } catch {
-    notice("Clip unavailable");
+    notice(tr("Clip unavailable"));
   }
 }
 function addPip(fig, v) {
-  const b = button(fig, "PiP", async () => {
+  const b = button(fig, tr("PiP"), async () => {
     try {
       if (document.pictureInPictureElement === v)
         await document.exitPictureInPicture();
       else await v.requestPictureInPicture();
     } catch {
-      notice("Picture-in-picture unavailable. Wait for video and try again.");
+      notice(
+        tr("Picture-in-picture unavailable. Wait for video and try again."),
+      );
     }
   });
   b.className = "pip";
-  b.title = "Picture-in-picture";
+  b.title = tr("Picture-in-picture");
 }
 function cameraTile(p) {
   if (!p.camLive || !p.webcam) {
@@ -108,13 +110,13 @@ function cameraTile(p) {
   v.playsInline = true;
   v.srcObject = new MediaStream([p.webcam]);
   v.onclick = () => fig.requestFullscreen().catch(() => {});
-  fig.append(v, el("figcaption", p.user.name + " · Camera"));
+  fig.append(v, el("figcaption", tr("{0} · Camera", p.user.name)));
   addPip(fig, v);
   tileControls(fig);
   $("streams").append(fig);
   $("streams").hidden = false;
 }
-const localCam = { user: { name: "You" } };
+const localCam = { user: { name: tr("You") } };
 function cameraOff() {
   tracksOff(camera);
   camera = null;
@@ -145,7 +147,7 @@ async function cameraOn(id) {
     updateMedia();
     $("modal").close();
   } catch {
-    notice("Unable to open the camera. Check device permissions.");
+    notice(tr("Unable to open the camera. Check device permissions."));
   }
 }
 function toggleOverlay() {
@@ -163,7 +165,7 @@ function toggleOverlay() {
     try {
       const active = [];
       if (mic && localLevel > 0.008 && mic.getAudioTracks()[0].enabled)
-        active.push("You");
+        active.push(tr("You"));
       if (mic)
         await Promise.all(
           [...peers.values()].map(async (p) => {
@@ -178,7 +180,7 @@ function toggleOverlay() {
         );
       const lines = active.length
         ? active
-        : ["Sugar · " + (mic ? "Listening" : "Voice off")];
+        : ["Sugar · " + (mic ? tr("Listening") : tr("Voice off"))];
       if (overlayTimer && JSON.stringify(lines) !== last) {
         last = JSON.stringify(lines);
         await api.overlay(lines);
@@ -215,7 +217,7 @@ api.onPCM((bytes) => {
       updateMedia();
     }
     endAppSound();
-    notice("Application audio unavailable. No system audio substituted.");
+    notice(tr("Application audio unavailable. No system audio substituted."));
     return;
   }
   const { ac, out, rest } = state;
@@ -245,34 +247,40 @@ function stopGaming() {
   endConsent();
 }
 $("gaming").onclick = () => {
-  const c = modal("Gaming");
-  button(c, prefs.gamingMode ? "Exit gaming mode" : "Enter gaming mode", () => {
-    prefs.gamingMode = !prefs.gamingMode;
-    remember();
-    applyLook(prefs);
-    $("modal").close();
-  }).id = "focusMode";
+  const c = modal(tr("Gaming"));
+  button(
+    c,
+    prefs.gamingMode ? tr("Exit gaming mode") : tr("Enter gaming mode"),
+    () => {
+      prefs.gamingMode = !prefs.gamingMode;
+      remember();
+      applyLook(prefs);
+      $("modal").close();
+    },
+  ).id = "focusMode";
   c.append(
     el(
       "small",
-      "Overlay works best in windowed or borderless games. Global talk, soundboard keys and the noise gate are in Voice settings.",
+      tr(
+        "Overlay works best in windowed or borderless games. Global talk, soundboard keys and the noise gate are in Voice settings.",
+      ),
     ),
   );
   button(
     c,
-    overlayTimer ? "Hide speaker overlay" : "Show speaker overlay",
+    overlayTimer ? tr("Hide speaker overlay") : tr("Show speaker overlay"),
     () => {
       toggleOverlay();
       $("modal").close();
     },
     "audio-lines",
   ).id = "overlay";
-  c.append(el("h4", "Webcam · visible to everyone in this server"));
-  if (camera) button(c, "Stop camera", cameraOffAndClose).id = "camera";
+  c.append(el("h4", tr("Webcam · visible to everyone in this server")));
+  if (camera) button(c, tr("Stop camera"), cameraOffAndClose).id = "camera";
   else {
     const sel = el("select");
     sel.id = "webcams";
-    sel.add(new Option("Default camera", ""));
+    sel.add(new Option(tr("Default camera"), ""));
     c.append(sel);
     devices
       .enumerateDevices()
@@ -280,10 +288,10 @@ $("gaming").onclick = () => {
         ds
           .filter((d) => d.kind === "videoinput" && d.deviceId)
           .forEach((d, i) =>
-            sel.add(new Option(d.label || "Camera " + (i + 1), d.deviceId)),
+            sel.add(new Option(d.label || tr("Camera {0}", i + 1), d.deviceId)),
           ),
       );
-    button(c, "Start camera", () => cameraOn(sel.value)).id = "camera";
+    button(c, tr("Start camera"), () => cameraOn(sel.value)).id = "camera";
   }
   recordingMenu(c);
   clipMenu(c);

@@ -2,42 +2,55 @@
 // "Check my connection" and the diagnostic report. Nothing here runs or leaves
 // this computer until the person presses a button.
 const closedTexts = {
-  address:
+  address: tr(
     "No computer was found at the invite's address. Check the invite for typing mistakes, and that you are online.",
-  refused:
+  ),
+  refused: tr(
     "The host's computer answered, but no server is open on that port. Ask the host if Sugar is still hosting.",
-  timeout:
+  ),
+  timeout: tr(
     "The host did not answer. Its computer may be off, or a firewall or router may be blocking the port. An internet invite avoids most router problems.",
-  unreachable:
+  ),
+  unreachable: tr(
     "This computer can't reach the host's network. Check that you are online, or on the same VPN or home network as the host.",
-  certificate:
+  ),
+  certificate: tr(
     "The server at that address is not the one in this invite. Ask the host for a new invite.",
-  notSugar:
+  ),
+  notSugar: tr(
     "Something other than Sugar answered at that address. Check the port in the invite.",
-  refusedInvite:
+  ),
+  refusedInvite: tr(
     "The host did not accept this invite. It may have expired, been used up or been revoked. A very old version of Sugar can cause this too.",
-  silent:
+  ),
+  silent: tr(
     "The host answered but did not let you in within 12 seconds. It may be overloaded. Try again.",
-  dropped:
+  ),
+  dropped: tr(
     "The connection was closed before it was ready. Ask the host if Sugar is still hosting, then try again.",
-  lost: "The connection to the host was lost. The host may have stopped, or one of you lost the network.",
+  ),
+  lost: tr(
+    "The connection to the host was lost. The host may have stopped, or one of you lost the network.",
+  ),
 };
 const closedText = (reason) =>
-  "Disconnected. " +
-  (Object.hasOwn(closedTexts, reason)
-    ? closedTexts[reason]
-    : "Check the invite, host and firewall.");
+  tr(
+    "Disconnected. {0}",
+    Object.hasOwn(closedTexts, reason)
+      ? closedTexts[reason]
+      : tr("Check the invite, host and firewall."),
+  );
 
 const checkTitles = {
-  internet: "Internet",
-  udp: "Direct traffic (UDP)",
-  nat: "Your router",
-  turn: "Your TURN relay",
-  relay: "Internet invites",
+  internet: tr("Internet"),
+  udp: tr("Direct traffic (UDP)"),
+  nat: tr("Your router"),
+  turn: tr("Your TURN relay"),
+  relay: tr("Internet invites"),
   ipv6: "IPv6",
-  hosting: "Your server",
-  host: "Connection to the host",
-  peers: "Connections to people",
+  hosting: tr("Your server"),
+  host: tr("Connection to the host"),
+  peers: tr("Connections to people"),
 };
 // Turns measurements into rows. A missing measurement is still running, null
 // means it does not apply. "bad" is a finding, "unknown" is not one.
@@ -45,7 +58,7 @@ function judgeConnection(f) {
   const rows = [];
   const row = (id, status, code, text, help) =>
     rows.push({ id, status, code, text, help });
-  const wait = (id) => row(id, "pending", "", "Checking…");
+  const wait = (id) => row(id, "pending", "", tr("Checking…"));
   const relays = f.relay?.reached > 0;
   const online =
     f.internet?.ok || f.udp?.answered > 0 || relays
@@ -58,10 +71,10 @@ function judgeConnection(f) {
       id,
       "unknown",
       "offline",
-      "Could not tell. " + what + " needs a working internet connection.",
+      tr("Could not tell. {0} needs a working internet connection.", what),
     );
 
-  if (f.internet?.ok) row("internet", "good", "online", "You are online.");
+  if (f.internet?.ok) row("internet", "good", "online", tr("You are online."));
   else if (online === undefined && f.internet?.adapters !== false)
     wait("internet");
   else if (online)
@@ -69,32 +82,36 @@ function judgeConnection(f) {
       "internet",
       "note",
       "partly",
-      "You are online, but github.com did not answer.",
-      "Sugar's update checks may not work. Voice and chat don't need it.",
+      tr("You are online, but github.com did not answer."),
+      tr("Sugar's update checks may not work. Voice and chat don't need it."),
     );
   else if (f.internet.adapters === false)
     row(
       "internet",
       "bad",
       "no-network",
-      "This computer is not connected to a network.",
-      "Connect to Wi-Fi or plug in a network cable, then check again.",
+      tr("This computer is not connected to a network."),
+      tr("Connect to Wi-Fi or plug in a network cable, then check again."),
     );
   else if (f.internet.why === "name")
     row(
       "internet",
       "bad",
       "no-names",
-      "You seem to be offline. Internet addresses could not be looked up.",
-      "Open a website to compare. If that fails too, restart your router. People on your own network can still join you with a direct invite.",
+      tr("You seem to be offline. Internet addresses could not be looked up."),
+      tr(
+        "Open a website to compare. If that fails too, restart your router. People on your own network can still join you with a direct invite.",
+      ),
     );
   else
     row(
       "internet",
       "bad",
       "no-answer",
-      "You seem to be offline. Nothing on the internet answered.",
-      "Open a website to compare. If websites work, a firewall is stopping Sugar. Allow Sugar in it.",
+      tr("You seem to be offline. Nothing on the internet answered."),
+      tr(
+        "Open a website to compare. If websites work, a firewall is stopping Sugar. Allow Sugar in it.",
+      ),
     );
 
   if (!f.udp) wait("udp");
@@ -103,33 +120,37 @@ function judgeConnection(f) {
       "udp",
       "good",
       "works",
-      "Works. Voice and streams can travel directly.",
+      tr("Works. Voice and streams can travel directly."),
     );
   else if (online === undefined) wait("udp");
-  else if (!online) offline("udp", "This check");
+  else if (!online) offline("udp", tr("This check"));
   else if (f.udp.denied)
     row(
       "udp",
       "bad",
       "denied",
-      "Blocked on this computer. The system refused to send it.",
-      "Allow Sugar in this computer's firewall or security software.",
+      tr("Blocked on this computer. The system refused to send it."),
+      tr("Allow Sugar in this computer's firewall or security software."),
     );
   else if (f.udp.silent > 1)
     row(
       "udp",
       "bad",
       "blocked",
-      "Blocked. Other traffic works, but two separate servers got no answer this way.",
-      "This is common on work, school and hotel networks. Sugar sends voice and streams through the host instead, which adds delay. A TURN relay over TLS or another network can help.",
+      tr(
+        "Blocked. Other traffic works, but two separate servers got no answer this way.",
+      ),
+      tr(
+        "This is common on work, school and hotel networks. Sugar sends voice and streams through the host instead, which adds delay. A TURN relay over TLS or another network can help.",
+      ),
     );
   else
     row(
       "udp",
       "unknown",
       "unclear",
-      "Could not tell. A test server could not be found.",
-      "Try again in a minute.",
+      tr("Could not tell. A test server could not be found."),
+      tr("Try again in a minute."),
     );
 
   if (!f.udp) wait("nat");
@@ -138,31 +159,43 @@ function judgeConnection(f) {
       "nat",
       "good",
       "open",
-      "No router is changing your address. Direct connections should work, unless a firewall blocks them.",
+      tr(
+        "No router is changing your address. Direct connections should work, unless a firewall blocks them.",
+      ),
     );
   else if (f.udp.nat === "easy")
     row(
       "nat",
       "good",
       "easy",
-      "Friendly to direct connections. Most people can connect to you directly.",
+      tr(
+        "Friendly to direct connections. Most people can connect to you directly.",
+      ),
     );
   else if (f.udp.nat === "strict")
     row(
       "nat",
       "note",
       "strict",
-      "Strict. It uses a different port for every connection, so some people can't connect to you directly.",
-      "Sugar goes through the host for them. If calls lag, try another network, turn off a VPN, or set up a TURN relay.",
+      tr(
+        "Strict. It uses a different port for every connection, so some people can't connect to you directly.",
+      ),
+      tr(
+        "Sugar goes through the host for them. If calls lag, try another network, turn off a VPN, or set up a TURN relay.",
+      ),
     );
   else
     row(
       "nat",
       "unknown",
       "unclear",
-      "Could not tell. This compares answers from two servers, and " +
-        (f.udp.answered ? "only one" : "none") +
-        " arrived.",
+      f.udp.answered
+        ? tr(
+            "Could not tell. This compares answers from two servers, and only one arrived.",
+          )
+        : tr(
+            "Could not tell. This compares answers from two servers, and none arrived.",
+          ),
     );
 
   if (f.turn === undefined) wait("turn");
@@ -171,25 +204,25 @@ function judgeConnection(f) {
       "turn",
       "skip",
       "none",
-      "Not set up. This is optional, and most people don't need it.",
+      tr("Not set up. This is optional, and most people don't need it."),
     );
   else if (f.turn.ok)
-    row("turn", "good", "works", "Works. It accepted your login.");
+    row("turn", "good", "works", tr("Works. It accepted your login."));
   else if (f.turn.why === "login")
     row(
       "turn",
       "bad",
       "login",
-      "It answered but refused your login.",
-      "Check the username and password under Network & updates.",
+      tr("It answered but refused your login."),
+      tr("Check the username and password under Network & updates."),
     );
   else if (f.turn.why === "setup")
     row(
       "turn",
       "bad",
       "setup",
-      "Sugar could not use these relay settings.",
-      "Check the TURN URL under Network & updates.",
+      tr("Sugar could not use these relay settings."),
+      tr("Check the TURN URL under Network & updates."),
     );
   else if (online === undefined) wait("turn");
   else if (!online)
@@ -197,15 +230,19 @@ function judgeConnection(f) {
       "turn",
       "unknown",
       "offline",
-      "It did not answer, but you also seem to be offline.",
+      tr("It did not answer, but you also seem to be offline."),
     );
   else
     row(
       "turn",
       "bad",
       "no-answer",
-      "It did not answer. The address may be wrong, the relay may be off, or a firewall may block it.",
-      "Check the TURN URL. If the relay supports TLS, a turns: address gets through more firewalls.",
+      tr(
+        "It did not answer. The address may be wrong, the relay may be off, or a firewall may block it.",
+      ),
+      tr(
+        "Check the TURN URL. If the relay supports TLS, a turns: address gets through more firewalls.",
+      ),
     );
 
   if (!f.relay) wait("relay");
@@ -215,53 +252,70 @@ function judgeConnection(f) {
       f.relay.reached === f.relay.total ? "good" : "note",
       f.relay.reached === f.relay.total ? "works" : "some",
       f.relay.reached === f.relay.total
-        ? "Works. All relays for internet invites answered."
-        : "Works. " +
-            f.relay.reached +
-            " of " +
-            f.relay.total +
-            " relays for internet invites answered.",
+        ? tr("Works. All relays for internet invites answered.")
+        : tr(
+            "Works. {0} of {1} relays for internet invites answered.",
+            f.relay.reached,
+            f.relay.total,
+          ),
       f.relay.reached === f.relay.total
         ? undefined
-        : "Invites from hosts that use another relay may not connect.",
+        : tr("Invites from hosts that use another relay may not connect."),
     );
   else if (f.relay.why.includes("certificate"))
     row(
       "relay",
       "bad",
       "intercepted",
-      "Something on this network is opening encrypted traffic, so internet invites can't connect.",
-      "Security software or a work or school network can do this. Try another network.",
+      tr(
+        "Something on this network is opening encrypted traffic, so internet invites can't connect.",
+      ),
+      tr(
+        "Security software or a work or school network can do this. Try another network.",
+      ),
     );
   else if (online === undefined) wait("relay");
-  else if (!online) offline("relay", "Reaching the relays");
+  else if (!online) offline("relay", tr("Reaching the relays"));
   else
     row(
       "relay",
       "bad",
       "no-answer",
-      "Internet invites won't work right now. You are online, but no relay answered.",
-      "A firewall is probably blocking them, or the service is down. Try another network, or use a direct invite.",
+      tr(
+        "Internet invites won't work right now. You are online, but no relay answered.",
+      ),
+      tr(
+        "A firewall is probably blocking them, or the service is down. Try another network, or use a direct invite.",
+      ),
     );
 
   if (!f.ipv6) wait("ipv6");
   else if (f.ipv6.ok)
-    row("ipv6", "good", "works", "Works. This can help direct connections.");
+    row(
+      "ipv6",
+      "good",
+      "works",
+      tr("Works. This can help direct connections."),
+    );
   else if (!f.ipv6.has)
     row(
       "ipv6",
       "skip",
       "none",
-      "Your network doesn't offer it. That is common, and Sugar works without it.",
+      tr(
+        "Your network doesn't offer it. That is common, and Sugar works without it.",
+      ),
     );
   else if (online === undefined) wait("ipv6");
-  else if (!online) offline("ipv6", "This check");
+  else if (!online) offline("ipv6", tr("This check"));
   else
     row(
       "ipv6",
       "note",
       "no-answer",
-      "You have an IPv6 address, but it didn't get an answer. Sugar works without it.",
+      tr(
+        "You have an IPv6 address, but it didn't get an answer. Sugar works without it.",
+      ),
     );
 
   if (f.hosting === undefined) wait("hosting");
@@ -273,38 +327,45 @@ function judgeConnection(f) {
         "hosting",
         "bad",
         "not-listening",
-        "Your server is not answering on port " + port + ".",
-        "Stop hosting and open the server again.",
+        tr("Your server is not answering on port {0}.", port),
+        tr("Stop hosting and open the server again."),
       );
     else if (!lan.length)
       row(
         "hosting",
         "note",
         "no-lan",
-        "Your server is running, but this computer has no network address for others to join.",
-        "Connect to a network, or people can't reach you.",
+        tr(
+          "Your server is running, but this computer has no network address for others to join.",
+        ),
+        tr("Connect to a network, or people can't reach you."),
       );
     else if (!open.length)
       row(
         "hosting",
         "note",
         "lan-blocked",
-        "Your server is running, but your own network address did not answer on port " +
-          port +
-          ".",
-        "Allow Sugar in this computer's firewall. Internet invites can still work.",
+        tr(
+          "Your server is running, but your own network address did not answer on port {0}.",
+          port,
+        ),
+        tr(
+          "Allow Sugar in this computer's firewall. Internet invites can still work.",
+        ),
       );
     else
       row(
         "hosting",
         "good",
         "listening",
-        "Your server is running on port " +
-          port +
-          ". Addresses on your own network or VPN: " +
-          open.join(", ") +
-          ".",
-        "This can't show if your router lets people in from outside. Internet invites don't need that.",
+        tr(
+          "Your server is running on port {0}. Addresses on your own network or VPN: {1}.",
+          port,
+          open.join(", "),
+        ),
+        tr(
+          "This can't show if your router lets people in from outside. Internet invites don't need that.",
+        ),
       );
   }
 
@@ -316,7 +377,7 @@ function judgeConnection(f) {
         "host",
         "unknown",
         "no-answer",
-        "Could not measure it. The host may use an older version of Sugar.",
+        tr("Could not measure it. The host may use an older version of Sugar."),
       );
     else
       row(
@@ -324,17 +385,21 @@ function judgeConnection(f) {
         level === "good" ? "good" : "note",
         level,
         level === "good"
-          ? "Good, " + Math.max(1, Math.round(ms)) + " ms."
+          ? tr("Good, {0} ms.", Math.max(1, Math.round(ms)))
           : level === "fair"
-            ? "Fair, " +
-              Math.max(1, Math.round(ms)) +
-              " ms. Chat may lag a little."
-            : "Slow, " +
-              Math.max(1, Math.round(ms)) +
-              " ms. Chat and joining may lag.",
+            ? tr(
+                "Fair, {0} ms. Chat may lag a little.",
+                Math.max(1, Math.round(ms)),
+              )
+            : tr(
+                "Slow, {0} ms. Chat and joining may lag.",
+                Math.max(1, Math.round(ms)),
+              ),
         level === "good"
           ? undefined
-          : "Use a cable instead of Wi-Fi if you can, and pause large downloads.",
+          : tr(
+              "Use a cable instead of Wi-Fi if you can, and pause large downloads.",
+            ),
       );
   }
 
@@ -357,16 +422,18 @@ function judgeConnection(f) {
               ? "measuring"
               : "good",
       lost
-        ? "Not everyone has a working voice and stream connection to you."
+        ? tr("Not everyone has a working voice and stream connection to you.")
         : weak
-          ? "Some connections are weak."
+          ? tr("Some connections are weak.")
           : hosted
-            ? "Working. Some people connect through the host, which adds delay."
+            ? tr(
+                "Working. Some people connect through the host, which adds delay.",
+              )
             : pending
-              ? "Some connections are still being set up."
-              : "Everyone has a direct or relayed connection to you.",
+              ? tr("Some connections are still being set up.")
+              : tr("Everyone has a direct or relayed connection to you."),
       weak && weak < f.peers.length
-        ? "Only some are weak, so the cause may be on their side."
+        ? tr("Only some are weak, so the cause may be on their side.")
         : undefined,
     );
   }
@@ -376,31 +443,41 @@ function connectionSummary(rows) {
   const has = (id, ...codes) =>
     rows.some((r) => r.id === id && codes.includes(r.code));
   if (rows.some((r) => r.status === "pending"))
-    return "Checking your connection…";
+    return tr("Checking your connection…");
   if (has("internet", "no-network"))
-    return "This computer is not connected to a network.";
+    return tr("This computer is not connected to a network.");
   if (has("internet", "no-names", "no-answer"))
-    return "You seem to be offline, so most checks could not finish.";
+    return tr("You seem to be offline, so most checks could not finish.");
   if (has("hosting", "not-listening"))
-    return "Your server is not answering, so nobody can join it.";
+    return tr("Your server is not answering, so nobody can join it.");
   if (has("udp", "blocked", "denied"))
     return has("turn", "works")
-      ? "Direct traffic is blocked here. Your TURN relay can carry voice and streams instead."
-      : "You are online, but direct traffic is blocked. Voice and streams go through the host.";
+      ? tr(
+          "Direct traffic is blocked here. Your TURN relay can carry voice and streams instead.",
+        )
+      : tr(
+          "You are online, but direct traffic is blocked. Voice and streams go through the host.",
+        );
   if (has("relay", "no-answer", "intercepted"))
-    return "You are online, but internet invites won't work on this network.";
+    return tr(
+      "You are online, but internet invites won't work on this network.",
+    );
   if (has("turn", "login", "setup", "no-answer"))
-    return "Your connection works, but your TURN relay doesn't.";
-  if (has("host", "poor")) return "Your connection to the host is slow.";
+    return tr("Your connection works, but your TURN relay doesn't.");
+  if (has("host", "poor")) return tr("Your connection to the host is slow.");
   if (has("peers", "lost", "weak"))
-    return "Your network looks fine, but some connections to people are weak.";
+    return tr(
+      "Your network looks fine, but some connections to people are weak.",
+    );
   if (has("nat", "strict"))
-    return "Your connection works. Your router is strict, so some calls go through the host.";
+    return tr(
+      "Your connection works. Your router is strict, so some calls go through the host.",
+    );
   if (rows.some((r) => r.status === "bad"))
-    return "Something needs attention. See below.";
+    return tr("Something needs attention. See below.");
   if (rows.some((r) => r.status === "unknown"))
-    return "No problems found, but some checks could not finish.";
-  return "Your connection looks good.";
+    return tr("No problems found, but some checks could not finish.");
+  return tr("Your connection looks good.");
 }
 
 // Asks the relay for an address of its own, which needs a correct login.
@@ -457,16 +534,16 @@ async function checkPeople() {
 // Kept for the report until Sugar closes or the next check.
 let lastCheck = null;
 const checkMarks = {
-  pending: ["…", "Checking"],
-  good: ["✓", "Good"],
-  note: ["!", "Worth knowing"],
-  bad: ["✕", "Problem"],
-  unknown: ["?", "Could not tell"],
-  skip: ["–", "Not needed"],
+  pending: ["…", tr("Checking")],
+  good: ["✓", tr("Good")],
+  note: ["!", tr("Worth knowing")],
+  bad: ["✕", tr("Problem")],
+  unknown: ["?", tr("Could not tell")],
+  skip: ["–", tr("Not needed")],
 };
 async function runCheck(root) {
   root.replaceChildren();
-  const summary = el("p", "Checking your connection…", "checkSummary"),
+  const summary = el("p", tr("Checking your connection…"), "checkSummary"),
     list = el("div", null, "checkList");
   summary.setAttribute("role", "status");
   root.append(summary, list);
@@ -600,53 +677,57 @@ async function reportFacts() {
   };
 }
 async function showReport(root) {
-  root.replaceChildren(el("p", "Collecting details…"));
+  root.replaceChildren(el("p", tr("Collecting details…")));
   const holder = root.firstChild;
   let text;
   try {
     text = await api.report(await reportFacts());
   } catch {
-    holder.textContent = "The report could not be made. Try again.";
+    holder.textContent = tr("The report could not be made. Try again.");
     return;
   }
   if (holder.parentNode !== root) return;
   root.replaceChildren(
     el(
       "p",
-      "This is the whole report. Names, addresses, invites, messages and passwords are left out. Sugar does not send it anywhere.",
+      tr(
+        "This is the whole report. Names, addresses, invites, messages and passwords are left out. Sugar does not send it anywhere.",
+      ),
     ),
   );
   if (!lastCheck)
     root.append(
-      el("small", "Run Check my connection first to include its results."),
+      el("small", tr("Run Check my connection first to include its results.")),
     );
   const view = el("pre", text, "reportText");
   view.id = "reportText";
   view.tabIndex = 0;
   view.setAttribute("role", "region");
-  view.setAttribute("aria-label", "Report text");
+  view.setAttribute("aria-label", tr("Report text"));
   const said = el("small");
   said.setAttribute("role", "status");
   const row = group(root, "checkActions");
   root.insertBefore(view, row);
   button(
     row,
-    "Save report",
+    tr("Save report"),
     async () => {
       try {
-        if (await api.saveReport()) said.textContent = "Report saved.";
+        if (await api.saveReport()) said.textContent = tr("Report saved.");
       } catch {
-        said.textContent = "The report could not be saved. Try another folder.";
+        said.textContent = tr(
+          "The report could not be saved. Try another folder.",
+        );
       }
     },
     "check",
   ).id = "saveReport";
   button(
     row,
-    "Copy report",
+    tr("Copy report"),
     async () => {
       await api.copy(text);
-      said.textContent = "Report copied.";
+      said.textContent = tr("Report copied.");
     },
     "copy",
   ).id = "copyReport";
@@ -656,16 +737,18 @@ async function showReport(root) {
 // The two buttons, with their results in place so open settings stay as they are.
 function connectionTools(root) {
   const box = group(root, "connectionTools");
-  box.append(el("h4", "Connection help"));
+  box.append(el("h4", tr("Connection help")));
   const row = group(box, "checkActions"),
     note = el(
       "small",
-      "The check contacts github.com, the STUN servers stun.l.google.com and stun.cloudflare.com, the four Iroh relays used for internet invites, and your TURN relay if you set one. They can see your IP address. It only runs when you press the button. The report stays on this computer.",
+      tr(
+        "The check contacts github.com, the STUN servers stun.l.google.com and stun.cloudflare.com, the four Iroh relays used for internet invites, and your TURN relay if you set one. They can see your IP address. It only runs when you press the button. The report stays on this computer.",
+      ),
     ),
     result = el("div", null, "checkResult");
   const check = button(
     row,
-    "Check my connection",
+    tr("Check my connection"),
     async () => {
       check.disabled = true;
       try {
@@ -673,7 +756,7 @@ function connectionTools(root) {
       } catch {
         if (result.isConnected)
           result.replaceChildren(
-            el("p", "The check could not finish. Try again."),
+            el("p", tr("The check could not finish. Try again.")),
           );
       } finally {
         check.disabled = false;
@@ -682,7 +765,7 @@ function connectionTools(root) {
     "radio",
   );
   check.id = "checkConnection";
-  button(row, "Diagnostic report", () => showReport(result), "copy").id =
+  button(row, tr("Diagnostic report"), () => showReport(result), "copy").id =
     "makeReport";
   box.append(note, result);
 }

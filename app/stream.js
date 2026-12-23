@@ -82,8 +82,8 @@ async function configure(sender, profile = activeProfile) {
 }
 function statusText({ width, height, fps }) {
   return width && height
-    ? width + "×" + height + " · " + fps.toFixed(1) + " fps"
-    : "Waiting for video";
+    ? tr("{0}×{1} · {2} fps", width, height, fps.toFixed(1))
+    : tr("Waiting for video");
 }
 function playback(peer) {
   const fig = el("figure"),
@@ -101,11 +101,11 @@ function playback(peer) {
       : fig
           .requestFullscreen()
           .catch(() =>
-            notice("Full screen unavailable. Try maximizing the window."),
+            notice(tr("Full screen unavailable. Try maximizing the window.")),
           );
   fig.append(v, caption);
   const close = button(fig, "", () => peer.watch(false), "x");
-  close.title = "Stop watching";
+  close.title = tr("Stop watching");
   close.className = "tileClose";
   addPip(fig, v);
   tileControls(fig, peer);
@@ -173,16 +173,18 @@ async function diagnostics() {
             )
               continue;
             const codec =
-              report.get(s.codecId)?.mimeType?.split("/")[1] || "Video";
+              report.get(s.codecId)?.mimeType?.split("/")[1] || tr("Video");
             const impl = s.encoderImplementation || "";
             const limit = s.qualityLimitationReason;
             p.info = [
               codec,
               impl,
               s.framesPerSecond != null
-                ? s.framesPerSecond + " fps encoded"
+                ? tr("{0} fps encoded", s.framesPerSecond)
                 : "",
-              limit && limit !== "none" ? "Limited by " + limit : "",
+              limit && limit !== "none"
+                ? tr("Limited by {0}", tr.said(limit))
+                : "",
             ]
               .filter(Boolean)
               .join(" · ");
@@ -200,14 +202,17 @@ function streamPanel() {
     summary.append(
       el(
         "b",
-        "Sharing " +
-          activeProfile.name +
-          (display.getAudioTracks().length ? " · Audio on" : ""),
+        tr(
+          "Sharing {0}{1}",
+          activeProfile.name,
+          display.getAudioTracks().length ? tr(" · Audio on") : "",
+        ),
       ),
     );
     if (hardwareStatus) summary.append(el("small", hardwareStatus));
     const watching = [...peers.values()].filter((p) => p.requested);
-    if (!watching.length) summary.append(el("small", "Waiting for viewers"));
+    if (!watching.length)
+      summary.append(el("small", tr("Waiting for viewers")));
     for (const p of watching) {
       const q = p.report;
       const line = el(
@@ -216,14 +221,14 @@ function streamPanel() {
           " · " +
           (q && performance.now() - q.time < 6500
             ? statusText(q)
-            : "Waiting for playback data"),
+            : tr("Waiting for playback data")),
       );
       if (
         q &&
         (q.height < activeProfile.size || q.fps < activeProfile.fps - 0.05)
       )
         line.className = "below";
-      line.title = p.info || "Measuring playback";
+      line.title = p.info || tr("Measuring playback");
       summary.append(line);
       if (!p.native && p.info) summary.append(el("small", p.info));
     }
