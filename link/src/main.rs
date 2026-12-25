@@ -81,7 +81,13 @@ async fn run() -> Result<()> {
     // "host <port> fixed [relay]" keeps one address across restarts and computers. The key
     // comes as the first line of input, because other programs can see the arguments.
     let fixed = host && args.get(2).map(String::as_str) == Some("fixed");
-    let mode = match args.get(3).filter(|_| fixed) {
+    // A guest needs the host's relay only. Comparing all relays first takes seconds.
+    let at = if host {
+        args.get(3).filter(|_| fixed)
+    } else {
+        args.get(2)
+    };
+    let mode = match at {
         Some(n) => only(relays(), n.parse()?)?,
         None => RelayMode::Default,
     };
@@ -160,7 +166,6 @@ async fn join(ep: &Endpoint, old: &OnceLock<Endpoint>, args: Vec<String>) -> Res
     let home = relays().get(index).context("unknown relay")?.clone();
     let conn = {
         let new = async {
-            online(ep).await?;
             let address = EndpointAddr::new(key).with_relay_url(home);
             anyhow::Ok(timeout(WAIT, ep.connect(address, ALPN)).await??)
         };
@@ -170,7 +175,6 @@ async fn join(ep: &Endpoint, old: &OnceLock<Endpoint>, args: Vec<String>) -> Res
             sleep(HEAD_START).await;
             let second = endpoint(only(old_relays(), index)?, false, None).await?;
             let second = old.get_or_init(|| second);
-            online(second).await?;
             let relay = old_relays()[index].clone();
             let address = EndpointAddr::new(key).with_relay_url(relay);
             anyhow::Ok(timeout(WAIT, second.connect(address, ALPN)).await??)

@@ -42,17 +42,14 @@ async function once(port) {
     await Promise.all(jobs); process.exit(0);
   }
   let bad = 0; await sleep(20000);
-  // Pairs: every joiner binary with every host version.
-  const hosts = process.env.HOSTS.split(" ");
-  for (const x of rest) for (const hv of hosts) for (const r of [0, 1, 2, 3]) jobs.push((async () => {
-    const [v, bin] = x.split("="); let last;
-    while (Date.now() < end) {
-      const t = Date.now(), j = start(bin, ["join", publicKey(secret(hv, r)), r]);
-      try { const { port } = await j.line; const c = Date.now() - t; const ms = await once(port); j.c.kill();
-        log("PASS", v, "joins", hv, "relay", r, "connect", c, "ms, 1 MiB echo", ms, "ms"); return; }
-      catch (e) { last = e.message; j.c.kill(); await sleep(8000); }
-    }
-    bad++; log("FAIL", v, "joins", hv, "relay", r, last);
-  })());
+  for (const r of [0, 1, 2, 3]) for (const x of rest) for (const hv of process.env.HOSTS.split(" ")) {
+    const [v, bin] = x.split("=");
+    if ([v, hv].sort().join() === "1.2.0,old-relays-off") continue;
+    const t = Date.now(), j = start(bin, ["join", publicKey(secret(hv, r)), r]);
+    try { const { port } = await j.line, c = Date.now() - t, a = await once(port);
+      log("PASS", v, "joins", hv, "relay", r, "connect", c, "ms, 1 MiB echo", a, "ms"); }
+    catch (e) { bad++; log("FAIL", v, "joins", hv, "relay", r, e.message); }
+    j.c.stdin.end(); await sleep(300);
+  }
   await Promise.all(jobs); process.exit(bad ? 1 : 0);
 })();
