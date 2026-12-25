@@ -11,61 +11,74 @@ permissions:
 # "Re-run failed jobs" later.
 concurrency: {group: 'mac-${{ github.ref }}', cancel-in-progress: true}
 jobs:
-  build:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - {chip: arm64, os: macos-26, triple: aarch64-apple-darwin}
-          - {chip: x64, os: macos-26-intel, triple: x86_64-apple-darwin}
-    runs-on: ${{ matrix.os }}
+  # One pair of jobs for each chip, so that one never waits for the other.
+  build-intel:
+    runs-on: macos-26-intel
     timeout-minutes: 60
-    env: {MACOSX_DEPLOYMENT_TARGET: '13.0'}
-    steps:
+    env: {MACOSX_DEPLOYMENT_TARGET: '13.0', CHIP: x64, TRIPLE: x86_64-apple-darwin}
+    steps: &build
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
-      - run: rustup target add ${{ matrix.triple }}
-      - run: cargo build --manifest-path core/Cargo.toml --release --locked --target ${{ matrix.triple }}
-      - run: cargo build --manifest-path link/Cargo.toml --release --locked --target ${{ matrix.triple }}
-      - run: bash mac/fetch.sh ${{ matrix.chip }}
-      - run: bash mac/package.sh ${{ matrix.chip }}
+      - uses: actions/cache@v4
+        with:
+          path: |
+            core/target
+            link/target
+          key: mac-${{ env.CHIP }}-${{ hashFiles('core/src/**', 'link/src/**', '**/Cargo.lock') }}
+      - run: rustup target add "$TRIPLE"
+      - run: cargo build --manifest-path core/Cargo.toml --release --locked --target "$TRIPLE"
+      - run: cargo build --manifest-path link/Cargo.toml --release --locked --target "$TRIPLE"
+      - run: bash mac/fetch.sh "$CHIP"
+      - run: bash mac/package.sh "$CHIP"
       - run: mkdir out && mv ../output/*.dmg out/ && shasum -a 256 out/*
       - uses: actions/upload-artifact@v4
-        with: {name: 'SugarChat-mac-${{ matrix.chip }}', path: out, retention-days: 30, compression-level: 0}
-      - run: bash mac/test-versions.sh ${{ matrix.chip }}
+        with: {name: 'SugarChat-mac-${{ env.CHIP }}', path: out, retention-days: 30, compression-level: 0}
+      - run: bash mac/test-versions.sh "$CHIP" && mv ../output newer
       - uses: actions/upload-artifact@v4
-        with: {name: 'only-for-tests-${{ matrix.chip }}', path: ../output, retention-days: 3, compression-level: 0}
-  test:
-    needs: build
+        with: {name: 'only-for-tests-${{ env.CHIP }}', path: newer, retention-days: 3, compression-level: 0}
+  build-apple:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env: {MACOSX_DEPLOYMENT_TARGET: '13.0', CHIP: arm64, TRIPLE: aarch64-apple-darwin}
+    steps: *build
+  test-intel:
+    needs: build-intel
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - {chip: arm64, os: macos-15, group: mac}
-          - {chip: x64, os: macos-15-intel, group: mac}
-          - {chip: arm64, os: macos-26, group: logic}
-          - {chip: arm64, os: macos-15, group: screens1}
-          - {chip: arm64, os: macos-15, group: screens2}
-    runs-on: ${{ matrix.os }}
+      matrix: {group: [mac, logic, screens1, screens2]}
+    runs-on: macos-15-intel
     timeout-minutes: 60
-    steps:
+    env: {CHIP: x64}
+    steps: &test
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {pattern: '*-${{ matrix.chip }}', path: images, merge-multiple: true}
+        with: {name: 'SugarChat-mac-${{ env.CHIP }}', path: images}
+      - uses: actions/download-artifact@v4
+        if: matrix.group == 'mac'
+        with: {name: 'only-for-tests-${{ env.CHIP }}', path: images}
       - name: Install Sugar
         run: |
           set -eu
           version=$(node -p 'require("./app/package.json").version')
           mkdir disk
-          hdiutil attach "images/Sugar-$version-mac-${{ matrix.chip }}.dmg" -nobrowse -mountpoint disk
+          hdiutil attach "images/Sugar-$version-mac-$CHIP.dmg" -nobrowse -mountpoint disk
           ls -la disk
           ditto disk/SugarChat.app /Applications/SugarChat.app
           hdiutil detach disk -force
           cp /Applications/SugarChat.app/Contents/Resources/app/{rally-core,sugar-link} app/
           npm install --no-save --no-audit --no-fund playwright@1.66.1
-      - run: bash mac/test.sh ${{ matrix.group }} ${{ matrix.chip }}
+      - run: bash mac/test.sh ${{ matrix.group }} "$CHIP"
         env: {EXE: /Applications/SugarChat.app/Contents/MacOS/SugarChat, SHOT: shots/mac.png}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: {name: 'shots-${{ matrix.group }}-${{ matrix.chip }}', path: shots, if-no-files-found: ignore, retention-days: 3}
+        with: {name: 'shots-${{ matrix.group }}-${{ env.CHIP }}', path: shots, if-no-files-found: ignore, retention-days: 3}
+  test-apple:
+    needs: build-apple
+    strategy:
+      fail-fast: false
+      matrix: {group: [mac, screens1]}
+    runs-on: macos-15
+    timeout-minutes: 60
+    env: {CHIP: arm64}
+    steps: *test
