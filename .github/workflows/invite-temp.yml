@@ -5,29 +5,56 @@ on:
 permissions:
   contents: read
 jobs:
-  released:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - run: |
+          set -eux
+          rustup update stable --no-self-update; rustup target add x86_64-pc-windows-gnu
+          sudo apt-get update -qq; sudo apt-get install -y -qq mingw-w64
+          mkdir -p bin; cp -r link canary
+          # The new library on the old relays.
+          sed -i 's/prod::default_\(..\|na_east\|na_west\)_relay().url/canary("\1")/' canary/src/main.rs
+          cat >> canary/src/main.rs <<'R'
+          fn canary(n: &str) -> RelayUrl {
+              let h = match n { "na_east" => "use1-1", "na_west" => "usw1-1", "eu" => "euc1-1", _ => "aps1-1" };
+              format!("https://{h}.relay.n0.iroh-canary.iroh.link.").parse().unwrap()
+          }
+          R
+          grep -c 'canary("' canary/src/main.rs
+          for d in link canary; do for t in x86_64-unknown-linux-gnu x86_64-pc-windows-gnu; do
+            cargo build --manifest-path $d/Cargo.toml --release --locked --target $t --target-dir target & done; wait; done
+          for d in link canary; do cargo build -q --manifest-path $d/Cargo.toml --release --locked --target x86_64-unknown-linux-gnu --target-dir target; cp target/x86_64-unknown-linux-gnu/release/sugar-link bin/$d
+            cargo build -q --manifest-path $d/Cargo.toml --release --locked --target x86_64-pc-windows-gnu --target-dir target; cp target/x86_64-pc-windows-gnu/release/sugar-link.exe bin/$d.exe; done
+          ls -l bin; sha256sum bin/*
+      - uses: actions/upload-artifact@v4
+        with: {name: bin, path: bin}
+  pair:
+    needs: build
     strategy:
       fail-fast: false
       matrix: {role: [host, join]}
     runs-on: ${{ matrix.role == 'host' && 'windows-latest' || 'ubuntu-24.04' }}
     timeout-minutes: 12
-    env: {PAIR: released, HOSTS: '1.2.0'}
+    env: {PAIR: a, HOSTS: '1.2.0 new new-on-old-relays'}
     defaults: {run: {shell: bash}}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
-      - name: Relays
-        run: |
-          curl -s https://api.ipify.org; echo
-          for z in relay.n0.iroh-canary.iroh.link relay.n0.iroh.link; do for h in use1-1 usw1-1 euc1-1 aps1-1; do
-            curl -s -o /dev/null -m 15 -w "$h.$z %{http_code} %{remote_ip} %{errormsg}\n" https://$h.$z/ping || true; done; done
+      - uses: actions/download-artifact@v4
+        with: {name: bin, path: bin}
       - name: Released 1.2.0 program
         run: |
           b=https://github.com/Lucydev95/Sugar/releases/download/v1.2.0
           if [ "$RUNNER_OS" = Windows ]; then
-            curl -fsSL $b/Sugar-1.2.0-Setup-x64.exe -o s.exe; 7z x -y -ou s.exe >/dev/null; cp "$(find u -name sugar-link.exe | head -1)" old.exe
+            curl -fsSL $b/Sugar-1.2.0-Setup-x64.exe -o s.exe; 7z x -y -ou s.exe >/dev/null; cp "$(find u -name sugar-link.exe | head -1)" bin/old.exe
           else
-            curl -fsSL $b/Sugar-1.2.0-amd64.deb -o s.deb; dpkg-deb -x s.deb u; cp u/opt/sugar-chat/resources/app/sugar-link old.exe
-          fi; ls -l old.exe
+            curl -fsSL $b/Sugar-1.2.0-amd64.deb -o s.deb; dpkg-deb -x s.deb u; cp u/opt/sugar-chat/resources/app/sugar-link bin/old; chmod +x bin/*
+          fi
       - name: Invite over two networks
-        run: node ci/two.js ${{ matrix.role }} ${{ matrix.role == 'host' && 420 || 330 }} 1.2.0=./old.exe
+        run: |
+          e=$([ "$RUNNER_OS" = Windows ] && echo .exe || true); curl -s https://api.ipify.org; echo
+          node ci/two.js ${{ matrix.role }} ${{ matrix.role == 'host' && 300 || 200 }} 1.2.0=./bin/old$e new=./bin/link$e new-on-old-relays=./bin/canary$e

@@ -2,8 +2,9 @@
 // The bridge never receives the invitation password or any plaintext messages.
 use anyhow::{ensure, Context, Result};
 use iroh::{
-    defaults::prod, endpoint::Connection, Endpoint, EndpointAddr, RelayMap, RelayMode, RelayUrl,
-    SecretKey,
+    defaults::prod,
+    endpoint::{presets, Connection},
+    Endpoint, EndpointAddr, RelayMap, RelayMode, RelayUrl, SecretKey,
 };
 use serde_json::json;
 use std::{sync::Arc, time::Duration};
@@ -54,8 +55,10 @@ async fn run() -> Result<()> {
         }
         None => RelayMode::Default,
     };
-    let mut builder =
-        Endpoint::empty_builder(mode).alpns(if host { vec![ALPN.to_vec()] } else { vec![] });
+    // Minimal: no address lookup service, so nothing about this address is published.
+    let mut builder = Endpoint::builder(presets::Minimal)
+        .relay_mode(mode)
+        .alpns(if host { vec![ALPN.to_vec()] } else { vec![] });
     if fixed {
         let line = input.next_line().await?.context("missing key")?;
         builder = builder.secret_key(line.trim().parse::<SecretKey>()?);
