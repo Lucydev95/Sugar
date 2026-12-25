@@ -60,3 +60,17 @@ jobs:
           cp u/opt/sugar-chat/resources/app/rally-core app/; cp bin/link app/sugar-link; chmod +x app/sugar-link app/rally-core
           node link-test.js ./app/sugar-link; node internet-test.js
           node -e 'require("./app/probe")' ; for h in use1-1 usw1-1 euc1-1 aps1-1; do curl -sf -m 15 -o /dev/null https://$h.relay.n0.iroh.link/ping; done
+  app:
+    needs: build
+    strategy: {fail-fast: false, matrix: {test: [servers, handover-leaving, handover-crash]}}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - uses: actions/download-artifact@v4
+        with: {name: bin-ubuntu-24.04, path: bin}
+      - run: |
+          cargo build --manifest-path core/Cargo.toml --release --locked
+          cp core/target/release/rally-core app/; cp bin/link app/sugar-link; chmod +x app/sugar-link
+          t=${{ matrix.test }}; RELAY=1 ONLY=${t#*-} node ${t%%-*}-test.js

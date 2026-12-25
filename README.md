@@ -408,7 +408,7 @@ x86_64-w64-mingw32-g++-posix -O2 -static -s process-audio.cpp -lole32 -luuid -o 
 bash package.sh
 ```
 
-The release uses native Windows and Linux builds of sugar-link. To supply those builds, set SUGAR_LINK_WINDOWS and SUGAR_LINK_LINUX to absolute paths before running package.sh.
+The release uses native Windows and Linux builds of sugar-link. Set SUGAR_LINK_WINDOWS to the absolute path of the Windows build before running package.sh. SUGAR_LINK_LINUX does the same for another Linux build.
 
 To package the same Linux build for Nobara, install rpmbuild and run `bash build-rpm.sh` after packaging.
 
