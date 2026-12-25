@@ -434,7 +434,7 @@ bash package.sh
 
 The release uses native Windows and Linux builds of sugar-link. To supply those builds, set SUGAR_LINK_WINDOWS and SUGAR_LINK_LINUX to absolute paths before running package.sh.
 
-The Mac version is built on a Mac, one for each kind of chip (`arm64` for Apple's, `x64` for Intel). See [Mac](#mac).
+The Mac version is built on any Mac, once for each kind of chip (`arm64` for Apple's, `x64` for Intel). See [Mac](#mac).
 
 To package the same Linux build for Nobara, install rpmbuild and run `bash build-rpm.sh` after packaging.
 

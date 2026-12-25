@@ -1,5 +1,5 @@
 #!/bin/bash
-# Makes ../output/Sugar-<version>-mac-<chip>.dmg on a Mac of the same kind.
+# Makes ../output/Sugar-<version>-mac-<chip>.dmg.
 # Without an Apple Developer ID, macOS asks each person to allow the app once.
 set -eu
 chip=$1

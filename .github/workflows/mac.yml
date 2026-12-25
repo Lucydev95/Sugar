@@ -11,7 +11,8 @@ permissions:
 # "Re-run failed jobs" later.
 concurrency: {group: 'mac-${{ github.ref }}', cancel-in-progress: true}
 jobs:
-  # One pair of jobs for each chip, so that one never waits for the other.
+  # One pair of jobs for each chip, so that one never waits for the other. An
+  # Intel Mac can build for both, and GitHub has more of them free.
   build-intel:
     runs-on: macos-26-intel
     timeout-minutes: 60
@@ -37,7 +38,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: {name: 'only-for-tests-${{ env.CHIP }}', path: newer, retention-days: 3, compression-level: 0}
   build-apple:
-    runs-on: macos-26
+    runs-on: macos-26-intel
     timeout-minutes: 60
     env: {MACOSX_DEPLOYMENT_TARGET: '13.0', CHIP: arm64, TRIPLE: aarch64-apple-darwin}
     steps: *build
@@ -46,7 +47,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix: {group: [mac, logic, screens1, screens2]}
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     timeout-minutes: 60
     env: {CHIP: x64}
     steps: &test
