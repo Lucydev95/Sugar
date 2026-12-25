@@ -1,0 +1,33 @@
+name: Temporary invite test
+on:
+  push:
+    branches: [claude/project-thread-dksgsd]
+permissions:
+  contents: read
+jobs:
+  released:
+    strategy:
+      fail-fast: false
+      matrix: {role: [host, join]}
+    runs-on: ${{ matrix.role == 'host' && 'windows-latest' || 'ubuntu-24.04' }}
+    timeout-minutes: 12
+    env: {PAIR: released, HOSTS: '1.2.0'}
+    defaults: {run: {shell: bash}}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with: {persist-credentials: false}
+      - name: Relays
+        run: |
+          curl -s https://api.ipify.org; echo
+          for z in relay.n0.iroh-canary.iroh.link relay.n0.iroh.link; do for h in use1-1 usw1-1 euc1-1 aps1-1; do
+            curl -s -o /dev/null -m 15 -w "$h.$z %{http_code} %{remote_ip} %{errormsg}\n" https://$h.$z/ping || true; done; done
+      - name: Released 1.2.0 program
+        run: |
+          b=https://github.com/Lucydev95/Sugar/releases/download/v1.2.0
+          if [ "$RUNNER_OS" = Windows ]; then
+            curl -fsSL $b/Sugar-1.2.0-Setup-x64.exe -o s.exe; 7z x -y -ou s.exe >/dev/null; cp "$(find u -name sugar-link.exe | head -1)" old.exe
+          else
+            curl -fsSL $b/Sugar-1.2.0-amd64.deb -o s.deb; dpkg-deb -x s.deb u; cp u/opt/sugar-chat/resources/app/sugar-link old.exe
+          fi; ls -l old.exe
+      - name: Invite over two networks
+        run: node ci/two.js ${{ matrix.role }} ${{ matrix.role == 'host' && 420 || 330 }} 1.2.0=./old.exe
