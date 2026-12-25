@@ -513,6 +513,8 @@ async function polls() {
     null,
   );
   vote(eve, [2]);
+  // It must arrive while Eve still can't see the poll.
+  await eve.fence();
   owner.send({
     type: "renameChannel",
     kind: "text",

@@ -81,10 +81,20 @@ app.whenReady().then(async () => {
     listener.stdout.on("data", (d) => heard.push(d));
     listener.stderr.on("data", (d) => console.log("  helper: " + d));
     const ended = new Promise((r) => listener.on("exit", r));
-    await wait(5000);
+    await wait(12000);
     const sound = Buffer.concat(heard);
-    assert(sound.length > 48000 * 4, "Only " + sound.length + " bytes");
-    const [own, other] = [magnitude(sound, 440), magnitude(sound, 880)];
+    assert(sound.length > 48000 * 4 * 8, "Only " + sound.length + " bytes");
+    // Second by second. GitHub's Macs lose the sound at times, and the helper
+    // has to get it back.
+    const seconds = [];
+    for (let i = 0; i + 192000 <= sound.length; i += 192000) {
+      const part = sound.subarray(i, i + 192000);
+      seconds.push([magnitude(part, 440), magnitude(part, 880)]);
+    }
+    const own = Math.max(...seconds.map((s) => s[0])),
+      other = Math.max(...seconds.map((s) => s[1]));
+    const loud = seconds.filter((s) => s[0] > own / 2).length;
+    console.log("  " + seconds.map((s) => s[0].toFixed()).join(" "));
     // Closing the window ends the sound.
     games[0].kill();
     assert.equal(
@@ -92,6 +102,7 @@ app.whenReady().then(async () => {
       6,
     );
     assert(own > 500 && other < own / 50, `440 Hz ${own}, 880 Hz ${other}`);
+    assert(loud > seconds.length / 2, `Heard for ${loud} seconds`);
     return `440 Hz ${own.toFixed(0)}, 880 Hz ${other.toFixed(2)}`;
   } finally {
     games.forEach((g) => g.kill());

@@ -8,6 +8,11 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <Foundation/Foundation.h>
 #import <libproc.h>
+#import <stdatomic.h>
+
+// How many frames in a row were completely silent, at 48 kHz.
+static atomic_uint quiet;
+static atomic_bool heardSome;
 
 // Says which step macOS refused. Sugar ignores this, tests print it.
 static bool failed(const char *step, OSStatus status) {
@@ -134,6 +139,15 @@ API_AVAILABLE(macos(14.2))
                     return (AVAudioBuffer *)heard;
                   }];
           size_t bytes = sound.frameLength * 4;
+          const int32_t *frames = (const int32_t *)sound.int16ChannelData[0];
+          bool silent = true;
+          for (AVAudioFrameCount i = 0; silent && i < sound.frameLength; i++)
+              silent = !frames[i];
+          if (silent) quiet += sound.frameLength;
+          else {
+              quiet = 0;
+              heardSome = true;
+          }
           if (fwrite(sound.int16ChannelData[0], 1, bytes, stdout) != bytes) exit(8);
           fflush(stdout);
         });
@@ -160,6 +174,7 @@ int main(int argc, char **argv) {
         NSArray *apps = nil;
         NSString *output = nil;
         int failures = 0;
+        unsigned patience = 48000;
         for (;;) {
             @autoreleasepool {
                 if (getppid() != parent) return 0;
@@ -167,12 +182,18 @@ int main(int argc, char **argv) {
                 // A game can open its sound late, and headphones come and go.
                 NSArray *nowApps = players(target);
                 NSString *nowOutput = speakers();
-                if (![nowApps isEqual:apps] ||
+                // On a busy Mac a tap can go silent for good. A new one is heard
+                // again. An app that is just quiet is asked less and less often.
+                if (atomic_exchange(&heardSome, false)) patience = 48000;
+                bool lost = listener && quiet > patience;
+                if (lost && patience < 48000 * 30) patience *= 2;
+                if (lost || ![nowApps isEqual:apps] ||
                     !(nowOutput == output || [nowOutput isEqual:output])) {
                     [listener stop];
                     listener = nil;
                     apps = nowApps;
                     output = nowOutput;
+                    quiet = 0;
                     fprintf(stderr, "%lu playing, output %s\n", apps.count,
                             output.UTF8String ?: "none");
                     if (apps.count && output) {

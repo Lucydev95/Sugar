@@ -17,7 +17,7 @@ app.whenReady().then(async () => {
   return c;
 }
 function mag(b, hz) { const n = b.length / 4; let x = 0, y = 0; for (let i = 0; i < n; i++) { const a = b.readInt16LE(i * 4), p = 2 * Math.PI * hz * i / 48000; x += a * Math.cos(p); y += a * Math.sin(p); } return Math.round(Math.hypot(x, y) / n); }
-async function listen(v, w, ms = 7000) {
+async function listen(v, w, ms = 14000) {
   const h = spawn("/tmp/sugar-audio-" + v, [w]); const got = []; let err = "";
   h.stdout.on("data", (d) => got.push(d)); h.stderr.on("data", (d) => (err += d));
   await wait(ms); h.kill(); const b = Buffer.concat(got), line = [];
@@ -27,7 +27,7 @@ async function listen(v, w, ms = 7000) {
 (async () => {
   const games = [await game(440)];
   if (process.argv[2] === "two") games.push(await game(880));
-  for (const round of [1, 2]) for (const v of ["b", "ab", "bd"]) for (const g of games) await listen(v, g.window);
+  for (const round of [1, 2, 3]) for (const v of ["b"]) for (const g of games) await listen(v, g.window);
   games.forEach((g) => g.kill());
   process.exit();
 })();
