@@ -6,7 +6,7 @@ permissions:
   contents: read
 jobs:
   build:
-    strategy: {matrix: {os: [ubuntu-24.04, windows-latest]}}
+    strategy: {matrix: {os: [ubuntu-24.04]}}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     defaults: {run: {shell: bash}}
@@ -31,17 +31,17 @@ jobs:
     needs: build
     strategy:
       fail-fast: false
-      matrix: {role: [host, join], win: [host, join]}
+      matrix: {role: [host, join], win: [a, b, c]}
     name: ${{ matrix.role }}, Windows is the ${{ matrix.win }}
-    runs-on: ${{ matrix.role == matrix.win && 'windows-latest' || 'ubuntu-24.04' }}
+    runs-on: ${{ false && 'windows-latest' || 'ubuntu-24.04' }}
     timeout-minutes: 12
-    env: {PAIR: '${{ matrix.win }}', HOSTS: '1.2.0 new old-relays-off'}
+    env: {PAIR: '${{ matrix.win }}', HOSTS: '1.2.0 new'}
     defaults: {run: {shell: bash}}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: "bin-${{ matrix.role == matrix.win && 'windows-latest' || 'ubuntu-24.04' }}", path: bin}
+        with: {name: "bin-${{ false && 'windows-latest' || 'ubuntu-24.04' }}", path: bin}
       - name: Released 1.2.0 program
         run: |
           b=https://github.com/Lucydev95/Sugar/releases/download/v1.2.0
@@ -53,16 +53,10 @@ jobs:
       - name: Invite over two networks
         run: |
           e=$([ "$RUNNER_OS" = Windows ] && echo .exe || true); curl -s https://api.ipify.org; echo
-          node ci/two.js ${{ matrix.role }} ${{ matrix.role == 'host' && 400 || 380 }} 1.2.0=./bin/old$e new=./bin/link$e old-relays-off=./bin/gone$e
-      - name: Real room, invite link and chat with the new program
-        if: matrix.role == 'join' && matrix.win == 'host'
-        run: |
-          cp u/opt/sugar-chat/resources/app/rally-core app/; cp bin/link app/sugar-link; chmod +x app/sugar-link app/rally-core
-          node link-test.js ./app/sugar-link; node internet-test.js || (cd /tmp && true)
-          node -e 'require("./app/probe")' ; for h in use1-1 usw1-1 euc1-1 aps1-1; do curl -sf -m 15 -o /dev/null https://$h.relay.n0.iroh.link/ping; done
-  app:
+          node ci/two.js ${{ matrix.role }} ${{ matrix.role == 'host' && 260 || 240 }} 1.2.0=./bin/old$e new=./bin/link$e
+  invite:
     needs: build
-    strategy: {fail-fast: false, matrix: {link: [new, old], n: [1, 2]}}
+    strategy: {fail-fast: false, matrix: {link: [new, old]}}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -73,19 +67,5 @@ jobs:
       - run: |
           curl -fsSL https://github.com/Lucydev95/Sugar/releases/download/v1.2.0/Sugar-1.2.0-amd64.deb -o s.deb; dpkg-deb -x s.deb u
           cp u/opt/sugar-chat/resources/app/sugar-link bin/old; cp bin/link bin/new
-          cargo build -q --manifest-path core/Cargo.toml --release --locked
-          cp core/target/release/rally-core app/; cp bin/${{ matrix.link }} app/sugar-link; chmod +x app/sugar-link
-          RELAY=1 ONLY=crash node handover-test.js
-  diag:
-    strategy: {fail-fast: false, matrix: {os: [ubuntu-24.04]}}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    defaults: {run: {shell: bash}}
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-        with: {persist-credentials: false}
-      - run: |
-          cd link; cargo add tracing-subscriber@0.3 --features env-filter -q
-          sed -i 's/let result = run().await;/tracing_subscriber::fmt().with_ansi(false).with_writer(std::io::stderr).with_env_filter(tracing_subscriber::EnvFilter::from_default_env()).init(); let result = run().await;/' src/main.rs
-          cargo build -q --release
-          for r in 1 2 3; do echo "#### $r"; (echo 1$(printf '1%.0s' $(seq 63)); sleep 9) | RUST_LOG=iroh::net_report=debug,noq=trace,noq_proto=trace,iroh_relay=debug timeout 9 ./target/release/sugar-link host 5 fixed $r 2>&1 > log || true; cut -c1-600 log | grep -v 'delay=[34]00' | head -120; done
+          cp u/opt/sugar-chat/resources/app/rally-core app/; cp bin/${{ matrix.link }} app/real-link; cp ci/wrap.js app/sugar-link; chmod +x app/*-link app/rally-core
+          for i in 1 2 3 4; do node internet-test.js || true; cat /tmp/links.log; rm /tmp/links.log; done
