@@ -20,6 +20,12 @@ case $1 in
   mac)
     bash mac/fetch.sh "$2"
     export PLAYER="$PWD/mac-electron-$2/Electron.app/Contents/MacOS/Electron"
+    # GitHub's Mac has nobody to press "Allow" for the sound of other apps.
+    if [ -n "${GITHUB_ACTIONS:-}" ]; then
+      for db in "$HOME" ""; do
+        sudo sqlite3 "$db/Library/Application Support/com.apple.TCC/TCC.db" "insert or replace into access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier,flags) values ('kTCCServiceAudioCapture','/opt/hca/hosted-compute-agent',1,2,0,1,'UNUSED',0)"
+      done
+    fi
     # Without Apple's signature macOS says no, but it must not say "damaged".
     spctl --assess --type execute -vv /Applications/SugarChat.app
     system_profiler SPAudioDataType

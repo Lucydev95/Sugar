@@ -79,7 +79,7 @@ API_AVAILABLE(macos(14.2))
     AudioDeviceIOProcID reader;
     dispatch_queue_t queue;
 }
-- (bool)start:(NSArray<NSNumber *> *)apps output:(NSString *)output {
+- (bool)start:(NSArray<NSNumber *> *)apps {
     queue = dispatch_queue_create("sound", DISPATCH_QUEUE_SERIAL);
     CATapDescription *wanted = [[CATapDescription alloc] initStereoMixdownOfProcesses:apps];
     wanted.name = @"SugarChat";
@@ -91,14 +91,13 @@ API_AVAILABLE(macos(14.2))
     UInt32 size = sizeof form;
     if (failed("format", AudioObjectGetPropertyData(tap, &kind, 0, NULL, &size, &form)))
         return false;
+    // Only the tap: with the speakers in here, a headset's microphone would come too.
     NSDictionary *setup = @{
         @kAudioAggregateDeviceNameKey : @"SugarChat",
         @kAudioAggregateDeviceUIDKey : NSUUID.UUID.UUIDString,
-        @kAudioAggregateDeviceMainSubDeviceKey : output,
         @kAudioAggregateDeviceIsPrivateKey : @YES,
         @kAudioAggregateDeviceIsStackedKey : @NO,
         @kAudioAggregateDeviceTapAutoStartKey : @YES,
-        @kAudioAggregateDeviceSubDeviceListKey : @[ @{@kAudioSubDeviceUIDKey : output} ],
         @kAudioAggregateDeviceTapListKey : @[ @{
             @kAudioSubTapUIDKey : wanted.UUID.UUIDString,
             @kAudioSubTapDriftCompensationKey : @YES
@@ -178,7 +177,7 @@ int main(int argc, char **argv) {
                             output.UTF8String ?: "none");
                     if (apps.count && output) {
                         listener = [Listener new];
-                        if ([listener start:apps output:output]) failures = 0;
+                        if ([listener start:apps]) failures = 0;
                         else {
                             [listener stop];
                             listener = nil;

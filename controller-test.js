@@ -324,10 +324,7 @@ let app;
     return before - $("feed").scrollTop;
   });
   assert(scrolled > 200, "scrolled " + scrolled);
-  assert.deepEqual(
-    await p.evaluate(() => pad.lost($("message"))),
-    [],
-  );
+  assert.deepEqual(await p.evaluate(() => pad.lost($("message"))), []);
 
   // Dialogs keep focus inside. B closes and focus returns.
   await focus("message");
@@ -521,6 +518,18 @@ let app;
   await tap(B.b);
 
   // A camera tile: hover-only button, full screen with A, B leaves it.
+  // GitHub's Macs never finish entering full screen, so a stand-in is used there.
+  if (process.platform === "darwin")
+    await p.evaluate(() => {
+      let full = null;
+      Object.defineProperty(document, "fullscreenElement", { get: () => full });
+      Element.prototype.requestFullscreen = async function () {
+        full = this;
+      };
+      document.exitFullscreen = async () => {
+        full = null;
+      };
+    });
   await p.evaluate(() => cameraOn());
   await p.waitForFunction(
     () => document.querySelector("figure video")?.videoWidth > 0,
