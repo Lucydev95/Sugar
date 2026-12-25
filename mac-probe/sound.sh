@@ -28,14 +28,14 @@ try() {
   sample $h 1 2>/dev/null | sed -n '/Call graph/,/Total number/p' | head -60 | cut -c1-150
   kill $h; cat /tmp/err; ls -l /tmp/sound; xxd /tmp/sound | tail -2
 }
-try "as it is"
+:
 log show --last 1m --predicate 'process == "tccd" AND eventMessage CONTAINS "AudioCapture"' --style compact 2>/dev/null | cut -c1-500 | tail -20
-for client in /bin/bash /tmp/sugar-audio /usr/local/opt/runner/provisioner/provisioner; do
+for client in /opt/hca/hosted-compute-agent /usr/local/opt/runner/provisioner/provisioner; do
   for d in "$db" "/Library/Application Support/com.apple.TCC/TCC.db"; do
     sudo sqlite3 "$d" "insert or replace into access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier,flags) values ('kTCCServiceAudioCapture','$client',1,2,0,1,'UNUSED',0)"
   done
 done
-sudo pkill tccd; sleep 2
+
 try "with permission"
 kill $game
 exit 0
