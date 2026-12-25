@@ -41,7 +41,7 @@ async function once(port) {
     })());
     await Promise.all(jobs); process.exit(0);
   }
-  let bad = 0;
+  let bad = 0; await sleep(20000);
   // Pairs: every joiner binary with every host version.
   const hosts = process.env.HOSTS.split(" ");
   for (const x of rest) for (const hv of hosts) for (const r of [0, 1, 2, 3]) jobs.push((async () => {

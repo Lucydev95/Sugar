@@ -392,7 +392,7 @@ See TESTS.md for measured receiver performance and platform coverage.
 
 ## Build from source
 
-Use a Linux x64 build machine with Rust 1.90, Cargo, Node.js 22+, curl, unzip, Python 3, dpkg-deb, NSIS 3 CMake 3.31, nasm, make, pkg-config and x86-64 MinGW-w64 POSIX C/C++ compilers. Run in the source directory.
+Use a Linux x64 build machine with Rust 1.91, Cargo, Node.js 22+, curl, unzip, Python 3, dpkg-deb, NSIS 3 CMake 3.31, nasm, make, pkg-config and x86-64 MinGW-w64 POSIX C/C++ compilers. Run in the source directory.
 
 ```sh
 bash fetch.sh
@@ -400,7 +400,8 @@ rustup target add x86_64-pc-windows-gnu
 cargo build --manifest-path core/Cargo.toml --release --locked
 cargo build --manifest-path core/Cargo.toml --release --locked --target x86_64-pc-windows-gnu
 cargo build --manifest-path link/Cargo.toml --release --locked
-cargo build --manifest-path link/Cargo.toml --release --locked --target x86_64-pc-windows-gnu
+# On Windows, with the MSVC toolchain. A MinGW build of sugar-link crashes at start:
+cargo build --manifest-path link/Cargo.toml --release --locked
 cp core/target/release/rally-core app/
 (cd encoder && sha256sum -c SOURCES.sha256 && bash build-win.sh)
 x86_64-w64-mingw32-g++-posix -O2 -static -s process-audio.cpp -lole32 -luuid -o sugar-audio.exe

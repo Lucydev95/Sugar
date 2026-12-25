@@ -6,39 +6,42 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    strategy: {matrix: {os: [ubuntu-24.04, windows-latest]}}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    defaults: {run: {shell: bash}}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
       - run: |
           set -eux
-          rustup update stable --no-self-update; rustup target add x86_64-pc-windows-gnu
-          sudo apt-get update -qq; sudo apt-get install -y -qq gcc-mingw-w64-x86-64
+          rustup update stable --no-self-update
+          e=$([ "$RUNNER_OS" = Windows ] && echo .exe || true)
           mkdir -p bin; cp -r link gone
           # As if the old relays were switched off.
           sed -i 's/iroh-canary.iroh.link/switched-off.invalid/' gone/src/main.rs; ! cmp link/src/main.rs gone/src/main.rs
-          for d in link gone; do for t in x86_64-unknown-linux-gnu x86_64-pc-windows-gnu; do
-            cargo build --manifest-path $d/Cargo.toml --release --locked --target $t --target-dir target & done; wait; done
-          for d in link gone; do cargo build -q --manifest-path $d/Cargo.toml --release --locked --target x86_64-unknown-linux-gnu --target-dir target; cp target/x86_64-unknown-linux-gnu/release/sugar-link bin/$d
-            cargo build -q --manifest-path $d/Cargo.toml --release --locked --target x86_64-pc-windows-gnu --target-dir target; cp target/x86_64-pc-windows-gnu/release/sugar-link.exe bin/$d.exe; done
+          cargo build --manifest-path link/Cargo.toml --release --locked; cp link/target/release/sugar-link$e bin/link$e
+          mv link/target gone/target; touch gone/src/main.rs
+          cargo build --manifest-path gone/Cargo.toml --release --locked; cp gone/target/release/sugar-link$e bin/gone$e
+          grep -q switched-off bin/gone$e; ! grep -q switched-off bin/link$e
           ls -l bin; sha256sum bin/*
       - uses: actions/upload-artifact@v4
-        with: {name: bin, path: bin}
+        with: {name: 'bin-${{ matrix.os }}', path: bin}
   pair:
     needs: build
     strategy:
       fail-fast: false
-      matrix: {role: [host, join]}
-    runs-on: ${{ matrix.role == 'host' && 'windows-latest' || 'ubuntu-24.04' }}
+      matrix: {role: [host, join], win: [host, join]}
+    name: ${{ matrix.role }}, Windows is the ${{ matrix.win }}
+    runs-on: ${{ matrix.role == matrix.win && 'windows-latest' || 'ubuntu-24.04' }}
     timeout-minutes: 12
-    env: {PAIR: a, HOSTS: '1.2.0 new old-relays-off'}
+    env: {PAIR: '${{ matrix.win }}', HOSTS: '1.2.0 new old-relays-off'}
     defaults: {run: {shell: bash}}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
       - uses: actions/download-artifact@v4
-        with: {name: bin, path: bin}
+        with: {name: "bin-${{ matrix.role == matrix.win && 'windows-latest' || 'ubuntu-24.04' }}", path: bin}
       - name: Released 1.2.0 program
         run: |
           b=https://github.com/Lucydev95/Sugar/releases/download/v1.2.0
@@ -52,7 +55,7 @@ jobs:
           e=$([ "$RUNNER_OS" = Windows ] && echo .exe || true); curl -s https://api.ipify.org; echo
           node ci/two.js ${{ matrix.role }} ${{ matrix.role == 'host' && 300 || 200 }} 1.2.0=./bin/old$e new=./bin/link$e old-relays-off=./bin/gone$e
       - name: Real room, invite link and chat with the new program
-        if: matrix.role == 'join'
+        if: matrix.role == 'join' && matrix.win == 'host'
         run: |
           cp u/opt/sugar-chat/resources/app/rally-core app/; cp bin/link app/sugar-link; chmod +x app/sugar-link app/rally-core
           node link-test.js ./app/sugar-link; node internet-test.js
