@@ -1,6 +1,6 @@
 # Mac version (next version)
 
-- Built and tested by the "Build for Mac" workflow on GitHub's Intel Macs with macOS 26 ([run](https://github.com/Lucydev95/Sugar/actions/runs/51836579974)). `mac/test.sh` runs the installed app against the usual test scripts. Four of them needed a second try on these slow computers.
+- Built and tested by the "Build for Mac" workflow on GitHub's Intel Macs with macOS 26 ([run](https://github.com/Lucydev95/Sugar/actions/runs/51836579974)). `mac/test.sh` runs the installed app against the usual test scripts. Three of them needed a second try on these slow computers.
 - `mac-test.js` checks the signature and texts, the menu, closing to the menu bar, invite links, hosting and chat with an internet invite, sharing the screen, start at sign-in, the global talk key and the sound of one app: a 440 Hz tone is recorded while another app plays 880 Hz.
 - `mac-update-test.js` updates 1.2.0 to 1.2.1 inside the app with the chats kept, and refuses a 1.2.2 that does not start.
 - On these Macs macOS sometimes stops giving the sound of an app. `mac/app-audio.m` notices the silence and starts again, which leaves a gap of about a second.
