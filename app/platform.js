@@ -53,7 +53,8 @@ function installerFormat(platform = process.platform, files = fs) {
 // An Intel version on an Apple chip moves to the faster one with an update.
 function macChip() {
   return process.arch === "arm64" ||
-    require("electron").app?.runningUnderARM64Translation
+    (process.versions.electron &&
+      require("electron").app.runningUnderARM64Translation)
     ? "arm64"
     : "x64";
 }
