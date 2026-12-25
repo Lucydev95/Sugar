@@ -136,6 +136,21 @@ const channelMenu = (() => {
     attach(b, kind, name) {
       b.dataset.menu = name;
       b.oncontextmenu = (e) => open(e, kind, name);
+      // A Mac has no key of its own for this.
+      if (api.mac)
+        b.onkeydown = (e) => {
+          if (!e.shiftKey || e.key !== "F10") return;
+          const { left, bottom } = b.getBoundingClientRect();
+          e.preventDefault();
+          b.dispatchEvent(
+            new MouseEvent("contextmenu", {
+              bubbles: true,
+              cancelable: true,
+              clientX: left,
+              clientY: bottom,
+            }),
+          );
+        };
     },
     // The channel may be gone, or the role changed, while the menu is open.
     check() {

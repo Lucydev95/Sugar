@@ -77,6 +77,7 @@ app.whenReady().then(async () => {
     ]);
     const heard = [];
     listener.stdout.on("data", (d) => heard.push(d));
+    listener.stderr.on("data", (d) => console.log("  helper: " + d));
     const ended = new Promise((r) => listener.on("exit", r));
     await wait(5000);
     const sound = Buffer.concat(heard);
@@ -219,20 +220,40 @@ app.whenReady().then(async () => {
       });
       await wait(1000);
       assert.deepEqual(await p.evaluate(() => talk), [], "The helper runs");
-      const pressed = (() => {
-        try {
-          run(
-            "osascript",
-            "-e",
-            'tell application "System Events" to key down (key code 97)',
-          );
-          return true;
-        } catch {
-          return false;
+    });
+    await part("full screen", async () => {
+      const full = () =>
+        app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()[0].isFullScreen(),
+        );
+      async function reaches(want, what) {
+        const start = Date.now();
+        while ((await full()) !== want) {
+          assert(Date.now() - start < 15000, what);
+          await wait(50);
         }
-      })();
-      await wait(500);
-      return `press sent ${pressed}, seen ${await p.evaluate(() => talk)}`;
+        return Date.now() - start;
+      }
+      const times = [];
+      for (const pause of [2000, 0]) {
+        await p.evaluate(() => document.documentElement.requestFullscreen());
+        times.push(await reaches(true, "enter"));
+        await wait(pause);
+        await p.evaluate(() => document.exitFullscreen());
+        times.push(await reaches(false, "leave after " + pause));
+        assert(await p.evaluate(() => !document.fullscreenElement));
+        await wait(1500);
+      }
+      // Closing from full screen must not leave a black screen behind.
+      await p.evaluate(() => document.documentElement.requestFullscreen());
+      await reaches(true, "enter");
+      await wait(1500);
+      await p.evaluate(() => api.windowAction("hide"));
+      await becomes(false);
+      assert.equal(await full(), false);
+      await app.evaluate(({ app }) => app.emit("activate"));
+      await becomes(true);
+      return times.join(" ") + " ms";
     });
     await part("start at sign-in", async () => {
       return p
@@ -242,6 +263,20 @@ app.whenReady().then(async () => {
           return JSON.stringify([on, off]);
         })
         .catch((e) => "not kept here: " + e.message);
+    });
+    await part("global talk key", async () => {
+      // Outside the app, to see the helper alone.
+      const helper = spawn(path.join(helpers, "rally-core"), ["--talk", "6"]);
+      let seen = "";
+      helper.stdout.on("data", (d) => (seen += d));
+      helper.stderr.on("data", (d) => (seen += d));
+      await wait(500);
+      const script =
+        "ObjC.import('CoreGraphics'); for (const down of [true, false]) { $.CGEventPost(0, $.CGEventCreateKeyboardEvent($(), 97, down)); delay(0.5); }";
+      run("osascript", "-l", "JavaScript", "-e", script);
+      await wait(300);
+      helper.kill();
+      assert.equal(seen, "1\n0\n");
     });
     if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
   } finally {

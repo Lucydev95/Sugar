@@ -22,13 +22,15 @@ case $1 in
     export PLAYER="$PWD/mac-electron-$2/Electron.app/Contents/MacOS/Electron"
     # Without Apple's signature macOS says no, but it must not say "damaged".
     spctl --assess --type execute -vv /Applications/SugarChat.app
-    perl -e 'alarm shift; exec @ARGV' 400 node mac-test.js || failed="$failed mac-test.js"
+    system_profiler SPAudioDataType
+    perl -e 'alarm shift; exec @ARGV' 400 env SHOT=shots/mac.png node mac-test.js || failed="$failed mac-test.js"
     node mac-update-test.js images || failed="$failed mac-update-test.js"
     ;;
-  logic) names="admin backup party robustness privacy core server transfer social-history hardware codec consent cleanup effects cutoff golive-logic matrix platform invite internet link diagnostics emoji find posts presence rollback final handover support data klipy lang servers" ;;
+  logic) names="admin backup party robustness privacy core server transfer social-history hardware codec consent cleanup effects cutoff golive-logic matrix platform invite internet diagnostics emoji find posts presence rollback final handover support data klipy lang servers" ;;
   screens1) names="rules-ui support-ui handover-ui channel-menu admin-ui recovery rooms social inbox appearance voice private-ui lang-ui data-ui servers-ui hide-ip" ;;
   screens2) names="party-ui music emoji-ui find-ui posts-ui social-all-ui final-ui media-route desktop theme ui-together idle controller golive" ;;
 esac
+[ "$1" != logic ] || one node link-test.js app/sugar-link
 for name in ${names:-}; do one node "$name-test.js"; done
 echo "FAILED:${failed:- none}"
 [ -z "$failed" ]

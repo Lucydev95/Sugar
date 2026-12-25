@@ -70,7 +70,7 @@ jobs:
           cp /Applications/SugarChat.app/Contents/Resources/app/{rally-core,sugar-link} app/
           npm install --no-save --no-audit --no-fund playwright@1.66.1
       - run: bash mac/test.sh ${{ matrix.group }} "$CHIP"
-        env: {EXE: /Applications/SugarChat.app/Contents/MacOS/SugarChat, SHOT: shots/mac.png}
+        env: {EXE: /Applications/SugarChat.app/Contents/MacOS/SugarChat}
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: 'shots-${{ matrix.group }}-${{ env.CHIP }}', path: shots, if-no-files-found: ignore, retention-days: 3}

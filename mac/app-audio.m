@@ -9,6 +9,11 @@
 #import <Foundation/Foundation.h>
 #import <libproc.h>
 
+// Says which step macOS refused. Sugar ignores this, tests print it.
+static bool failed(const char *step, OSStatus status) {
+    if (status) fprintf(stderr, "%s: %d\n", step, (int)status);
+    return status != 0;
+}
 static pid_t windowOwner(CGWindowID number) {
     NSArray *list = CFBridgingRelease(
         CGWindowListCopyWindowInfo(kCGWindowListOptionIncludingWindow, number));
@@ -80,11 +85,12 @@ API_AVAILABLE(macos(14.2))
     wanted.name = @"SugarChat";
     wanted.privateTap = YES;
     wanted.muteBehavior = CATapUnmuted;
-    if (AudioHardwareCreateProcessTap(wanted, &tap)) return false;
+    if (failed("tap", AudioHardwareCreateProcessTap(wanted, &tap))) return false;
     AudioObjectPropertyAddress kind = at(kAudioTapPropertyFormat);
     AudioStreamBasicDescription form;
     UInt32 size = sizeof form;
-    if (AudioObjectGetPropertyData(tap, &kind, 0, NULL, &size, &form)) return false;
+    if (failed("format", AudioObjectGetPropertyData(tap, &kind, 0, NULL, &size, &form)))
+        return false;
     NSDictionary *setup = @{
         @kAudioAggregateDeviceNameKey : @"SugarChat",
         @kAudioAggregateDeviceUIDKey : NSUUID.UUID.UUIDString,
@@ -98,7 +104,8 @@ API_AVAILABLE(macos(14.2))
             @kAudioSubTapDriftCompensationKey : @YES
         } ],
     };
-    if (AudioHardwareCreateAggregateDevice((__bridge CFDictionaryRef)setup, &device))
+    if (failed("device", AudioHardwareCreateAggregateDevice((__bridge CFDictionaryRef)setup,
+                                                            &device)))
         return false;
     AVAudioFormat *from = [[AVAudioFormat alloc] initWithStreamDescription:&form];
     AVAudioFormat *to = [[AVAudioFormat alloc] initWithCommonFormat:AVAudioPCMFormatInt16
@@ -131,7 +138,7 @@ API_AVAILABLE(macos(14.2))
           if (fwrite(sound.int16ChannelData[0], 1, bytes, stdout) != bytes) exit(8);
           fflush(stdout);
         });
-    return !status && !AudioDeviceStart(device, reader);
+    return !failed("reader", status) && !failed("start", AudioDeviceStart(device, reader));
 }
 - (void)stop {
     if (reader) {
@@ -167,6 +174,8 @@ int main(int argc, char **argv) {
                     listener = nil;
                     apps = nowApps;
                     output = nowOutput;
+                    fprintf(stderr, "%lu playing, output %s\n", apps.count,
+                            output.UTF8String ?: "none");
                     if (apps.count && output) {
                         listener = [Listener new];
                         if ([listener start:apps output:output]) failures = 0;

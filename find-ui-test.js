@@ -149,7 +149,7 @@ const calm = (p) =>
 
   /* Search */
   await focus(b);
-  await b.keyboard.press("Control+k");
+  await b.keyboard.press("ControlOrMeta+k");
   await b.fill("#inboxQuery", "lighthouse");
   await b.waitForFunction(
     () => document.querySelectorAll(".inboxResult").length === 2,
