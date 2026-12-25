@@ -163,7 +163,7 @@ function install(win, { app, ipcMain, screen }) {
     const name = frameName,
       entry = { w, key: wanted.key, top: wanted.top };
     open.set(name, entry);
-    w.removeMenu();
+    w.removeMenu?.();
     const page = w.webContents;
     page.setWindowOpenHandler(() => ({ action: "deny" }));
     for (const type of ["will-navigate", "will-frame-navigate"])

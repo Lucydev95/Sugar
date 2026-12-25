@@ -365,7 +365,7 @@ function isReadingPrivate(id) {
     windowInUse() && chatWith === id && $("modal").open && !!$("dmList")
   );
 }
-// Sharing "All computer audio" on Windows sends everything the computer plays.
+// Sharing "All computer audio" sends everything the computer plays.
 const sharingAllSound = () =>
   !!display?.getAudioTracks().length && activeProfile?.shareAudio === "system";
 
@@ -465,7 +465,7 @@ function notificationFields(c, d, info) {
   c.append(
     el(
       "small",
-      tr("Only you hear these. Several at once become one sound. While you are deafened, only mentions and direct messages play unless you turn that off.{0}", api.windows
+      tr("Only you hear these. Several at once become one sound. While you are deafened, only mentions and direct messages play unless you turn that off.{0}", api.sharesSound
           ? tr(" They pause while you share all computer audio.")
           : ""),
     ),

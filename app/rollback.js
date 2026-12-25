@@ -62,8 +62,8 @@ async function previous(root, update, format) {
   return { dest, item };
 }
 
-// "restored" on Linux means the previous package is installed. On Windows
-// "closing" means its setup waits for this process to end.
+// "restored" on Linux means the previous package is installed. On Windows and
+// Mac, "closing" means the setup waits for this process to end.
 async function restore(profile, system = {}) {
   const {
     os = process.platform,
@@ -83,7 +83,9 @@ async function restore(profile, system = {}) {
     return "download";
   }
   const { dest, item } = found;
-  if (os === "win32") {
+  if (os === "win32" || os === "darwin") {
+    if (os === "darwin" && !require("./mac-install").replaceable())
+      return "failed";
     guard.edit(profile, (s) => {
       if (s.update) s.update.rollback = true;
     });

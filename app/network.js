@@ -66,7 +66,7 @@ function ownUpdates(c, model) {
   toggle(
     c,
     "autoInstall",
-    api.windows
+    api.windows || api.mac
       ? tr("Install downloaded updates when Sugar quits")
       : tr("Install and restart automatically outside rooms"),
     model,

@@ -257,9 +257,13 @@ function startupFields(root) {
       throw Error(
         api.windows
           ? tr("Windows did not save the startup setting. Try again.")
-          : tr(
-              "Sugar could not save the startup setting. Check that you can write to the autostart folder in your home folder.",
-            ),
+          : api.mac
+            ? tr(
+                "macOS did not save this. Allow SugarChat in System Settings, under General and Login Items, then try again.",
+              )
+            : tr(
+                "Sugar could not save the startup setting. Check that you can write to the autostart folder in your home folder.",
+              ),
       );
     }
   };

@@ -1,7 +1,8 @@
 "use strict";
 const path = require("node:path"),
   { spawn, execFile } = require("node:child_process");
-const windows = process.platform === "win32";
+const windows = process.platform === "win32",
+  mac = process.platform === "darwin";
 const run = require("node:util").promisify(execFile);
 const fs = require("node:fs");
 async function windowPid(id) {
@@ -60,6 +61,15 @@ function captureColor(display, platform, release) {
       /PQ|2084|HLG|B67|HDR|SCRGB|80_NITS/i.test(display.colorSpace || ""));
   const converted = Number(String(release).split(".")[2]) >= 26100;
   return { hdr, correct: hdr && !converted };
+}
+// Above other windows, on a Mac also above full-screen games.
+function float(w) {
+  w.setAlwaysOnTop(true, "screen-saver");
+  if (mac)
+    w.setVisibleOnAllWorkspaces(true, {
+      visibleOnFullScreen: true,
+      skipTransformProcessType: true,
+    });
 }
 function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
   let talk,
@@ -139,7 +149,7 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
       show: false,
       webPreferences: { sandbox: true, contextIsolation: true },
     }));
-    w.setAlwaysOnTop(true, "screen-saver");
+    float(w);
     w.setIgnoreMouseEvents(true);
     if (windows) w.setContentProtection(true);
     await w.loadFile(path.join(__dirname, "live.html"));
@@ -174,7 +184,11 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
     release();
     const errors = [];
     if (key && /^F([6-9]|10)$/.test(key)) {
-      if (!windows && (process.env.WAYLAND_DISPLAY || !process.env.DISPLAY))
+      if (
+        !windows &&
+        !mac &&
+        (process.env.WAYLAND_DISPLAY || !process.env.DISPLAY)
+      )
         errors.push("Use X11 for global talk");
       else {
         const child = (talk = spawn(
@@ -230,7 +244,7 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
           preload: path.join(__dirname, "hud-preload.js"),
         },
       }));
-      w.setAlwaysOnTop(true, "screen-saver");
+      float(w);
       w.setIgnoreMouseEvents(true);
       w.setContentProtection(true);
       await w.loadFile("hud.html");
@@ -240,7 +254,7 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
     hud.webContents.send("speakers", lines);
   });
   async function playing() {
-    if (windows) return [];
+    if (windows || mac) return [];
     const list = async (kind) =>
       JSON.parse(
         (await run("pactl", ["-f", "json", "list", kind], { timeout: 2500 }))
@@ -274,7 +288,7 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
     (await playing()).map(({ id, monitor, name }) => ({ id, monitor, name })),
   );
   async function gameSound(id, names) {
-    if (windows) return "process";
+    if (windows || mac) return "process";
     const [apps, pid] = await Promise.all([playing(), windowPid(id)]);
     const match = matchSound(apps, pid, names, parentPid);
     return match ? "app:" + match.id : "";
@@ -282,20 +296,23 @@ function install(handle, win, { BrowserWindow, globalShortcut, screen, app }) {
   handle("appSound", (id) => {
     endAudio();
     if (!id) return;
-    if (windows ? !windowId || id !== windowId : !allowed.has(id))
+    if (windows || mac ? !windowId || id !== windowId : !allowed.has(id))
       throw Error("Select an application");
-    const child = (audio = windows
-      ? spawn(path.join(__dirname, "sugar-audio.exe"), [id], {
-          windowsHide: true,
-        })
-      : spawn("parec", [
-          "--monitor-stream=" + id,
-          "--device=" + allowed.get(id),
-          "--format=s16le",
-          "--channels=2",
-          "--rate=48000",
-          "--latency-msec=40",
-        ]));
+    const child = (audio =
+      windows || mac
+        ? spawn(
+            path.join(__dirname, windows ? "sugar-audio.exe" : "sugar-audio"),
+            [id],
+            { windowsHide: true },
+          )
+        : spawn("parec", [
+            "--monitor-stream=" + id,
+            "--device=" + allowed.get(id),
+            "--format=s16le",
+            "--channels=2",
+            "--rate=48000",
+            "--latency-msec=40",
+          ]));
     child.on("error", () => {});
     child.stdout.on("data", (buf) => {
       if (child === audio) send("pcm", buf);
