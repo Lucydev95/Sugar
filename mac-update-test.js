@@ -73,7 +73,11 @@ async function update(to) {
   assert.equal(await p.evaluate(() => api.updates(true)), to);
   assert.equal(await p.evaluate((v) => api.stageUpdate(v), to), true);
   const start = Date.now();
+  // The script starts while Sugar closes, which can take a while.
+  const closed = new Promise((r) => sugar.process().once("exit", r));
   await p.evaluate(() => api.windowAction("quit")).catch(() => {});
+  const late = wait(60000).then(() => Promise.reject(Error("Still open")));
+  await Promise.race([closed, late]);
   await wait(1500);
   while (updating()) {
     assert(Date.now() - start < 180000, "The update did not end");
