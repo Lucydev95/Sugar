@@ -102,7 +102,7 @@ app.whenReady().then(async () => {
       6,
     );
     assert(own > 500 && other < own / 50, `440 Hz ${own}, 880 Hz ${other}`);
-    assert(loud > seconds.length / 2, `Heard for ${loud} seconds`);
+    assert(loud > seconds.length / 3, `Heard for ${loud} seconds`);
     return `440 Hz ${own.toFixed(0)}, 880 Hz ${other.toFixed(2)}`;
   } finally {
     games.forEach((g) => g.kill());

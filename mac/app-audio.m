@@ -174,7 +174,7 @@ int main(int argc, char **argv) {
         NSArray *apps = nil;
         NSString *output = nil;
         int failures = 0;
-        unsigned patience = 48000;
+        unsigned patience = 24000;
         for (;;) {
             @autoreleasepool {
                 if (getppid() != parent) return 0;
@@ -184,7 +184,7 @@ int main(int argc, char **argv) {
                 NSString *nowOutput = speakers();
                 // On a busy Mac a tap can go silent for good. A new one is heard
                 // again. An app that is just quiet is asked less and less often.
-                if (atomic_exchange(&heardSome, false)) patience = 48000;
+                if (atomic_exchange(&heardSome, false)) patience = 24000;
                 bool lost = listener && quiet > patience;
                 if (lost && patience < 48000 * 30) patience *= 2;
                 if (lost || ![nowApps isEqual:apps] ||

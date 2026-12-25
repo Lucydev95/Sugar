@@ -4,7 +4,7 @@
 name: Build for Mac
 on:
   workflow_dispatch:
-  push: {branches: [claude/project-thread-lt23pu], paths-ignore: ['mac-probe/**']}
+  push: {branches: [claude/project-thread-lt23pu]}
 permissions:
   contents: read
 # GitHub sometimes has no free Mac and gives up after 15 minutes. Then choose
