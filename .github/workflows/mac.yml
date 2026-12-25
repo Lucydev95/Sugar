@@ -7,13 +7,17 @@ on:
   push: {branches: [claude/project-thread-lt23pu]}
 permissions:
   contents: read
+# GitHub sometimes has no free Mac and gives up after 15 minutes. Then choose
+# "Re-run failed jobs" later.
+concurrency: {group: 'mac-${{ github.ref }}', cancel-in-progress: true}
 jobs:
   build:
     strategy:
+      fail-fast: false
       matrix:
         include:
-          - {chip: arm64, os: macos-15, triple: aarch64-apple-darwin}
-          - {chip: x64, os: macos-15-intel, triple: x86_64-apple-darwin}
+          - {chip: arm64, os: macos-26, triple: aarch64-apple-darwin}
+          - {chip: x64, os: macos-26-intel, triple: x86_64-apple-darwin}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env: {MACOSX_DEPLOYMENT_TARGET: '13.0'}
