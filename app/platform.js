@@ -4,6 +4,7 @@ const path = require("node:path"),
   os = require("node:os"),
   crypto = require("node:crypto");
 const { execFile } = require("node:child_process");
+const macInstall = require("./mac-install");
 const repo = "Lucydev95/Sugar";
 function newer(tag, version) {
   if (!/^v\d+\.\d+\.\d+$/.test(tag)) return false;
@@ -16,6 +17,7 @@ function newer(tag, version) {
 function installerFormat(platform = process.platform, files = fs) {
   // The Microsoft Store installs its version and its updates.
   if (platform === "win32") return process.windowsStore ? "STORE" : "EXE";
+  if (platform === "darwin") return "DMG";
   if (platform !== "linux") return "";
   function read(file) {
     try {
@@ -48,6 +50,14 @@ function installerFormat(platform = process.platform, files = fs) {
   return "";
 }
 
+// An Intel version on an Apple chip moves to the faster one with an update.
+function macChip() {
+  return process.arch === "arm64" ||
+    (process.versions.electron &&
+      require("electron").app.runningUnderARM64Translation)
+    ? "arm64"
+    : "x64";
+}
 function choose(data, version, platform, rpm) {
   if (data.draft || data.prerelease || !newer(data.tag_name, version))
     return null;
@@ -57,6 +67,8 @@ function select(data, platform, rpm) {
   const v = data.tag_name.slice(1);
   let name;
   if (platform === "win32") name = "Sugar-" + v + "-Setup-x64.exe";
+  else if (platform === "darwin")
+    name = "Sugar-" + v + "-mac-" + macChip() + ".dmg";
   else if (platform === "linux" && rpm === true) {
     // RPM release numbers can increase independently of the desktop version.
     const prefix = "sugar-chat-" + v + "-";
@@ -97,8 +109,8 @@ async function release(version, format) {
   const data = await github("releases/tags/v" + version);
   if (data.draft || data.tag_name !== "v" + version)
     throw Error("Missing verified installer");
-  const windows = format === "EXE";
-  return select(data, windows ? "win32" : "linux", format === "RPM");
+  const system = { EXE: "win32", DMG: "darwin" }[format] || "linux";
+  return select(data, system, format === "RPM");
 }
 async function github(route) {
   const r = await fetch("https://api.github.com/repos/" + repo + "/" + route, {
@@ -262,10 +274,22 @@ async function matches(file, item) {
     return false;
   }
 }
-// Only Windows runs its installer directly. It waits for this process to end.
+// Windows runs its installer directly, and a Mac a small script. Both wait for
+// this process to end.
+const onQuit = (platform) => ["win32", "darwin"].includes(platform);
 function startSetup(file, item, platform, pid, spawn, extra = []) {
-  if (platform !== "win32" || !verified(file, item)) return null;
-  const child = spawn(file, ["/S", "/WAITPID=" + pid, ...extra], {
+  if (!onQuit(platform) || !verified(file, item)) return null;
+  const [command, args] =
+    platform === "darwin"
+      ? macInstall.command(
+          file,
+          item,
+          pid,
+          path.join(path.dirname(file), "failed.txt"),
+          extra.includes("/REOPEN"),
+        )
+      : [file, ["/S", "/WAITPID=" + pid, ...extra]];
+  const child = spawn(command, args, {
     detached: true,
     stdio: "ignore",
     windowsHide: true,
@@ -289,7 +313,7 @@ function install(
   win,
   applyLinux = require("./linux-install").installLinux,
 ) {
-  const { shell } = require("electron");
+  const { shell, powerMonitor } = require("electron");
   const guard = require("./update-guard"),
     rollback = require("./rollback");
   const profile = app.getPath("userData"),
@@ -310,8 +334,11 @@ function install(
   });
   // Windows ends a setup that starts during shutdown.
   win?.on?.("session-end", () => (pending = null));
+  // So does the script on a Mac.
+  if (process.platform === "darwin")
+    powerMonitor?.on("shutdown", () => (pending = null));
   app.once("will-quit", () => {
-    if (!pending || process.platform !== "win32") return;
+    if (!pending || !onQuit(process.platform)) return;
     const { dest, item } = pending;
     guard.begin(profile, version, item);
     if (!launchUpdate(dest, item, process.platform, process.pid))
@@ -369,6 +396,8 @@ function install(
   handle("updateNotice", () => guard.takeNotice(profile));
   handle("stageUpdate", async (wanted) => {
     if (busy || !asset || wanted !== asset.v) return false;
+    if (process.platform === "darwin" && !macInstall.replaceable())
+      return false;
     const item = asset,
       at = epoch;
     busy = true;

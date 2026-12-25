@@ -59,7 +59,7 @@ const fs = require("node:fs"),
   await a.keyboard.type("match at eight");
   await a.press("#message", "Enter");
   await b.waitForSelector("#channels .tagged");
-  await b.keyboard.press("Control+k");
+  await b.keyboard.press("ControlOrMeta+k");
   await b.selectOption("#inboxMode", "Mentions");
   await b.waitForSelector(".inboxResult");
   await a.fill("#message", "@Novak <b>other</b>");

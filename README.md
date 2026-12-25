@@ -390,6 +390,31 @@ Direct modes share one compressed video stream across compatible viewers over se
 
 See TESTS.md for measured receiver performance and platform coverage.
 
+## Mac
+
+This version is new, has no download on the release page yet, and needs people with a real Mac to try it. It runs on macOS 13 or later, on Apple chips (M1 and later) and Intel.
+
+**Install:** open the `.dmg` file and drag SugarChat to Applications. Sugar has no paid Apple signature, so macOS stops it the first time. Try to open it once, then choose **Open Anyway** in **System Settings → Privacy & Security**. Updates that Sugar installs itself don't need this again.
+
+- **Permissions:** macOS asks before Sugar uses the microphone, the camera, the screen or its sound. After allowing the screen, restart Sugar. Without an Apple signature, macOS can ask again after an update.
+- **Streaming with sound** needs macOS 14.2 or later: the whole computer, or only the app of the shared window. The helper is `mac/app-audio.m`.
+- **Closing** the window keeps Sugar in the menu bar. **⌘Q** quits it.
+- **Updates** are installed when you quit. A script tests the new version first and keeps the old one if it does not start (`app/mac-install.js`). This needs SugarChat in Applications.
+- **After a crash** Sugar does not remember the invite of the room you were in, because macOS would ask for your password after every update.
+
+**Build:** with the Xcode command line tools, Rust and Node.js on a Mac:
+
+```sh
+chip=arm64 triple=aarch64-apple-darwin   # Intel: x64 and x86_64-apple-darwin
+export MACOSX_DEPLOYMENT_TARGET=13.0
+cargo build --manifest-path core/Cargo.toml --release --locked --target $triple
+cargo build --manifest-path link/Cargo.toml --release --locked --target $triple
+bash mac/fetch.sh $chip
+bash mac/package.sh $chip
+```
+
+Without a Mac, run **Build for Mac** under Actions on GitHub (`.github/workflows/mac.yml`). It builds both versions, tests them and publishes nothing.
+
 ## Build from source
 
 Use a Linux x64 build machine with Rust 1.90, Cargo, Node.js 22+, curl, unzip, Python 3, dpkg-deb, NSIS 3 CMake 3.31, nasm, make, pkg-config and x86-64 MinGW-w64 POSIX C/C++ compilers. Run in the source directory.
@@ -408,6 +433,8 @@ bash package.sh
 ```
 
 The release uses native Windows and Linux builds of sugar-link. To supply those builds, set SUGAR_LINK_WINDOWS and SUGAR_LINK_LINUX to absolute paths before running package.sh.
+
+The Mac version is built on any Mac, once for each kind of chip (`arm64` for Apple's, `x64` for Intel). See [Mac](#mac).
 
 To package the same Linux build for Nobara, install rpmbuild and run `bash build-rpm.sh` after packaging.
 

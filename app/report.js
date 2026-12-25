@@ -242,7 +242,10 @@ function build({ system, page, crashes, update }) {
     Object.values(processes),
   ])
     list.forEach(learn);
-  for (const text of ["yes no auto linux win32 hosting guest", "MB GB CPU"])
+  for (const text of [
+    "yes no auto linux win32 darwin hosting guest",
+    "MB GB CPU",
+  ])
     learn(text);
   lines.push("Sugar diagnostic report");
   learn(lines[0]);
@@ -250,10 +253,13 @@ function build({ system, page, crashes, update }) {
   line("Sugar", release(system.version));
   line(
     "Package",
-    oneOf(["EXE", "RPM", "DEB", "STORE"])(system.format) || "unknown",
+    oneOf(["EXE", "RPM", "DEB", "STORE", "DMG"])(system.format) || "unknown",
   );
   line("Electron", release(system.electron));
-  line("System", oneOf(["linux", "win32"])(system.platform) || "other");
+  line(
+    "System",
+    oneOf(["linux", "win32", "darwin"])(system.platform) || "other",
+  );
   line("System version", /^\d+(\.\d+){1,3}/.exec(system.release)?.[0]);
   line("Architecture", word(system.arch));
   line("Running for", measure(system.uptime / 60, " min"));

@@ -186,7 +186,12 @@ function listInbox() {
 }
 $("inbox").onclick = () => openInbox();
 document.addEventListener("keydown", (e) => {
-  if (!me || $("modal").open || !e.ctrlKey || e.key.toLowerCase() !== "k")
+  if (
+    !me ||
+    $("modal").open ||
+    !(api.mac ? e.metaKey : e.ctrlKey) ||
+    e.key.toLowerCase() !== "k"
+  )
     return;
   e.preventDefault();
   openInbox();

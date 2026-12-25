@@ -2740,6 +2740,21 @@ const polish = {
     "Nie udało się opublikować wiadomości głosowej",
   "Sending the voice message took too long":
     "Wysyłanie wiadomości głosowej trwało zbyt długo",
+  "Hide Sugar": "Ukryj Sugar",
+  "Hide other apps": "Ukryj inne aplikacje",
+  "Undo": "Cofnij",
+  "Redo": "Ponów",
+  "Cut": "Wytnij",
+  "Paste": "Wklej",
+  "Select all": "Zaznacz wszystko",
+  "Window": "Okno",
+  "Open System Settings": "Otwórz Ustawienia systemowe",
+  "Restart Sugar": "Uruchom Sugar ponownie",
+  "Only the app of the selected window": "Tylko aplikacja wybranego okna",
+  "macOS has to allow this first. Turn on SugarChat under Screen & System Audio Recording, then restart Sugar.": "macOS musi najpierw na to pozwolić. Włącz SugarChat w sekcji Nagrywanie ekranu i dźwięku systemowego, a potem uruchom Sugar ponownie.",
+  "Could not share with audio. Allow SugarChat in System Settings, under Privacy & Security and Screen & System Audio Recording, or choose video only.": "Nie udało się udostępnić z dźwiękiem. Zezwól aplikacji SugarChat w Ustawieniach systemowych, w sekcji Prywatność i ochrona, Nagrywanie ekranu i dźwięku systemowego, albo wybierz sam obraz.",
+  "macOS did not save this. Allow SugarChat in System Settings, under General and Login Items, then try again.": "macOS tego nie zapisał. Zezwól aplikacji SugarChat w Ustawieniach systemowych, w sekcji Ogólne, Rzeczy otwierane podczas logowania, i spróbuj ponownie.",
+  "Letter keys work inside Sugar. Global keys work in other apps while in voice. On a Mac keyboard, hold fn for F6 to F10.": "Klawisze liter działają w Sugar. Klawisze globalne działają też w innych aplikacjach podczas rozmowy. Na klawiaturze Maca przytrzymaj fn, aby użyć F6–F10.",
   "{0} and {1}": "{0} i {1}",
 };
 if (typeof module !== "undefined") module.exports = polish;
