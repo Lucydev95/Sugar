@@ -22,7 +22,8 @@ const problems = [];
 // One failing part must not hide the others.
 async function part(name, fn) {
   try {
-    console.log("OK " + name, (await fn()) ?? "");
+    const slow = wait(90000).then(() => Promise.reject(Error("Too slow")));
+    console.log("OK " + name, (await Promise.race([fn(), slow])) ?? "");
   } catch (e) {
     problems.push(name);
     console.log("FAILED " + name, e);
@@ -221,40 +222,6 @@ app.whenReady().then(async () => {
       await wait(1000);
       assert.deepEqual(await p.evaluate(() => talk), [], "The helper runs");
     });
-    await part("full screen", async () => {
-      const full = () =>
-        app.evaluate(({ BrowserWindow }) =>
-          BrowserWindow.getAllWindows()[0].isFullScreen(),
-        );
-      async function reaches(want, what) {
-        const start = Date.now();
-        while ((await full()) !== want) {
-          assert(Date.now() - start < 15000, what);
-          await wait(50);
-        }
-        return Date.now() - start;
-      }
-      const times = [];
-      for (const pause of [2000, 0]) {
-        await p.evaluate(() => document.documentElement.requestFullscreen());
-        times.push(await reaches(true, "enter"));
-        await wait(pause);
-        await p.evaluate(() => document.exitFullscreen());
-        times.push(await reaches(false, "leave after " + pause));
-        assert(await p.evaluate(() => !document.fullscreenElement));
-        await wait(1500);
-      }
-      // Closing from full screen must not leave a black screen behind.
-      await p.evaluate(() => document.documentElement.requestFullscreen());
-      await reaches(true, "enter");
-      await wait(1500);
-      await p.evaluate(() => api.windowAction("hide"));
-      await becomes(false);
-      assert.equal(await full(), false);
-      await app.evaluate(({ app }) => app.emit("activate"));
-      await becomes(true);
-      return times.join(" ") + " ms";
-    });
     await part("start at sign-in", async () => {
       return p
         .evaluate(async () => {
@@ -279,8 +246,64 @@ app.whenReady().then(async () => {
       assert.equal(seen, "1\n0\n");
     });
     if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+    await part("full screen", async () => {
+      const full = () =>
+        app.evaluate(({ BrowserWindow }) =>
+          BrowserWindow.getAllWindows()[0].isFullScreen(),
+        );
+      async function reaches(want, what) {
+        const start = Date.now();
+        while ((await full()) !== want) {
+          assert(Date.now() - start < 15000, what);
+          await wait(50);
+        }
+        return Date.now() - start;
+      }
+      const times = [];
+      app.on("console", (m) => console.log("  " + m.text()));
+      await app.evaluate(({ BrowserWindow }) => {
+        const [w] = BrowserWindow.getAllWindows(),
+          start = Date.now();
+        for (const name of [
+          "enter-full-screen",
+          "leave-full-screen",
+          "enter-html-full-screen",
+          "leave-html-full-screen",
+        ])
+          w.on(name, () =>
+            console.log(name, Date.now() - start, w.isFocused()),
+          );
+      });
+      for (const pause of [2000, 0]) {
+        await p.evaluate(
+          () => void document.documentElement.requestFullscreen(),
+        );
+        times.push(await reaches(true, "enter"));
+        await wait(pause);
+        await p.evaluate(() => void document.exitFullscreen());
+        times.push(await reaches(false, "leave after " + pause));
+        assert(await p.evaluate(() => !document.fullscreenElement));
+        await wait(1500);
+      }
+      // Closing from full screen must not leave a black screen behind.
+      await p.evaluate(() => void document.documentElement.requestFullscreen());
+      await reaches(true, "enter");
+      await wait(1500);
+      await p.evaluate(() => api.windowAction("hide"));
+      await becomes(false);
+      assert.equal(await full(), false);
+      await app.evaluate(({ app }) => app.emit("activate"));
+      await becomes(true);
+      return times.join(" ") + " ms";
+    });
   } finally {
-    await app.close();
+    // Stuck in full screen it may not close.
+    const child = app.process();
+    await Promise.race([app.close(), wait(15000)]);
+    if (child.exitCode === null && child.signalCode === null) {
+      problems.push("quitting");
+      child.kill("SIGKILL");
+    }
   }
   await part("nothing keeps running", async () => {
     await wait(2000);
