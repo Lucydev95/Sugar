@@ -18,7 +18,7 @@ for dir in "$stage"/deb/opt/sugar-chat "$stage/windows";do
 done
 test ! -f "$stage"/windows/resources/app/rally-core || mv "$stage"/windows/resources/app/rally-core build-helper
 test ! -f "$stage/windows/resources/app/sugar-link" || mv "$stage/windows/resources/app/sugar-link" "$stage/"
-cp "${SUGAR_LINK_WINDOWS:-link/target/x86_64-pc-windows-gnu/release/sugar-link.exe}" "$stage"/windows/resources/app/
+cp "${SUGAR_LINK_WINDOWS:?needs the sugar-link.exe built on Windows, see README}" "$stage"/windows/resources/app/
 cp "${SUGAR_LINK_LINUX:-link/target/release/sugar-link}" "$stage"/deb/opt/sugar-chat/resources/app/
 cp sugar-audio.exe "$stage"/windows/resources/app/
 cp encoder/ffbuild-win/ffmpeg.exe "$stage"/windows/resources/app/sugar-encoder.exe

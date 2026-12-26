@@ -10,9 +10,9 @@ const targets = {
     { host: "stun.l.google.com", port: 19302 },
     { host: "stun.cloudflare.com", port: 3478 },
   ],
-  // The relays in link/src/main.rs, from iroh 0.95.1 (iroh::defaults::prod).
+  // The relays in link/src/main.rs, from iroh 1.7.0 (iroh::defaults::prod).
   relays: ["use1-1", "usw1-1", "euc1-1", "aps1-1"].map((name) => ({
-    host: name + ".relay.n0.iroh-canary.iroh.link",
+    host: name + ".relay.n0.iroh.link",
     port: 443,
   })),
 };

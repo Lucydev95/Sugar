@@ -410,6 +410,11 @@ const parts = {
     await d.sees("one");
     await current(a, b);
     await current(a, c);
+    // The others have to know the relay, or they can't look for Ben there.
+    if (real) {
+      await until("link online", () => a.hand.front());
+      await sleep(3000);
+    }
     a.crash();
     // Only the first stand-in takes over.
     await hostedBy(b, c, d);
