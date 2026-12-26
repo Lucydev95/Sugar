@@ -426,6 +426,8 @@ const shot = (p, name) =>
   await a.waitForSelector("article:has-text('one minute')");
   await chat.waitForSelector("article:has-text('one minute')");
   await chat.click("#library");
+  // With a KLIPY key the picker opens on GIF search.
+  await chat.click("#content .tabs button:text-is('GIFs & stickers')");
   await chat.waitForSelector("#content .bigGrid img");
   await shot(chat, "chat-library.png");
   await chat.click("#content .bigGrid button:has-text('hype')");

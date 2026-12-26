@@ -7,6 +7,7 @@
 - **What a server tells:** a member can ask "is anybody here?" without joining (`glance` in `core/src/presence.rs`). The answer is only yes or no. Strangers and banned people get none, and invisible members don't count. The host has to update for the dot to work.
 - **Internet address that stays:** a server shared by internet link keeps the same address after a restart, and goes back online there when it is hosted again (`address` in `app/internet.js`). Before, members needed a new link each time. Old links still end when the server closes: only people who were members before get back in. Tests: `servers-test.js`, `servers-ui-test.js`.
 - **Internet invites on the current Iroh:** `sugar-link` moves from Iroh 0.95.1 to 1.7.0 (`link/`), so it has to be rebuilt for every platform. The free relays for 0.95 were promised only until 30 September 2026 and may stop at any time, which would end internet invites in 1.2.0 and older. Links keep their format, and links made before still work. Old and new versions still reach each other while the old relays run: a new host also waits on the old relay, and a new guest tries it after 3 seconds. **Check my connection** tests the new relays (`app/probe.js`).
+- **Fix:** a script error that could appear while the window was still loading (`settleArt` in `app/emoji.js` ran before `app/gif-search.js` was there).
 - **Building for Windows:** `rally-core.exe` is now built on Windows, like `sugar-link.exe`. Built with MinGW and the current Rust, it crashed at start. `package.sh` needs `SUGAR_CORE_WINDOWS`.
 
 ## 1.2.0
