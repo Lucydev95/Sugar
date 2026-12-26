@@ -11,11 +11,11 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
-      - run: rustup update stable --no-self-update && cargo build --manifest-path link/Cargo.toml --release --locked
+      - run: rustup update stable --no-self-update && cargo build --manifest-path link/Cargo.toml --release --locked && cargo build --manifest-path core/Cargo.toml --release --locked && mkdir winlink && cp link/target/release/sugar-link.exe core/target/release/rally-core.exe winlink/ && ./winlink/rally-core.exe --song
         shell: bash
         env: {RUSTFLAGS: '-C target-feature=+crt-static'}
       - uses: actions/upload-artifact@v4
-        with: {name: winlink, path: link/target/release/sugar-link.exe, retention-days: 3}
+        with: {name: winlink, path: winlink, retention-days: 3}
   build:
     needs: winlink
     runs-on: ubuntu-24.04
@@ -67,7 +67,7 @@ jobs:
     timeout-minutes: 45
     strategy:
       fail-fast: false
-      matrix: {part: [logic, ui1, ui2, ui3, ui4, ui5, slow]}
+      matrix: {part: [logic, ui1, ui2, ui3, ui4, ui5, slow, klipy]}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with: {persist-credentials: false}
@@ -83,7 +83,7 @@ jobs:
           $dir = "$env:LOCALAPPDATA\Programs\-Sugar-"
           Copy-Item "$dir\resources\app\*.exe" .\app\ -Force
           $env:EXE = "$dir\-Sugar-.exe"
-          node ci/win.js ${{ matrix.part }}
+          if ('${{ matrix.part }}' -eq 'klipy') { node ci/real-klipy.js } else { node ci/win.js ${{ matrix.part }} }
           exit $LASTEXITCODE
   windows:
     needs: build

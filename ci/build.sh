@@ -13,10 +13,9 @@ S
 # The Store's first version kept its data elsewhere, so its update is tested too.
 curl -fsSL https://github.com/Lucydev95/Sugar/releases/download/v1.1.0/Sugar-1.1.0-Setup-x64.exe -o w/first.exe
 echo "97f47fde781a3d0dc243aab7f428b1ff21d0a4a621fa8a5d37cda30355dbc9ed  w/first.exe" | sha256sum -c
-rustup update stable --no-self-update >/dev/null; rustup target add x86_64-pc-windows-gnu; rustc --version
+rustup update stable --no-self-update >/dev/null; rustc --version
 cargo build -q --manifest-path core/Cargo.toml --release --locked &
 cargo build -q --manifest-path link/Cargo.toml --release --locked &
-CARGO_TARGET_DIR=$root/core/target-win cargo build -q --manifest-path core/Cargo.toml --release --locked --target x86_64-pc-windows-gnu &
 CARGO_TARGET_DIR=$root/core/target-headless cargo build -q --manifest-path core/Cargo.toml --release --locked --features headless &
 for j in $(jobs -p); do wait $j; done
 core=core/target/release/rally-core link=link/target/release/sugar-link small=core/target-headless/release/rally-core
@@ -44,7 +43,7 @@ linux(){
 }
 7z x -y -ow/u w/Sugar-1.2.0-Setup-x64.exe >/dev/null; mv w/u/sugar-update/new w/old; rm -f w/old/Uninstall.exe; ls w/old
 cp -r w/old w/win; cp -r app/. w/win/resources/app/
-cp core/target-win/x86_64-pc-windows-gnu/release/rally-core.exe winlink/sugar-link.exe w/win/resources/app/
+cp winlink/rally-core.exe winlink/sugar-link.exe w/win/resources/app/
 7z x -y -ow/f w/first.exe >/dev/null; mv w/f/sugar-update/new w/first; rm -f w/first/Uninstall.exe
 # windows <version> <file name> [language id to force]
 windows(){ v=$1; s=w/s-$2/stage
