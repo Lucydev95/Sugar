@@ -239,12 +239,23 @@ const pictures = () => asked.filter((r) => r.url.host !== "api.klipy.com");
   await b.waitForTimeout(400);
   assert.equal(pictures().length, seen);
   await shot(b, "asking");
+  // In a low window too, the chat stays at the newest message when a GIF opens.
+  await apps[1].evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].setBounds({ width: 1024, height: 680 }),
+  );
+  await b.waitForFunction(() => innerHeight < 700);
+  const fromEnd = () =>
+    b.evaluate(() => {
+      const f = $("feed");
+      return f.scrollHeight - f.scrollTop - f.clientHeight;
+    });
   await ask.first().getByText("Show", { exact: true }).click();
   await loaded(b, "#posts .klipyGif");
   assert.equal(await b.evaluate(() => prefs.klipy), null);
   await b.evaluate(() => render(true));
   await ask.first().getByText("Always show", { exact: true }).click();
   assert.equal(await ask.count(), 0);
+  assert((await fromEnd()) < 45, "away from the newest message");
   await loaded(b, "#posts .klipyGif");
   assert.equal(
     await b.evaluate(() => JSON.parse(localStorage.sugarPrefs).klipy),

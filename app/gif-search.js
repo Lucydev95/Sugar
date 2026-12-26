@@ -70,6 +70,14 @@ function gifMessage(url) {
     const show = once || prefs.klipy === true;
     if (show === shown) return;
     shown = show;
+    // The GIF is taller than the question. Whoever reads the newest message stays there.
+    const feed = box.closest("#feed"),
+      atEnd =
+        feed && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 45;
+    fill(show);
+    if (atEnd) feed.scrollTop = feed.scrollHeight;
+  };
+  function fill(show) {
     box.classList.toggle("asking", !show);
     if (show)
       return box.replaceChildren(
@@ -90,7 +98,7 @@ function gifMessage(url) {
     if (prefs.klipy !== false)
       button(row, tr("Always show"), () => allowGifs(true)).className =
         "primary";
-  };
+  }
   box.settle();
   return box;
 }

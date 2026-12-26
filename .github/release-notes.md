@@ -9,10 +9,14 @@
 
 Older versions offer this update by themselves. **Update the host first**, then everyone else.
 
+## New in 1.3.1
+
+- **GIF search asks more clearly**: Sugar doesn't track you, but KLIPY may use your searches and IP address for statistics and ads. Sugar now says so and waits until you accept. If you turned GIF search on in 1.3.0, it asks once more.
+
 ## New in 1.3
 
 - **Internet invites on new relays**: the free relays that 1.2 and older use were promised only until September 2026 and can stop at any time. **Please update everyone**, because internet invites in older versions end when they stop. Until then, old and new versions still reach each other, and old links keep working.
-- **GIF search**: open the picker next to the message box and search KLIPY. It is off until you allow it, because KLIPY then sees your searches and IP address. **Settings → Network & updates** turns it on or off.
+- **GIF search**: open the picker next to the message box and search KLIPY. It is off until you accept it. **Settings → Network & updates** turns it on or off.
 - **Your servers**: the start screen lists the servers you joined. A green dot shows where somebody is online, and one click takes you back in without an invite. Servers you joined before appear after you join them once more.
 - **Internet address that stays**: a server shared by internet link comes back at the same address when it is hosted again.
 
