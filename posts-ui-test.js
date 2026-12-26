@@ -307,7 +307,8 @@ async function shot(p, name) {
   await a.check("#anonymous");
   await a.selectOption("#pollEnds", "86400");
   await a.click("#pollCreate");
-  const last = b.locator("#posts .poll").last();
+  // Until the new poll arrives, the last one is the poll before it.
+  const last = b.locator("#posts .poll", { hasText: "Which evenings work?" });
   await last.locator(".pollOption:enabled").nth(0).click();
   await last.locator('.pollOption[aria-pressed="true"]').waitFor();
   await last.locator(".pollOption").nth(1).click();
