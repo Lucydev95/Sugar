@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1
+
+- **KLIPY says plainly that it may track:** Sugar doesn't track anyone, but KLIPY may use searches and IP addresses for statistics and ads. The question before the first GIF search now says so and has to be accepted (`gifQuestion` in `app/gif-search.js`). The same is said on a received GIF, next to **Show** and **Always show**, and at the switch in Settings (`app/network.js`), in all three languages.
+- **Fix:** opening a GIF at the bottom of the chat no longer leaves new messages out of view (`gifMessage` in `app/gif-search.js`).
+- **Asked again:** whoever turned GIF search on in 1.3.0 is asked once more, because that question didn't mention tracking (`klipyTold` in `app/settings.js`). Test: `gif-search-ui-test.js`.
+
 ## 1.3.0
 
 - **GIF search is on:** `app/klipy.js` has the key that KLIPY approved. How it works is under 1.2.0. The privacy pages name KLIPY in all three languages.

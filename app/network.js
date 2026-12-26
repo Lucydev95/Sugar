@@ -138,7 +138,7 @@ function networkSettings(c, model) {
     c.append(
       el(
         "small",
-        tr("KLIPY is an outside company. While this is on, it gets your GIF searches and your IP address."),
+        tr("KLIPY is an outside company. While this is on, it gets your GIF searches and your IP address, and may track them for statistics and ads. Sugar doesn't track you."),
       ),
     );
   }

@@ -59,6 +59,8 @@ const defaults = {
   adaptive: true,
   sharePreviews: true,
   klipy: null,
+  // Whether the question about KLIPY said that it may track. In 1.3.0 it did not.
+  klipyTold: true,
   clipSeconds: 60,
   clipKey: false,
   autoCheck: true,
@@ -87,6 +89,9 @@ try {
   // Keep existing download choices. Upgraded profiles can enable installation in Settings.
   if ("autoDownload" in previousPrefs && !("autoInstall" in previousPrefs))
     prefs.autoInstall = false;
+  // Ask again, because that yes was given without knowing it.
+  if (previousPrefs.klipy === true && !previousPrefs.klipyTold)
+    prefs.klipy = null;
   // Respect an earlier choice to keep the microphone unprocessed.
   if (previousPrefs.noise === false && !("denoise" in previousPrefs))
     prefs.denoise = false;

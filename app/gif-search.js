@@ -70,6 +70,14 @@ function gifMessage(url) {
     const show = once || prefs.klipy === true;
     if (show === shown) return;
     shown = show;
+    // The GIF is taller than the question. Whoever reads the newest message stays there.
+    const feed = box.closest("#feed"),
+      atEnd =
+        feed && feed.scrollHeight - feed.scrollTop - feed.clientHeight < 45;
+    fill(show);
+    if (atEnd) feed.scrollTop = feed.scrollHeight;
+  };
+  function fill(show) {
     box.classList.toggle("asking", !show);
     if (show)
       return box.replaceChildren(
@@ -78,7 +86,9 @@ function gifMessage(url) {
       );
     box.replaceChildren(
       el("b", tr("GIF from KLIPY")),
-      el("small", tr("Loading it shows KLIPY your IP address.")),
+      el("small", tr(
+          "Loading it shows KLIPY your IP address. KLIPY may track it for statistics and ads.",
+        )),
     );
     const row = group(box, "gifChoices");
     button(row, tr("Show"), () => {
@@ -88,7 +98,7 @@ function gifMessage(url) {
     if (prefs.klipy !== false)
       button(row, tr("Always show"), () => allowGifs(true)).className =
         "primary";
-  };
+  }
   box.settle();
   return box;
 }
@@ -105,6 +115,13 @@ function gifQuestion(list) {
       ),
     ),
     el(
+      "b",
+      tr(
+        "Sugar doesn't track you, but KLIPY may. It can use your searches and IP address for statistics and ads.",
+      ),
+      "gifNotice",
+    ),
+    el(
       "p",
       tr(
         "KLIPY is for people aged 13 or older, and 16 or older in the EU. You can turn this off again in Settings, under Network & updates.",
@@ -112,7 +129,7 @@ function gifQuestion(list) {
     ),
   );
   const row = group(box, "row");
-  const yes = button(row, tr("Turn on"), () => allowGifs(true), "check");
+  const yes = button(row, tr("Accept and turn on"), () => allowGifs(true), "check");
   yes.id = "gifsOn";
   yes.className = "primary";
   button(row, tr("Keep off"), () => allowGifs(false), "x").id = "gifsOff";

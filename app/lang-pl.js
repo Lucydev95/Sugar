@@ -26,16 +26,18 @@ const polish = {
   "Sent a GIF": "Wysłano GIF",
   "This GIF could not be loaded.": "Nie udało się wczytać tego GIF-a.",
   "GIF from KLIPY": "GIF z KLIPY",
-  "Loading it shows KLIPY your IP address.":
-    "Wczytanie go pokaże KLIPY Twój adres IP.",
+  "Loading it shows KLIPY your IP address. KLIPY may track it for statistics and ads.":
+    "Wczytanie go pokaże KLIPY Twój adres IP. Firma może go śledzić na potrzeby statystyk i reklam.",
   Show: "Pokaż",
   "Always show": "Zawsze pokazuj",
   "Search GIFs with KLIPY?": "Wyszukiwać GIF-y w KLIPY?",
   "KLIPY is an outside company with its own rules. It did not make or approve Sugar. It gets the words you search for and your IP address. GIFs that others send you load from KLIPY too. It never gets your name or your messages.":
     "KLIPY to zewnętrzna firma z własnymi zasadami. Nie stworzyła ani nie zatwierdziła Sugar. Otrzymuje wyszukiwane przez Ciebie słowa i Twój adres IP. GIF-y wysyłane przez innych też wczytują się z KLIPY. Nigdy nie otrzymuje Twojej nazwy ani wiadomości.",
+  "Sugar doesn't track you, but KLIPY may. It can use your searches and IP address for statistics and ads.":
+    "Sugar Cię nie śledzi, ale KLIPY może to robić. Firma może wykorzystywać Twoje wyszukiwania i adres IP do statystyk i reklam.",
   "KLIPY is for people aged 13 or older, and 16 or older in the EU. You can turn this off again in Settings, under Network & updates.":
     "KLIPY jest dla osób, które mają co najmniej 13 lat, a w UE co najmniej 16 lat. Możesz to później wyłączyć w Ustawieniach, w sekcji Sieć i aktualizacje.",
-  "Turn on": "Włącz",
+  "Accept and turn on": "Akceptuję, włącz",
   "Keep off": "Pozostaw wyłączone",
   "Its privacy policy": "Polityka prywatności KLIPY",
   "Too many searches right now. Try again in a while.":
@@ -45,8 +47,8 @@ const polish = {
   "GIF search is not available in this version.":
     "Wyszukiwanie GIF-ów nie jest dostępne w tej wersji.",
   "GIF search and GIFs from KLIPY": "Wyszukiwanie GIF-ów i GIF-y z KLIPY",
-  "KLIPY is an outside company. While this is on, it gets your GIF searches and your IP address.":
-    "KLIPY to zewnętrzna firma. Gdy ta opcja jest włączona, otrzymuje Twoje wyszukiwania GIF-ów i Twój adres IP.",
+  "KLIPY is an outside company. While this is on, it gets your GIF searches and your IP address, and may track them for statistics and ads. Sugar doesn't track you.":
+    "KLIPY to zewnętrzna firma. Gdy ta opcja jest włączona, otrzymuje Twoje wyszukiwania GIF-ów i Twój adres IP i może je śledzić na potrzeby statystyk i reklam. Sugar Cię nie śledzi.",
   "Your data": "Twoje dane",
   "Open folder": "Otwórz folder",
   "The folder could not be opened.": "Nie udało się otworzyć folderu.",

@@ -603,6 +603,10 @@ img.footArt {
 .gifQuestion h4 {
   position: static;
 }
+.gifNotice {
+  display: block;
+  margin: 10px 0;
+}
 .poweredBy {
   margin-left: auto;
   flex: none;

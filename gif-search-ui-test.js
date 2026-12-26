@@ -156,6 +156,8 @@ const pictures = () => asked.filter((r) => r.url.host !== "api.klipy.com");
   await a.waitForSelector("#gifsOn");
   await shot(a, "question");
   assert(await a.isDisabled("#emojiSearch"));
+  assert.match(await a.innerText(".gifNotice"), /KLIPY may.*statistics and ads/);
+  assert.equal((await a.innerText("#gifsOn")).trim(), "Accept and turn on");
   await a.waitForTimeout(400);
   assert.equal(asked.length, 0, "asked before a yes");
   await a.click("#gifsOn");
@@ -232,16 +234,28 @@ const pictures = () => asked.filter((r) => r.url.host !== "api.klipy.com");
   // The reader has not agreed, so nothing loads until they do.
   const ask = b.locator("#posts .klipyGif.asking");
   await ask.first().waitFor();
+  assert.match(await ask.first().innerText(), /KLIPY may track/);
   const seen = pictures().length;
   await b.waitForTimeout(400);
   assert.equal(pictures().length, seen);
   await shot(b, "asking");
+  // In a low window too, the chat stays at the newest message when a GIF opens.
+  await apps[1].evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].setBounds({ width: 1024, height: 680 }),
+  );
+  await b.waitForFunction(() => innerHeight < 700);
+  const fromEnd = () =>
+    b.evaluate(() => {
+      const f = $("feed");
+      return f.scrollHeight - f.scrollTop - f.clientHeight;
+    });
   await ask.first().getByText("Show", { exact: true }).click();
   await loaded(b, "#posts .klipyGif");
   assert.equal(await b.evaluate(() => prefs.klipy), null);
   await b.evaluate(() => render(true));
   await ask.first().getByText("Always show", { exact: true }).click();
   assert.equal(await ask.count(), 0);
+  assert((await fromEnd()) < 45, "away from the newest message");
   await loaded(b, "#posts .klipyGif");
   assert.equal(
     await b.evaluate(() => JSON.parse(localStorage.sugarPrefs).klipy),
@@ -289,6 +303,16 @@ const pictures = () => asked.filter((r) => r.url.host !== "api.klipy.com");
   await b.click("#library");
   assert.equal(await b.getByRole("tab", { name: "GIF search" }).count(), 0);
   await b.click("#close");
+  // A yes from 1.3.0, which did not say that KLIPY may track, is asked again.
+  for (const [told, kept] of [[undefined, null], [true, true]]) {
+    await b.evaluate((klipyTold) => {
+      const saved = { ...prefs, klipy: true, klipyTold };
+      localStorage.sugarPrefs = JSON.stringify(saved);
+    }, told);
+    await b.reload();
+    await b.waitForSelector("#nickname");
+    assert.equal(await b.evaluate(() => prefs.klipy), kept);
+  }
   // Refusing in the picker removes the search from it.
   await a.evaluate(() => {
     prefs.klipy = null;
