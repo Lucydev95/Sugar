@@ -129,12 +129,11 @@ for (const bad of [null, {}, { result: false }, { result: true, data: {} }])
   ]);
   for (const origin of images) assert(klipy.picture(origin + "/a.webp"));
   // A key needs the privacy page to say so.
-  const page = path.join(__dirname, "docs/privacy.html");
-  if (ownKey && fs.existsSync(page))
-    assert(
-      fs.readFileSync(page, "utf8").includes("KLIPY"),
-      "docs/privacy.html needs the text in store/privacy-klipy.md",
-    );
+  for (const name of ["privacy", "privacy.hu", "privacy.pl"]) {
+    const page = path.join(__dirname, "docs", name + ".html");
+    if (ownKey && fs.existsSync(page))
+      assert(fs.readFileSync(page, "utf8").includes("KLIPY"), page);
+  }
   console.log("GIF search passed" + (ownKey ? "" : " (no key: search hidden)"));
 })().catch((e) => {
   console.error(e);
