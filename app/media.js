@@ -670,7 +670,9 @@ $("sounds").onclick = () => {
   if (prefs.boardKeys)
     Array.from(g.children)
       .slice(0, 9)
-      .forEach((b, i) => b.append(el("small", tr(" Ctrl+Alt+{0}", i + 1))));
+      .forEach((b, i) =>
+        b.append(el("small", forKeys(tr(" Ctrl+Alt+{0}", i + 1)))),
+      );
   for (const name of clips.keys())
     button(c, tr("Remove {0}", name), async () => {
       await saveClip(name, null);

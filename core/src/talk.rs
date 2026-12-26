@@ -27,13 +27,31 @@ fn reader(n: i32) -> impl Fn() -> bool {
         keys[(key / 8) as usize] & (1 << (key % 8)) != 0
     }
 }
+#[cfg(target_os = "macos")]
+fn reader(n: i32) -> impl Fn() -> bool {
+    #[link(name = "CoreGraphics", kind = "framework")]
+    extern "C" {
+        fn CGEventSourceKeyState(source: i32, key: u16) -> bool;
+    }
+    // Apple's key codes of F6 to F10 are in no order.
+    let key = [97, 98, 100, 101, 109][n as usize - 6];
+    // 0: all key presses of this login, whichever app is in front.
+    move || unsafe { CGEventSourceKeyState(0, key) }
+}
 pub fn run() {
     let n = std::env::args().nth(2).unwrap().parse().unwrap();
     assert!((6..=10).contains(&n));
     let down = reader(n);
     let mut previous = false;
     let mut armed = false;
+    #[cfg(unix)]
+    let parent = std::os::unix::process::parent_id();
     loop {
+        // Sugar ended without stopping this program.
+        #[cfg(unix)]
+        if std::os::unix::process::parent_id() != parent {
+            return;
+        }
         let pressed = down();
         armed |= !pressed;
         if armed && pressed != previous {

@@ -1,6 +1,6 @@
 "use strict";
 // Desktop notifications and the window's focus, for notify.js in the window.
-function install(handle, win, { Notification, nativeImage }, desktop) {
+function install(handle, win, { app, Notification, nativeImage }, desktop) {
   const icon = nativeImage.createFromPath(
       require("node:path").join(__dirname, "sugar.png"),
     ),
@@ -36,7 +36,8 @@ function install(handle, win, { Notification, nativeImage }, desktop) {
     const note = new Notification({
       title,
       body: plain(body),
-      icon,
+      // A Mac already shows the icon of the app.
+      ...(process.platform === "darwin" ? {} : { icon }),
       silent: true,
     });
     shown.set(group, note);
@@ -46,7 +47,11 @@ function install(handle, win, { Notification, nativeImage }, desktop) {
       open(id);
     });
     note.on("close", forget);
-    note.on("failed", forget);
+    note.on("failed", () => {
+      forget();
+      // macOS can refuse apps without an Apple signature. The Dock still works.
+      if (process.platform === "darwin") app.dock?.bounce();
+    });
     note.show();
     return true;
   });

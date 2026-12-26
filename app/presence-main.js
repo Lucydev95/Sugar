@@ -47,6 +47,18 @@ function parseTitle(title) {
   const at = typeof title === "string" ? title.indexOf(" - ") : -1;
   return at > 0 ? song(title.slice(at + 3), title.slice(0, at)) : null;
 }
+// Asking a closed Spotify for its song would open it.
+const askSpotify = `(() => {
+  const app = Application("com.spotify.client");
+  if (!app.running() || app.playerState() !== "playing") return "null";
+  const track = app.currentTrack;
+  return JSON.stringify([track.name(), track.artist(), track.id()]);
+})()`;
+function parseMac(text) {
+  const [title, artist, id] = JSON.parse(text) || [];
+  if (/:ad:/.test(id)) return null;
+  return song(title, artist, /:track:([A-Za-z0-9]{22})$/.exec(id)?.[1]);
+}
 const options = { timeout: 3000, maxBuffer: 262144, windowsHide: true };
 async function readSong() {
   try {
@@ -54,6 +66,15 @@ async function readSong() {
       const core = path.join(__dirname, "rally-core.exe");
       const { stdout } = await run(core, ["--song"], options);
       return parseTitle(JSON.parse(stdout).title);
+    }
+    if (process.platform === "darwin") {
+      const { stdout } = await run(
+        "/usr/bin/osascript",
+        ["-l", "JavaScript", "-e", askSpotify],
+        // The first time, macOS asks the person if Sugar may do this.
+        { ...options, timeout: 60000 },
+      );
+      return parseMac(stdout);
     }
     const { stdout } = await run(
       "busctl",
@@ -165,4 +186,11 @@ function install(handle, win, { powerMonitor, shell }) {
     watchSong(false);
   });
 }
-module.exports = { install, greeting, parsePlayer, parseTitle, spotifyLink };
+module.exports = {
+  install,
+  greeting,
+  parsePlayer,
+  parseMac,
+  parseTitle,
+  spotifyLink,
+};

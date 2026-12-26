@@ -166,6 +166,8 @@ function install(ipc, win, app) {
     "encoders",
     () =>
       (available ??= (async () => {
+        // Chromium already uses the Mac's own video encoder.
+        if (process.platform === "darwin") return [];
         const results = [];
         for (const driver of Object.keys(drivers)) {
           for (const codec of ["h264", "av1"])

@@ -135,7 +135,8 @@ const popouts = (() => {
     for (const type of ["dragover", "drop"])
       child.addEventListener(type, (e) => e.preventDefault());
     child.addEventListener("keydown", (e) => {
-      if (e.ctrlKey && !e.altKey && !e.shiftKey) {
+      // On a Mac the menu has these keys.
+      if (!api.mac && e.ctrlKey && !e.altKey && !e.shiftKey) {
         if (e.code === "KeyQ") api.windowAction("quit");
         else if (e.code === "KeyW") send(name, "close");
         else return;

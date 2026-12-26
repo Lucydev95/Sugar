@@ -302,13 +302,15 @@ function clipOptions(c) {
   length.value = clipLength();
   length.disabled = !!request;
   length.addEventListener("change", remember);
-  toggle(box, "clipKey", tr("Save clip · Ctrl+Alt+C"), prefs).addEventListener(
-    "change",
-    () => {
-      remember();
-      bindClipKey();
-    },
-  );
+  toggle(
+    box,
+    "clipKey",
+    forKeys(tr("Save clip · Ctrl+Alt+C")),
+    prefs,
+  ).addEventListener("change", () => {
+    remember();
+    bindClipKey();
+  });
   c.append(
     el(
       "small",
@@ -326,7 +328,7 @@ function clipMenu(c) {
 async function bindClipKey() {
   const on = prefs.clipKey && request?.live && request.mode === "Replay";
   if (!(await api.clipKey(!!on).catch(() => !on)))
-    notice(tr("Ctrl+Alt+C is unavailable. Use Save clip above chat."));
+    notice(forKeys(tr("Ctrl+Alt+C is unavailable. Use Save clip above chat.")));
 }
 
 function keepReplay(r, b) {

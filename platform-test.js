@@ -39,11 +39,13 @@ const release = {
     "Sugar-0.6.0-Setup-x64.exe",
     "Sugar-0.6.0-amd64.deb",
     "sugar-chat-0.6.0-1.x86_64.rpm",
+    "Sugar-0.6.0-mac-" + (process.arch === "arm64" ? "arm64" : "x64") + ".dmg",
   ].map((name) => ({ name, digest, size: body.length })),
 };
 for (const [i, asset] of release.assets.entries())
   assert.equal(
-    choose(release, "0.5.0", i ? "linux" : "win32", i === 2).name,
+    choose(release, "0.5.0", ["win32", "linux", "linux", "darwin"][i], i === 2)
+      .name,
     asset.name,
   );
 assert(!choose({ ...release, draft: true }, "0.5.0", "win32"));

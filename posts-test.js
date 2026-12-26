@@ -513,6 +513,8 @@ async function polls() {
     null,
   );
   vote(eve, [2]);
+  // It must arrive while Eve still can't see the poll.
+  await eve.fence();
   owner.send({
     type: "renameChannel",
     kind: "text",
@@ -611,7 +613,10 @@ async function polls() {
   crowd[1].send(extra);
   await state(crowd[0], () => true, bob.id + "/" + extra.id);
   assert(has(root, "extra", first));
-  assert.equal(Object.keys(JSON.parse(fs.readFileSync(file)).polls).length, 300);
+  assert.equal(
+    Object.keys(JSON.parse(fs.readFileSync(file)).polls).length,
+    300,
+  );
   await h.stop();
 
   // A damaged file is set aside instead of locking everyone out.

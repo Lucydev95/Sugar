@@ -573,12 +573,21 @@ function settings() {
   );
   const switches = group(voice, "pair switches");
   toggle(switches, "joinMuted", tr("Join muted"), d);
-  toggle(switches, "hotkey", tr("Global mute · Ctrl+Shift+M"), d);
-  toggle(switches, "boardKeys", tr("Global soundboard · Ctrl+Alt+1–9"), d);
+  toggle(switches, "hotkey", forKeys(tr("Global mute · Ctrl+Shift+M")), d);
+  toggle(
+    switches,
+    "boardKeys",
+    forKeys(tr("Global soundboard · Ctrl+Alt+1–9")),
+    d,
+  );
   hint(
-    tr(
-      "Letter keys work inside Sugar. Global keys work in other apps on Windows and X11 while in voice.",
-    ),
+    api.mac
+      ? tr(
+          "Letter keys work inside Sugar. Global keys work in other apps while in voice. On a Mac keyboard, hold fn for F6 to F10.",
+        )
+      : tr(
+          "Letter keys work inside Sugar. Global keys work in other apps on Windows and X11 while in voice.",
+        ),
   );
   section(tr("Listening"));
   toggle(group(voice, "pair switches"), "spatial", tr("Spatial voice"), d);

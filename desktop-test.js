@@ -110,7 +110,12 @@ const { once } = require("node:events");
       "Maximize, restore, minimize, X, native close, relaunch and hosted chat continuity passed",
     );
     const closed = once(app, "close");
-    await p.keyboard.press("Control+q").catch(() => {});
+    // On a Mac the menu quits, which these key presses never reach.
+    await (
+      process.platform === "darwin"
+        ? p.evaluate(() => api.windowAction("quit"))
+        : p.keyboard.press("Control+q")
+    ).catch(() => {});
     await Promise.race([
       closed,
       require("node:timers/promises")

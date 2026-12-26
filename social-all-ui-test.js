@@ -200,7 +200,7 @@ async function copies(a, b) {
       .textContent.startsWith("2 voters"),
   );
   await b.click("#close");
-  await b.keyboard.press("Control+k");
+  await b.keyboard.press("ControlOrMeta+k");
   await b.fill("#inboxQuery", "tonight");
   await b.waitForSelector(".inboxResult img.lineArt");
   // The history view, with content that is more than text

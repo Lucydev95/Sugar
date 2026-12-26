@@ -1,4 +1,8 @@
 const { ipcRenderer: ipc, contextBridge } = require("electron");
+const mac = process.platform === "darwin";
+const [major, minor = 0] = mac
+  ? process.getSystemVersion().split(".").map(Number)
+  : [0];
 contextBridge.exposeInMainWorld("bridge", {
   windowAction: (action) => ipc.send("window-action", action),
   onWindowSize: (fn) => ipc.on("window-size", (_, maximized) => fn(maximized)),
@@ -17,6 +21,11 @@ contextBridge.exposeInMainWorld("bridge", {
   popout: (name, action) => ipc.send("popout", name, action),
   onPopout: (fn) => ipc.on("popout", (_, name, state) => fn(name, state)),
   windows: process.platform === "win32",
+  mac,
+  // Windows and macOS 14.2 or later can share what one app or all apps play.
+  sharesSound:
+    process.platform === "win32" ||
+    (mac && (major > 14 || (major === 14 && minor >= 2))),
   store: process.argv.includes("--sugar-store"),
   ...Object.fromEntries(
     [
@@ -94,6 +103,9 @@ contextBridge.exposeInMainWorld("bridge", {
       "openData",
       "eraseData",
       "uninstall",
+      "screenAllowed",
+      "openPrivacy",
+      "reopen",
     ].map((k) => [k, (v) => ipc.invoke(k, v)]),
   ),
   send: (m) => ipc.send("send", m),

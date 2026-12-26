@@ -6,7 +6,7 @@ const { _electron } = require("playwright"),
   fs = require("node:fs"),
   os = require("node:os"),
   path = require("node:path");
-const { autostart, entry, parse } = require("./app/autostart");
+const { autostart, openedHidden, entry, parse } = require("./app/autostart");
 const { counter } = require("./app/lifecycle");
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "sugar-lifecycle-"));
@@ -213,6 +213,29 @@ function unit() {
   assert.equal(items.length, 0);
   app.setLoginItemSettings = () => {};
   assert.throws(() => win.set({ enabled: true }), /did not keep/);
+
+  // A Mac, with a stand-in for its list of apps that start at sign-in.
+  const folder = fs.mkdtempSync(path.join(root, "mac-"));
+  let login = "not-registered";
+  const book = {
+    getPath: () => folder,
+    getLoginItemSettings: () => ({ status: login, wasOpenedAtLogin: true }),
+    setLoginItemSettings: (o) =>
+      (login = o.openAtLogin ? "enabled" : "not-registered"),
+  };
+  const mac = autostart({ app: book, platform: "darwin" });
+  assert.deepEqual(mac.get(), { enabled: false, hidden: false });
+  assert.deepEqual(mac.set({ enabled: true, hidden: true }), {
+    enabled: true,
+    hidden: true,
+  });
+  assert(openedHidden(book, "darwin") && !openedHidden(book, "linux"));
+  assert.equal(mac.set({ enabled: true, hidden: false }).hidden, false);
+  assert(!openedHidden(book, "darwin"));
+  mac.set({ enabled: false });
+  // The person still has to allow it in the system settings.
+  book.setLoginItemSettings = () => (login = "requires-approval");
+  assert.throws(() => mac.set({ enabled: true }), /did not keep/);
 
   let now = 0;
   const hit = counter(3, 1000, () => now);

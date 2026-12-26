@@ -15,6 +15,7 @@ const mediaRoutes = require("./media-route").routes((m) => client?.send(m));
 const storage = require("./storage");
 const store = require("./store");
 const tr = require("./lang");
+const macos = require("./mac");
 const lifecycle = require("./lifecycle").create(require("electron"));
 let relayLink, handover, joined, leaving;
 let pending = deepLink(process.argv || []),
@@ -55,6 +56,16 @@ if (app.requestSingleInstanceLock) {
       presentInvite();
       askRemoval();
     });
+}
+// A Mac hands over links this way, also the one that started Sugar.
+if (macos.mac) {
+  app.on("open-url", (e, url) => {
+    e.preventDefault();
+    pending = deepLink([url]) || pending;
+    presentInvite();
+  });
+  // A click on the icon in the Dock.
+  app.on("activate", () => desktop?.show());
 }
 if (restoreRequested) app.disableHardwareAcceleration();
 const muteKey = "CommandOrControl+Shift+M";
@@ -121,7 +132,8 @@ const started = app.whenReady().then(() => {
     },
   });
   require("./encoder").install(ipcMain, win, app);
-  win.removeMenu();
+  if (macos.mac) macos.menu(require("electron"));
+  else win.removeMenu();
   desktop = require("./desktop").install(win, require("electron"));
   // Only Sugar's own pop-out windows may open. Everything else is denied.
   const popouts = require("./popout-main").install(win, require("electron"));
@@ -130,8 +142,8 @@ const started = app.whenReady().then(() => {
     loaded = false;
     stop(lifecycle.recovering());
   });
-  session.defaultSession.setPermissionRequestHandler((wc, p, cb) =>
-    cb(
+  session.defaultSession.setPermissionRequestHandler((wc, p, cb, details) => {
+    const allowed =
       (wc === win.webContents &&
         [
           "media",
@@ -139,9 +151,12 @@ const started = app.whenReady().then(() => {
           "speaker-selection",
           "fullscreen",
         ].includes(p)) ||
-        (p === "fullscreen" && popouts.has(wc)),
-    ),
-  );
+      (p === "fullscreen" && popouts.has(wc));
+    if (!macos.mac || !allowed || p !== "media") return cb(allowed);
+    macos
+      .mediaAllowed(require("electron"), details.mediaTypes)
+      .then(cb, () => cb(false));
+  });
   session.defaultSession.setDisplayMediaRequestHandler((req, cb) => {
     const selected = source;
     source = null;
@@ -160,9 +175,11 @@ const started = app.whenReady().then(() => {
   handle("language", ({ language, reload }) => {
     setLanguage(language);
     desktop.relabel();
+    if (macos.mac) macos.menu(require("electron"));
     if (reload) win.webContents.reload();
   });
   require("./platform").install(handle, app, win);
+  macos.install(handle, require("electron"));
   require("./pages").install(handle, require("electron").shell);
   removal = require("./data-main").install(handle, require("electron"), win);
   require("./notify-main").install(handle, win, require("electron"), desktop);
@@ -182,6 +199,7 @@ const started = app.whenReady().then(() => {
   });
   handle("copy", (text) => clipboard.writeText(text));
   handle("sources", async () => {
+    if (macos.mac && !macos.screenAllowed(require("electron"), true)) return [];
     const enumerate = (thumbnailSize) =>
       desktopCapturer.getSources({
         types: ["screen", "window"],
@@ -226,6 +244,8 @@ const started = app.whenReady().then(() => {
         process.env.XDG_SESSION_TYPE === "wayland")
     )
       return null;
+    if (macos.mac && !macos.screenAllowed(require("electron"), false))
+      return null;
     const number = (id) => id.split(":")[1];
     const own = new Set(
       BrowserWindow.getAllWindows().map((w) => number(w.getMediaSourceId())),
@@ -258,7 +278,7 @@ const started = app.whenReady().then(() => {
     if (!video) throw Error("Source no longer available");
     source = { video };
     gaming.select(id, video.display_id);
-    if (process.platform === "win32" && system === true)
+    if (["win32", "darwin"].includes(process.platform) && system === true)
       source.audio = "loopback";
     choices = [];
   });

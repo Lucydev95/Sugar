@@ -9,6 +9,7 @@ async function openPicker(kind = "screen") {
   let selected,
     all = [],
     loading = false,
+    blocked = false,
     dead = false;
   cleanup = () => {
     dead = true;
@@ -43,16 +44,21 @@ async function openPicker(kind = "screen") {
     [["", tr("Off · video only")]],
     draft,
   );
-  if (api.windows)
+  if (api.sharesSound)
     sound.add(
       new Option(
         tr("All computer audio · includes calls and alerts"),
         "system",
       ),
     );
-  if (api.windows)
+  if (api.sharesSound)
     sound.add(
-      new Option(tr("Selected window process only · Windows 11"), "process"),
+      new Option(
+        api.mac
+          ? tr("Only the app of the selected window")
+          : tr("Selected window process only · Windows 11"),
+        "process",
+      ),
     );
   else
     api
@@ -147,6 +153,7 @@ async function openPicker(kind = "screen") {
         b.prepend(img);
       }
     }
+    if (!all.length && blocked) return askScreen();
     if (!grid.children.length)
       grid.append(
         el(
@@ -161,6 +168,25 @@ async function openPicker(kind = "screen") {
         ),
       );
   }
+  // A Mac shows no windows before the person allows it in its settings.
+  function askScreen() {
+    const box = group(grid, "screenAccess");
+    box.append(
+      el(
+        "small",
+        tr(
+          "macOS has to allow this first. Turn on SugarChat under Screen & System Audio Recording, then restart Sugar.",
+        ),
+      ),
+    );
+    button(
+      box,
+      tr("Open System Settings"),
+      () => api.openPrivacy("screen").catch(() => {}),
+      "settings",
+    );
+    button(box, tr("Restart Sugar"), () => api.reopen(), "refresh-cw");
+  }
   function switchTo(value) {
     kind = value;
     search.value = "";
@@ -174,6 +200,7 @@ async function openPicker(kind = "screen") {
     try {
       all = await api.sources();
       all.sort((a, b) => Number(gameTitle(b)) - Number(gameTitle(a)));
+      blocked = !all.length && !(await api.screenAllowed());
     } catch {
       all = [];
     }
@@ -237,7 +264,11 @@ async function startShare(source, draft) {
       });
       stream.addTrack(extra.getAudioTracks()[0]);
     }
-    if (draft.shareAudio && !stream.getAudioTracks().length)
+    // A Mac that may not record sound hands out a track that already ended.
+    if (
+      draft.shareAudio &&
+      !stream.getAudioTracks().some((t) => t.readyState === "live")
+    )
       throw Error(tr("No stream audio"));
     track.contentHint = draft.priority === "game" ? "motion" : draft.priority;
     await track.applyConstraints(video);
@@ -273,9 +304,13 @@ async function startShare(source, draft) {
     if (display === stream) stopShare();
     notice(
       draft.shareAudio
-        ? tr(
-            "Could not share with audio. Check the input or choose video only.",
-          )
+        ? api.mac
+          ? tr(
+              "Could not share with audio. Allow SugarChat in System Settings, under Privacy & Security and Screen & System Audio Recording, or choose video only.",
+            )
+          : tr(
+              "Could not share with audio. Check the input or choose video only.",
+            )
         : tr(
             "Capture unavailable. Check the window and screen recording permissions.",
           ),

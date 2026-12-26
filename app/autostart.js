@@ -128,6 +128,29 @@ function windows({ app, proc, readEntry }) {
     });
   return { get, set };
 }
+// macOS 13 and later keep a list of apps that start at sign-in. It has no place
+// for "in the background", so a small file next to the settings remembers it.
+function macos({ app, files }) {
+  const file = () => path.join(app.getPath("userData"), "start-hidden");
+  const settings = { type: "mainAppService" };
+  function get() {
+    const enabled = app.getLoginItemSettings(settings).status === "enabled";
+    return { enabled, hidden: enabled && files.existsSync(file()) };
+  }
+  function set({ enabled, hidden }) {
+    app.setLoginItemSettings({ ...settings, openAtLogin: enabled });
+    if (hidden) files.writeFileSync(file(), "");
+    else files.rmSync(file(), { force: true });
+  }
+  return { get, set };
+}
+function openedHidden(app, platform = process.platform, files = fs) {
+  if (platform !== "darwin") return false;
+  return (
+    app.getLoginItemSettings().wasOpenedAtLogin === true &&
+    files.existsSync(path.join(app.getPath("userData"), "start-hidden"))
+  );
+}
 function autostart({
   app,
   platform = process.platform,
@@ -141,7 +164,9 @@ function autostart({
       ? windows({ app, proc, readEntry })
       : platform === "linux"
         ? linux({ app, env, proc, files })
-        : null;
+        : platform === "darwin"
+          ? macos({ app, files })
+          : null;
   return {
     get: () => system?.get() ?? null,
     set(input) {
@@ -187,4 +212,4 @@ async function trayVisible(platform = process.platform) {
     } catch {}
   return false;
 }
-module.exports = { autostart, trayVisible, entry, parse, HIDDEN };
+module.exports = { autostart, openedHidden, trayVisible, entry, parse, HIDDEN };

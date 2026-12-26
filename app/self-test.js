@@ -15,6 +15,7 @@ function start(app) {
   // lock belongs to the profile, so a running Sugar is not involved either.
   app.commandLine.appendSwitch("user-data-dir", root);
   app.disableHardwareAcceleration();
+  app.dock?.hide();
   global.fetch = async () => {
     throw Error("Offline during the self-test");
   };

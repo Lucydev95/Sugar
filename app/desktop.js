@@ -1,6 +1,7 @@
 "use strict";
 const path = require("node:path");
 const tr = require("./lang");
+const mac = process.platform === "darwin";
 function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
   let tray,
     icon,
@@ -50,6 +51,12 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
       if (!win.isMinimized()) win.minimize();
       return;
     }
+    // A hidden full-screen window would leave an empty black space on a Mac.
+    if (mac && win.isFullScreen()) {
+      win.once("leave-full-screen", hide);
+      win.setFullScreen(false);
+      return;
+    }
     win.setSkipTaskbar(true);
     win.hide();
   }
@@ -86,11 +93,22 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
     if (app.commandLine?.hasSwitch("self-test")) throw Error("Self-test");
     icon = nativeImage.createFromPath(path.join(__dirname, "sugar.png"));
     if (icon.isEmpty()) throw Error("Missing Sugar icon");
-    tray = new Tray(icon.resize({ width: 32, height: 32 }));
+    const size = mac ? 18 : 32;
+    const small = icon.resize({ width: size, height: size });
+    // Sharp screens draw two dots for each one.
+    if (mac)
+      small.addRepresentation({
+        scaleFactor: 2,
+        dataURL: icon.resize({ width: 36, height: 36 }).toDataURL(),
+      });
+    tray = new Tray(small);
     tray.setToolTip("-Sugar-");
     tray.setContextMenu(menu);
-    tray.on("click", show);
-    tray.on("double-click", show);
+    // In the menu bar of a Mac, a click opens the menu.
+    if (!mac) {
+      tray.on("click", show);
+      tray.on("double-click", show);
+    }
     tray.on("balloon-click", () => balloonClick?.());
   } catch (e) {
     tray?.destroy();
@@ -112,7 +130,8 @@ function install(win, { app, Tray, Menu, nativeImage, ipcMain, screen }) {
     e.preventDefault();
     hide();
   });
-  win.on("minimize", hide);
+  // On a Mac the Dock keeps minimized windows.
+  if (!mac) win.on("minimize", hide);
   function updateSize() {
     if (!win.isDestroyed())
       win.webContents.send("window-size", win.isMaximized());

@@ -3,7 +3,7 @@
 // process, or on disk only when the system keyring can encrypt them.
 const path = require("node:path"),
   fs = require("node:fs");
-const { autostart, trayVisible, HIDDEN } = require("./autostart");
+const { autostart, openedHidden, trayVisible, HIDDEN } = require("./autostart");
 const store = require("./store");
 const tr = require("./lang");
 const WINDOW = 120000,
@@ -80,7 +80,11 @@ function create(electron, argv = process.argv) {
   const { app, dialog, safeStorage } = electron;
   // The update check starts and stops Sugar by itself. It must leave no trace.
   const idle = argv.includes("--self-test");
-  const startHidden = !idle && argv.includes(HIDDEN);
+  // A Mac starts Sugar without arguments, so this can only be asked once the
+  // app is ready.
+  let quiet;
+  const startHidden = () =>
+    (quiet ??= !idle && (argv.includes(HIDDEN) || openedHidden(app)));
   const crashes = counter(),
     hostEnds = counter(),
     gpuEnds = counter();
@@ -122,6 +126,9 @@ function create(electron, argv = process.argv) {
   function encrypt(secret) {
     try {
       if (
+        // A Mac asks for the person's password here after every update, because
+        // Sugar has no Apple signature.
+        process.platform === "darwin" ||
         !safeStorage.isEncryptionAvailable() ||
         (process.platform === "linux" &&
           ["basic_text", "unknown"].includes(
@@ -273,7 +280,7 @@ function create(electron, argv = process.argv) {
         throw Error("Could not change the graphics setting");
       gpuOff = false;
     });
-    if (startHidden) tuck();
+    if (startHidden()) tuck();
   }
   // Started at sign-in. The panel with the tray can take a while to appear.
   async function tuck() {
@@ -470,7 +477,9 @@ function create(electron, argv = process.argv) {
     return { ...message, server: "restart", told: messages.host };
   }
   return {
-    startHidden,
+    get startHidden() {
+      return startHidden();
+    },
     prepare,
     install,
     alive,

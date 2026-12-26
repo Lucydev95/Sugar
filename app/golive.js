@@ -160,16 +160,18 @@ async function findGames() {
   liveGames = next;
   drawGoLive();
 }
+// A Mac can share the sound of one app since macOS 14.2.
+const wantsGameSound = () => prefs.goLiveAudio && (!api.mac || api.sharesSound);
 function goLiveHint(name) {
   const preview = prefs.sharePreviews
     ? tr(" Members see a small preview before they join.")
     : "";
-  if (!prefs.goLiveAudio)
+  if (!wantsGameSound())
     return tr("Shares the {0} window without sound.{1}", name, preview);
   return tr(
     "Shares the {0} window{1} No other apps are heard.{2}",
     name,
-    api.windows
+    api.sharesSound
       ? tr(" and its own sound.")
       : tr(" and its own sound when Sugar can match it."),
     preview,
@@ -245,7 +247,7 @@ function dropDeadSound() {
 async function goLive(game) {
   if (!me || display || goingLive) return;
   const session = me,
-    wanted = prefs.goLiveAudio;
+    wanted = wantsGameSound();
   goingLive = true;
   drawGoLive();
   const pick = async (sound) => {

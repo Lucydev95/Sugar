@@ -13,7 +13,7 @@ const isVersion = (v) => typeof v === "string" && number.test(v);
 
 // The file names of our installers, and of their unfinished downloads.
 const installer =
-  /^(?:Sugar-(\d+\.\d+\.\d+)-(?:Setup-x64\.exe|amd64\.deb)|sugar-chat-(\d+\.\d+\.\d+)-[1-9]\d{0,8}\.x86_64\.rpm)(\.[0-9a-f-]{36}\.partial)?$/;
+  /^(?:Sugar-(\d+\.\d+\.\d+)-(?:Setup-x64\.exe|amd64\.deb|mac-(?:arm64|x64)\.dmg)|sugar-chat-(\d+\.\d+\.\d+)-[1-9]\d{0,8}\.x86_64\.rpm)(\.[0-9a-f-]{36}\.partial)?$/;
 function parse(name) {
   const m = installer.exec(name);
   return m && { v: m[1] || m[2], partial: !!m[3] };
@@ -168,7 +168,8 @@ function takeNotice(root) {
   return noticeText(notice);
 }
 
-// Windows setup leaves a short report when it keeps the old version.
+// Windows setup and the script on a Mac leave a short report when they keep
+// the old version.
 function setupReport(dir) {
   try {
     const text = fs.readFileSync(path.join(dir, "failed.txt"), "utf8");
@@ -221,8 +222,10 @@ function guard(app, load) {
     settle(
       s,
       version,
-      process.platform === "win32" &&
-        setupReport(path.join(path.dirname(process.execPath), "sugar-update")),
+      process.platform === "win32"
+        ? setupReport(path.join(path.dirname(process.execPath), "sugar-update"))
+        : process.platform === "darwin" &&
+            setupReport(path.join(root, "updates")),
     );
     if (s.update?.to.v === version) s.update.starts++;
   });

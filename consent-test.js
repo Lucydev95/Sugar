@@ -67,6 +67,8 @@ function gamingFor(platform) {
       require: (x) =>
         x === "./lang"
           ? Object.assign((text) => text, { main() {} })
+          : x === "./mac"
+          ? { mac: false, install() {} }
           : x === "./popout-main"
           ? { install: () => ({ captures: () => false }) }
           : x === "./lifecycle"

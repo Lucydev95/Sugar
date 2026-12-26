@@ -1447,7 +1447,48 @@ mod usage {
         (ok != 0).then(|| seconds(&t[2]) + seconds(&t[3]))
     }
 }
-#[cfg(not(any(target_os = "linux", windows)))]
+#[cfg(target_os = "macos")]
+mod usage {
+    #[repr(C)]
+    #[derive(Default)]
+    struct Time {
+        seconds: i64,
+        micros: i32,
+    }
+    // struct rusage
+    #[repr(C)]
+    #[derive(Default)]
+    struct Used {
+        user: Time,
+        system: Time,
+        other: [i64; 14],
+    }
+    // struct rusage_info_v0
+    #[repr(C)]
+    #[derive(Default)]
+    struct Info {
+        uuid: [u8; 16],
+        other: [u64; 6],
+        resident: u64,
+        rest: [u64; 3],
+    }
+    extern "C" {
+        fn getrusage(who: i32, out: *mut Used) -> i32;
+        fn proc_pid_rusage(pid: i32, kind: i32, out: *mut Info) -> i32;
+    }
+    pub fn memory() -> Option<u64> {
+        let mut info = Info::default();
+        let ok = unsafe { proc_pid_rusage(std::process::id() as i32, 0, &mut info) };
+        (ok == 0).then_some(info.resident)
+    }
+    pub fn cpu() -> Option<f64> {
+        let mut used = Used::default();
+        let ok = unsafe { getrusage(0, &mut used) };
+        let seconds = |t: &Time| t.seconds as f64 + t.micros as f64 / 1e6;
+        (ok == 0).then(|| seconds(&used.user) + seconds(&used.system))
+    }
+}
+#[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
 mod usage {
     pub fn memory() -> Option<u64> {
         None

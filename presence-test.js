@@ -12,6 +12,7 @@ const {
   greeting,
   parsePlayer,
   parseTitle,
+  parseMac,
   spotifyLink,
 } = require("./app/presence-main");
 const core = path.resolve(
@@ -106,6 +107,15 @@ function silent(c, id, what) {
   assert.equal(greeting({ [uidOf("a")]: "invisible" }, "a"), "invisible");
   assert.equal(greeting({ [uidOf("a")]: "bogus" }, "a"), "online");
   assert.equal(greeting(undefined, "a"), "online");
+  const played = "4PTG3Z6ehGkBFwjybzWkR8";
+  assert.deepEqual(
+    parseMac(
+      JSON.stringify(["One More Time", "Daft Punk", "spotify:track:" + played]),
+    ),
+    { title: "One More Time", artist: "Daft Punk", track: played },
+  );
+  assert.equal(parseMac("null\n"), null);
+  assert.equal(parseMac('["Buy now","","spotify:ad:1"]'), null);
   assert.deepEqual(parseTitle("Daft Punk - One More Time - Live"), {
     artist: "Daft Punk",
     title: "One More Time - Live",

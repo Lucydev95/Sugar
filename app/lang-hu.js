@@ -2716,6 +2716,21 @@ const hungarian = {
     "A hangüzenetet nem sikerült közzétenni",
   "Sending the voice message took too long":
     "A hangüzenet küldése túl sokáig tartott",
+  "Hide Sugar": "A Sugar elrejtése",
+  "Hide other apps": "Többi app elrejtése",
+  "Undo": "Visszavonás",
+  "Redo": "Újra",
+  "Cut": "Kivágás",
+  "Paste": "Beillesztés",
+  "Select all": "Összes kijelölése",
+  "Window": "Ablak",
+  "Open System Settings": "Rendszerbeállítások megnyitása",
+  "Restart Sugar": "A Sugar újraindítása",
+  "Only the app of the selected window": "Csak a kiválasztott ablak appja",
+  "macOS has to allow this first. Turn on SugarChat under Screen & System Audio Recording, then restart Sugar.": "Ezt előbb a macOS-nek engedélyeznie kell. Kapcsold be a SugarChatet a Képernyő- és rendszerhang-felvétel alatt, aztán indítsd újra a Sugart.",
+  "Could not share with audio. Allow SugarChat in System Settings, under Privacy & Security and Screen & System Audio Recording, or choose video only.": "Hanggal nem sikerült megosztani. Engedélyezd a SugarChatet a Rendszerbeállításokban, az Adatvédelem és biztonság, azon belül a Képernyő- és rendszerhang-felvétel alatt, vagy válaszd a csak videó lehetőséget.",
+  "macOS did not save this. Allow SugarChat in System Settings, under General and Login Items, then try again.": "A macOS nem mentette ezt el. Engedélyezd a SugarChatet a Rendszerbeállításokban, az Általános, azon belül a Bejelentkezési elemek alatt, aztán próbáld újra.",
+  "Letter keys work inside Sugar. Global keys work in other apps while in voice. On a Mac keyboard, hold fn for F6 to F10.": "A betűgombok a Sugaron belül működnek. A globális gombok hanghívás közben más appokban is. Mac-billentyűzeten az F6–F10 gombokhoz tartsd nyomva az fn gombot.",
   "{0} and {1}": "{0} és {1}",
 };
 if (typeof module !== "undefined") module.exports = hungarian;

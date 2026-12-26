@@ -21,6 +21,15 @@ function label(id, text, i) {
   $(id).textContent = text;
   icon($(id), i);
 }
+// Texts name the keys of Windows and Linux. A Mac has its own.
+const forKeys = (text) =>
+  api.mac
+    ? text
+        .replaceAll("Ctrl+Alt+", "⌘⌥")
+        .replaceAll("Ctrl+Shift+", "⌘⇧")
+        .replaceAll("Ctrl+", "⌘")
+    : text;
+$("inbox").title = forKeys($("inbox").title);
 for (const e of document.querySelectorAll("[data-i]")) icon(e, e.dataset.i);
 $("minWindow").onclick = $("hideWindow").onclick = () =>
   api.windowAction("hide");
@@ -48,7 +57,8 @@ api.onWindowSize((maximized) => {
   b.classList.toggle("restoring", maximized);
 });
 document.addEventListener("keydown", (e) => {
-  if (e.ctrlKey && !e.altKey && !e.shiftKey && e.code === "KeyQ") {
+  // On a Mac the menu has this key.
+  if (!api.mac && e.ctrlKey && !e.altKey && !e.shiftKey && e.code === "KeyQ") {
     e.preventDefault();
     api.windowAction("quit");
   }

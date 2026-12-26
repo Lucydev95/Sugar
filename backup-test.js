@@ -599,7 +599,7 @@ async function headless() {
   await live();
   console.log("Live backup during chat, link reset and restore passed");
   // The headless server only ships for Linux.
-  if (windows) return;
+  if (process.platform !== "linux") return;
   await headless();
   console.log("Headless owner, limited invites and scheduled backups passed");
 })()
