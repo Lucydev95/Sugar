@@ -156,6 +156,8 @@ const fs = require("node:fs"),
     await close(a);
   }
   await b.click("#library");
+  // With a KLIPY key the picker opens on GIF search.
+  await click(b, "GIFs & stickers");
   await b.fill("#content input:first-child", "hype");
   await click(b, "hype");
   await b.press("#message", "Enter");

@@ -2,9 +2,10 @@
 // GIF search by KLIPY, an outside company. Without a key, Sugar has no GIF search
 // and never contacts KLIPY.
 const klipy = (() => {
-  // The key from partner.klipy.com goes between these quotes. Everyone who has
+  // The key from partner.klipy.com, made only for Sugar. Everyone who has
   // Sugar can read it, because each app asks KLIPY itself.
-  const key = "";
+  const key =
+    "Zp5TyZAe2JVdP1knoSwz606s13Qo8P9xdlmscEnEOjYGaMIGoubKnL50B3YoAN6a";
   const hosts = ["static", "static1", "static2"].map((h) => h + ".klipy.com");
   // The address of a picture, unchanged, or "" for anything not from KLIPY.
   function picture(text) {

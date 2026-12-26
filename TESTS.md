@@ -1,8 +1,19 @@
-# Joined servers and green dots (next version)
+# Sugar 1.3.0 release checks
+
+- The installers were tested on Windows Server, Ubuntu 24.04 and a Fedora 44 container with Nobara packages: a real update from 1.2.0 inside the app that keeps rooms, chat and name, and on Windows a new version that does not start and an update interrupted halfway. The server archive was started with Docker and made an internet invite.
+- `rally-core` and `sugar-link` were built new. The desktop tests ran against the installed app on all three systems. Internet invites over the public relays passed on Windows and Ubuntu, both ends on one computer; handing over a server and an address that survives a restart passed over the relays on Ubuntu.
+- GIF search was tried with the real KLIPY on Windows, with two installed apps: trending, search, sending, and nothing loads for the other person before they agree. `gif-search-ui-test.js` passed on all three systems with a stand-in for KLIPY.
+- The Store package was built from the same files. Updates from 1.1.0 and 1.2.0, removal, the app tests and Microsoft's certification kit passed.
+- `presence-test.js` failed on Windows while deleting its own temporary folder, after all its checks had passed. The test was repaired and passed six times in a row on the same installer.
+- Not tested: separate home networks, a Windows that is itself in Hungarian or Polish, real microphones, graphics cards and controllers, and a real Nobara or Wayland desktop.
+
+---
+
+# Joined servers and green dots (1.3.0)
 
 - `servers-test.js` asks a real room server who is online as a member, a stranger, a banned and an invisible person, checks the saved list, and restarts a host behind the same internet address. `RELAY=1` does it over the public relays with the real `sugar-link` (passed on Ubuntu, both ends on one computer).
 - `servers-ui-test.js` runs three hosts and a fourth client that sees their dots, joins with one click and removes a server. `handover-ui-test.js` checks the dot on an own server that a stand-in hosts.
-- Not tested: Windows, and hosts and members in separate home networks.
+- `servers-ui-test.js` also passed on Windows and in the Store package. Not tested: hosts and members in separate home networks.
 
 ---
 

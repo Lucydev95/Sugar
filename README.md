@@ -1,8 +1,8 @@
-# -Sugar- 1.2.0
+# -Sugar- 1.3.0
 
 A self-hosted desktop chat app for small groups. The server is written in Rust using Tokio and rustls. The desktop interface runs in Electron 45.8.2 with JavaScript and Chromium WebRTC. No subscription, account, central room directory or paid feature gates.
 
-[Download Sugar 1.2.0](https://github.com/Lucydev95/Sugar/releases/tag/v1.2.0) · [What changed](CHANGELOG.md) · [Test results](TESTS.md)
+[Download Sugar 1.3.0](https://github.com/Lucydev95/Sugar/releases/tag/v1.3.0) · [What changed](CHANGELOG.md) · [Test results](TESTS.md)
 
 Sugar is free. If you like it, you can [support it on Ko-fi](https://ko-fi.com/sugarchat). Donations are optional and unlock nothing.
 
@@ -119,14 +119,14 @@ Turn on **Settings → Startup & data → Start Sugar when I sign in**. It is of
 
 ## GIF search
 
-The **GIF search** tab in the picker finds GIFs on [KLIPY](https://klipy.com). Click one to send it, or Shift+click to send several. It appears only in builds with a KLIPY key.
+The **GIF search** tab in the picker finds GIFs on [KLIPY](https://klipy.com). Click one to send it, or Shift+click to send several.
 
 - KLIPY is an outside company. It gets the words you search for and your IP address, so Sugar asks before the first search. Until you agree, GIFs that others send show a **Show** button instead of loading.
 - Turn it on or off under **Settings → Network & updates**.
 - Sugar asks for KLIPY's strictest content level, sends no name or identifier, and refuses its cookies.
 - A GIF is sent as its address on KLIPY, because KLIPY does not allow copies. Older versions show a link, and a GIF that KLIPY removes disappears from the chat.
 
-**To turn it on in a build:** put a key from [partner.klipy.com](https://partner.klipy.com) into `app/klipy.js`, and add the text in `store/privacy-klipy.md` to the privacy page. The key can be read by everyone who has the app or this source, so use one that is only for Sugar. Tests: `klipy-test.js` and `gif-search-ui-test.js`.
+The key in `app/klipy.js` belongs to Sugar. If you build your own version, get one at [partner.klipy.com](https://partner.klipy.com), or leave it empty to hide GIF search. Tests: `klipy-test.js` and `gif-search-ui-test.js`.
 
 ## Rules, reports and privacy
 
@@ -140,7 +140,7 @@ The Store version is called SugarChat. It is the same app with these differences
 
 - The Store installs and updates it, so Sugar's own updater is off.
 - It has its own data folder. Servers and chats from the normal version do not appear in it. Move a server with **Privacy & backups**.
-- Removing it also removes its data folder. Back up your servers first.
+- Removing it keeps your chats and servers, but Windows doesn't ask first. Use **Settings → Startup & data → Delete everything** first if you want to leave nothing behind.
 - It needs Windows 10 version 2004 or later.
 
 The package is built from `store/`: draw the logos with `node store/logos.js`, then run `store/build.ps1` on an unpacked Windows build. `store/screenshots.js` takes the pictures for the listing. Tests: `store-test.js` and `rules-ui-test.js`.
@@ -306,9 +306,9 @@ Run 0.6 on the host and all clients. Use **Gaming** in the channel header for th
 
 ## Install
 
-- **Windows 10 or 11 x64** — Run `Sugar-1.2.0-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps. The uninstaller asks if you want to keep your chats, servers and settings.
-- **Nobara or Fedora x86-64** — Save `sugar-chat-1.2.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-1.2.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
-- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-1.2.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
+- **Windows 10 or 11 x64** — Run `Sugar-1.3.0-Setup-x64.exe`. This unsigned installer adds a Start menu entry and an optional desktop shortcut for the current user. Windows may show a reputation warning. Remove -Sugar- through Installed apps. The uninstaller asks if you want to keep your chats, servers and settings.
+- **Nobara or Fedora x86-64** — Save `sugar-chat-1.3.0-1.x86_64.rpm` and open a terminal in the folder containing it. Run `sudo dnf install ./sugar-chat-1.3.0-1.x86_64.rpm` and launch `sugar-chat` as your normal user. This build is unsigned. On Wayland, allow capture in the desktop sharing dialog. Remove the app with `sudo dnf remove sugar-chat`.
+- **Debian or Ubuntu x86-64** — On a recent Ubuntu or Debian desktop run `sudo apt install ./Sugar-1.3.0-amd64.deb` in the download folder. Launch -Sugar- from the desktop menu or run `sugar-chat`. On Wayland, enable PipeWire and your desktop's screen sharing portal. Remove the app with `sudo apt remove sugar-chat`.
 
 ### Uninstall
 
@@ -396,11 +396,10 @@ Use a Linux x64 build machine with Rust 1.91, Cargo, Node.js 22+, curl, unzip, P
 
 ```sh
 bash fetch.sh
-rustup target add x86_64-pc-windows-gnu
 cargo build --manifest-path core/Cargo.toml --release --locked
-cargo build --manifest-path core/Cargo.toml --release --locked --target x86_64-pc-windows-gnu
 cargo build --manifest-path link/Cargo.toml --release --locked
-# On Windows, with the MSVC toolchain. A MinGW build of sugar-link crashes at start:
+# On Windows, with the MSVC toolchain and RUSTFLAGS=-Ctarget-feature=+crt-static. MinGW builds with a current Rust crash at start:
+cargo build --manifest-path core/Cargo.toml --release --locked
 cargo build --manifest-path link/Cargo.toml --release --locked
 cp core/target/release/rally-core app/
 (cd encoder && sha256sum -c SOURCES.sha256 && bash build-win.sh)
@@ -408,7 +407,7 @@ x86_64-w64-mingw32-g++-posix -O2 -static -s process-audio.cpp -lole32 -luuid -o 
 bash package.sh
 ```
 
-The release uses native Windows and Linux builds of sugar-link. Set SUGAR_LINK_WINDOWS to the absolute path of the Windows build before running package.sh. SUGAR_LINK_LINUX does the same for another Linux build.
+The release uses native Windows and Linux builds of sugar-link. Set SUGAR_LINK_WINDOWS and SUGAR_CORE_WINDOWS to the absolute paths of the Windows builds of sugar-link and rally-core before running package.sh. SUGAR_LINK_LINUX does the same for another Linux build.
 
 To package the same Linux build for Nobara, install rpmbuild and run `bash build-rpm.sh` after packaging.
 

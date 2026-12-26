@@ -23,11 +23,11 @@ cp "${SUGAR_LINK_LINUX:-link/target/release/sugar-link}" "$stage"/deb/opt/sugar-
 cp sugar-audio.exe "$stage"/windows/resources/app/
 cp encoder/ffbuild-win/ffmpeg.exe "$stage"/windows/resources/app/sugar-encoder.exe
 cp encoder/NOTICE.txt "$stage"/windows/resources/app/Encoder-notices.txt
-cp core/target/x86_64-pc-windows-gnu/release/rally-core.exe "$stage"/windows/resources/app/
+cp "${SUGAR_CORE_WINDOWS:?needs the rally-core.exe built on Windows, see README}" "$stage"/windows/resources/app/
 cp core/target/release/rally-core "$stage"/deb/opt/sugar-chat/resources/app/
 cat >"$stage"/deb/DEBIAN/control <<'DESC'
 Package: sugar-chat
-Version: 1.2.0
+Version: 1.3.0
 Architecture: amd64
 Maintainer: -Sugar- Project <sugar@example.invalid>
 Depends: libgtk-3-0, libnss3, libasound2, libgbm1, libxss1, libnotify4, libxtst6, libx11-xcb1, libxkbcommon0, libdrm2
@@ -40,7 +40,7 @@ ln -sf /opt/sugar-chat/electron "$stage"/deb/usr/bin/sugar-chat
 echo deb > "$stage/deb/opt/sugar-chat/resources/app/package-format"
 chmod -R a+rX "$stage/deb"
 chmod 4755 "$stage"/deb/opt/sugar-chat/chrome-sandbox
-dpkg-deb -Zzstd -z3 --root-owner-group --build "$stage/deb" ../output/Sugar-1.2.0-amd64.deb &
+dpkg-deb -Zzstd -z3 --root-owner-group --build "$stage/deb" ../output/Sugar-1.3.0-amd64.deb &
 pid=$!
 cp setup.nsi swap.nsh setup-lang.nsh list-files.py wizard.bmp sugar.ico "$stage/"
 cd "$stage"

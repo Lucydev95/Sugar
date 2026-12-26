@@ -177,7 +177,8 @@ function settleArt() {
       !hiddenPages.has(img.ownerDocument) &&
         (!calm() || hoveredArt.includes(img)),
     );
-  settleGifs();
+  // The page can change before gif-search.js has loaded.
+  if (typeof settleGifs === "function") settleGifs();
 }
 function pageShown(page, shown) {
   if (shown) hiddenPages.delete(page);
