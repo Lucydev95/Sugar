@@ -1,3 +1,12 @@
+# Sugar 1.3.1 release checks
+
+- Same round as for 1.3.0, on Windows Server, Ubuntu 24.04 and a Fedora 44 container with Nobara packages, with the update from 1.3.0. `rally-core` and `sugar-link` are the ones from 1.3.0. The Store package was updated from 1.1.0 and 1.2.0 and passed Microsoft's certification kit.
+- `gif-search-ui-test.js` checks the notice that KLIPY may track, that a yes from 1.3.0 is asked again, and that the chat stays at the newest message when a GIF opens in a low window. It passed on all three systems and in the Store package. The real KLIPY was tried again on Windows.
+- `posts-ui-test.js` failed once on Ubuntu: it could click the older of two polls when the new one arrived late. The test now waits for the right poll and passed six times in a row on the same package.
+- Not tested: the same as for 1.3.0.
+
+---
+
 # Sugar 1.3.0 release checks
 
 - The installers were tested on Windows Server, Ubuntu 24.04 and a Fedora 44 container with Nobara packages: a real update from 1.2.0 inside the app that keeps rooms, chat and name, and on Windows a new version that does not start and an update interrupted halfway. The server archive was started with Docker and made an internet invite.
