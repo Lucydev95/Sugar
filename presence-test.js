@@ -355,9 +355,9 @@ function silent(c, id, what) {
     console.error(e);
     process.exitCode = 1;
   })
-  .finally(() => {
-    child?.kill();
+  .finally(async () => {
     // Windows frees the files a moment after the process has ended.
+    if (child?.kill()) await new Promise((r) => child.once("exit", r));
     fs.rmSync(root, { recursive: true, force: true, maxRetries: 10 });
     setTimeout(() => process.exit(), 200);
   });
