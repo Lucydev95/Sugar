@@ -78,7 +78,9 @@ function gifMessage(url) {
       );
     box.replaceChildren(
       el("b", tr("GIF from KLIPY")),
-      el("small", tr("Loading it shows KLIPY your IP address.")),
+      el("small", tr(
+          "Loading it shows KLIPY your IP address. KLIPY may track it for statistics and ads.",
+        )),
     );
     const row = group(box, "gifChoices");
     button(row, tr("Show"), () => {
@@ -105,6 +107,13 @@ function gifQuestion(list) {
       ),
     ),
     el(
+      "b",
+      tr(
+        "Sugar doesn't track you, but KLIPY may. It can use your searches and IP address for statistics and ads.",
+      ),
+      "gifNotice",
+    ),
+    el(
       "p",
       tr(
         "KLIPY is for people aged 13 or older, and 16 or older in the EU. You can turn this off again in Settings, under Network & updates.",
@@ -112,7 +121,7 @@ function gifQuestion(list) {
     ),
   );
   const row = group(box, "row");
-  const yes = button(row, tr("Turn on"), () => allowGifs(true), "check");
+  const yes = button(row, tr("Accept and turn on"), () => allowGifs(true), "check");
   yes.id = "gifsOn";
   yes.className = "primary";
   button(row, tr("Keep off"), () => allowGifs(false), "x").id = "gifsOff";

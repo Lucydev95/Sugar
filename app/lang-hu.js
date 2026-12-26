@@ -25,16 +25,18 @@ const hungarian = {
   "Sent a GIF": "GIF-et küldött",
   "This GIF could not be loaded.": "Ezt a GIF-et nem sikerült betölteni.",
   "GIF from KLIPY": "GIF a KLIPY-tól",
-  "Loading it shows KLIPY your IP address.":
-    "Ha betöltöd, a KLIPY látja az IP-címedet.",
+  "Loading it shows KLIPY your IP address. KLIPY may track it for statistics and ads.":
+    "Ha betöltöd, a KLIPY látja az IP-címedet, és statisztikához és hirdetésekhez követheti.",
   Show: "Megjelenítés",
   "Always show": "Megjelenítés mindig",
   "Search GIFs with KLIPY?": "Keresel GIF-eket a KLIPY-val?",
   "KLIPY is an outside company with its own rules. It did not make or approve Sugar. It gets the words you search for and your IP address. GIFs that others send you load from KLIPY too. It never gets your name or your messages.":
     "A KLIPY egy külső cég, saját szabályokkal. A Sugart nem ő készítette, és nem is ő hagyta jóvá. Megkapja a szavakat, amelyekre keresel, és az IP-címedet. A másoktól kapott GIF-ek is a KLIPY-tól töltődnek be. A nevedet és az üzeneteidet soha nem kapja meg.",
+  "Sugar doesn't track you, but KLIPY may. It can use your searches and IP address for statistics and ads.":
+    "A Sugar nem követ téged, de a KLIPY követhet. A kereséseidet és az IP-címedet statisztikához és hirdetésekhez is felhasználhatja.",
   "KLIPY is for people aged 13 or older, and 16 or older in the EU. You can turn this off again in Settings, under Network & updates.":
     "A KLIPY-t csak 13 éves kortól lehet használni, az EU-ban 16 éves kortól. Később kikapcsolhatod a Beállításokban, a Hálózat és frissítések alatt.",
-  "Turn on": "Bekapcsolás",
+  "Accept and turn on": "Elfogadom, kapcsold be",
   "Keep off": "Maradjon kikapcsolva",
   "Its privacy policy": "A KLIPY adatvédelmi szabályzata",
   "Too many searches right now. Try again in a while.":
@@ -44,8 +46,8 @@ const hungarian = {
   "GIF search is not available in this version.":
     "Ebben a verzióban nincs GIF-keresés.",
   "GIF search and GIFs from KLIPY": "GIF-keresés és GIF-ek a KLIPY-tól",
-  "KLIPY is an outside company. While this is on, it gets your GIF searches and your IP address.":
-    "A KLIPY egy külső cég. Amíg ez be van kapcsolva, megkapja a GIF-kereséseidet és az IP-címedet.",
+  "KLIPY is an outside company. While this is on, it gets your GIF searches and your IP address, and may track them for statistics and ads. Sugar doesn't track you.":
+    "A KLIPY egy külső cég. Amíg ez be van kapcsolva, megkapja a GIF-kereséseidet és az IP-címedet, és statisztikához és hirdetésekhez követheti őket. A Sugar nem követ téged.",
   "Your data": "Az adataid",
   "Open folder": "Mappa megnyitása",
   "The folder could not be opened.": "A mappát nem sikerült megnyitni.",

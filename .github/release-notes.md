@@ -2,10 +2,10 @@
 
 | Platform | Installer |
 | --- | --- |
-| Windows 10 and 11 x64 | [Windows setup](https://github.com/Lucydev95/Sugar/releases/download/v1.3.0/Sugar-1.3.0-Setup-x64.exe) |
-| Nobara and Fedora x86-64 | [RPM package](https://github.com/Lucydev95/Sugar/releases/download/v1.3.0/sugar-chat-1.3.0-1.x86_64.rpm) |
-| Debian and Ubuntu x86-64 | [DEB package](https://github.com/Lucydev95/Sugar/releases/download/v1.3.0/Sugar-1.3.0-amd64.deb) |
-| Linux x64 server and Docker files | [Headless archive](https://github.com/Lucydev95/Sugar/releases/download/v1.3.0/Sugar-1.3.0-server-linux-x64.tar.gz) |
+| Windows 10 and 11 x64 | [Windows setup](https://github.com/Lucydev95/Sugar/releases/download/v1.3.1/Sugar-1.3.1-Setup-x64.exe) |
+| Nobara and Fedora x86-64 | [RPM package](https://github.com/Lucydev95/Sugar/releases/download/v1.3.1/sugar-chat-1.3.1-1.x86_64.rpm) |
+| Debian and Ubuntu x86-64 | [DEB package](https://github.com/Lucydev95/Sugar/releases/download/v1.3.1/Sugar-1.3.1-amd64.deb) |
+| Linux x64 server and Docker files | [Headless archive](https://github.com/Lucydev95/Sugar/releases/download/v1.3.1/Sugar-1.3.1-server-linux-x64.tar.gz) |
 
 Older versions offer this update by themselves. **Update the host first**, then everyone else.
 
@@ -24,4 +24,4 @@ Older versions offer this update by themselves. **Update the host first**, then 
 - No Polish speaker has checked the Polish texts yet. Corrections are welcome.
 - These installers are unsigned, so Windows may show a warning.
 
-[Everything that changed, with files](https://github.com/Lucydev95/Sugar/blob/v1.3.0/CHANGELOG.md) · [Release checks](https://github.com/Lucydev95/Sugar/blob/v1.3.0/TESTS.md) · [Hosting guide](https://github.com/Lucydev95/Sugar/blob/v1.3.0/HOSTING.md)
+[Everything that changed, with files](https://github.com/Lucydev95/Sugar/blob/v1.3.1/CHANGELOG.md) · [Release checks](https://github.com/Lucydev95/Sugar/blob/v1.3.1/TESTS.md) · [Hosting guide](https://github.com/Lucydev95/Sugar/blob/v1.3.1/HOSTING.md)
