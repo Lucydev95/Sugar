@@ -23,7 +23,7 @@ cp "${SUGAR_LINK_LINUX:-link/target/release/sugar-link}" "$stage"/deb/opt/sugar-
 cp sugar-audio.exe "$stage"/windows/resources/app/
 cp encoder/ffbuild-win/ffmpeg.exe "$stage"/windows/resources/app/sugar-encoder.exe
 cp encoder/NOTICE.txt "$stage"/windows/resources/app/Encoder-notices.txt
-cp core/target/x86_64-pc-windows-gnu/release/rally-core.exe "$stage"/windows/resources/app/
+cp "${SUGAR_CORE_WINDOWS:?needs the rally-core.exe built on Windows, see README}" "$stage"/windows/resources/app/
 cp core/target/release/rally-core "$stage"/deb/opt/sugar-chat/resources/app/
 cat >"$stage"/deb/DEBIAN/control <<'DESC'
 Package: sugar-chat

@@ -396,11 +396,10 @@ Use a Linux x64 build machine with Rust 1.91, Cargo, Node.js 22+, curl, unzip, P
 
 ```sh
 bash fetch.sh
-rustup target add x86_64-pc-windows-gnu
 cargo build --manifest-path core/Cargo.toml --release --locked
-cargo build --manifest-path core/Cargo.toml --release --locked --target x86_64-pc-windows-gnu
 cargo build --manifest-path link/Cargo.toml --release --locked
-# On Windows, with the MSVC toolchain. A MinGW build of sugar-link crashes at start:
+# On Windows, with the MSVC toolchain and RUSTFLAGS=-Ctarget-feature=+crt-static. MinGW builds with a current Rust crash at start:
+cargo build --manifest-path core/Cargo.toml --release --locked
 cargo build --manifest-path link/Cargo.toml --release --locked
 cp core/target/release/rally-core app/
 (cd encoder && sha256sum -c SOURCES.sha256 && bash build-win.sh)
@@ -408,7 +407,7 @@ x86_64-w64-mingw32-g++-posix -O2 -static -s process-audio.cpp -lole32 -luuid -o 
 bash package.sh
 ```
 
-The release uses native Windows and Linux builds of sugar-link. Set SUGAR_LINK_WINDOWS to the absolute path of the Windows build before running package.sh. SUGAR_LINK_LINUX does the same for another Linux build.
+The release uses native Windows and Linux builds of sugar-link. Set SUGAR_LINK_WINDOWS and SUGAR_CORE_WINDOWS to the absolute paths of the Windows builds of sugar-link and rally-core before running package.sh. SUGAR_LINK_LINUX does the same for another Linux build.
 
 To package the same Linux build for Nobara, install rpmbuild and run `bash build-rpm.sh` after packaging.
 
